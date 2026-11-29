@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { spurs } from "@/lib/spurs";
+import { SignInLink } from "@/components/auth/sign-in-link";
 
 export const metadata: Metadata = {
   title: "Log in | Spur VTU",
@@ -122,12 +122,10 @@ export default function LoginPage() {
           </p>
 
           <div className="mt-8">
-            <Link
+            <SignInLink
               href={spurs.signInUrl("/dashboard")}
               className="inline-flex h-[52px] w-full items-center justify-center rounded-xl bg-[#F2B632] px-4 text-base font-semibold text-[#12343B] outline-none transition-colors hover:bg-[#E5A720] active:bg-[#D99A17] focus-visible:ring-2 focus-visible:ring-[#12343B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EEF3F4]"
-            >
-              Log in with Spurs
-            </Link>
+            />
           </div>
         </div>
 

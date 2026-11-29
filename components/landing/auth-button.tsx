@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getSpursUser, spurs } from "@/lib/spurs";
+import { SignInLink } from "@/components/auth/sign-in-link";
 
 type Variant = "primary" | "secondary";
 
@@ -67,12 +68,12 @@ export async function AuthButton({
   }
 
   return (
-    <Link
+    <SignInLink
       href={spurs.signInUrl("/dashboard")}
       className={`${base} ${linkStyles[variant]} ${sizeClass(compact)}`}
       style={buttonStyle(variant, compact)}
+      label={label}
     >
-      {label}
-    </Link>
+    </SignInLink>
   );
 }
