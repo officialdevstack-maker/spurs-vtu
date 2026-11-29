@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useId, useRef, useState, type TouchEvent } from "react";
 import {
   Bell,
   ChevronDown,
@@ -93,6 +93,19 @@ export function Sidebar({
   const pathname = usePathname();
   const isActive = (href: string, exact?: boolean) =>
     pathname === href || (!exact && pathname.startsWith(`${href}/`));
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const logoutDialogRef = useRef<HTMLDialogElement>(null);
+  const logoutTitleId = useId();
+  const logoutDescriptionId = useId();
+
+  useEffect(() => {
+    if (!confirmLogout) return;
+    const dialog = logoutDialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, [confirmLogout]);
 
   // Which collapsible groups the person has closed. Remembered across visits.
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
@@ -410,18 +423,53 @@ export function Sidebar({
                 {dark ? "Switch to light mode" : "Switch to dark mode"}
               </button>
               <div className="my-2 border-t border-gray-200 dark:border-white/10" />
-              <a
-                href={signOutHref}
-                onClick={onNavigate}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-600 outline-none transition-colors hover:bg-gray-100 hover:text-[#12343B] focus-visible:ring-2 focus-visible:ring-[#12343B] dark:text-[#9FB3B7] dark:hover:bg-white/5 dark:hover:text-white dark:focus-visible:ring-[#F2B632]"
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(true)}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-gray-600 outline-none transition-colors hover:bg-gray-100 hover:text-[#12343B] focus-visible:ring-2 focus-visible:ring-[#12343B] dark:text-[#9FB3B7] dark:hover:bg-white/5 dark:hover:text-white dark:focus-visible:ring-[#F2B632]"
               >
                 <LogOut className="size-5" aria-hidden="true" />
                 Log out
-              </a>
+              </button>
             </div>
           </details>
         </div>
       </div>
+      {confirmLogout && (
+        <dialog
+          ref={logoutDialogRef}
+          aria-labelledby={logoutTitleId}
+          aria-describedby={logoutDescriptionId}
+          onClose={() => setConfirmLogout(false)}
+          onClick={(event) => {
+            if (event.target === logoutDialogRef.current) logoutDialogRef.current?.close();
+          }}
+          className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 text-[#12343B] shadow-2xl backdrop:bg-[#0B1B1F]/60 dark:bg-[#10262B] dark:text-[#EEF3F4]"
+        >
+          <h2 id={logoutTitleId} className="font-[family-name:var(--font-display)] text-xl font-bold">
+            Log out?
+          </h2>
+          <p id={logoutDescriptionId} className="mt-2 text-sm text-gray-600 dark:text-[#9FB3B7]">
+            Are you sure you want to log out of your account?
+          </p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => logoutDialogRef.current?.close()}
+              className="h-11 rounded-xl border border-gray-300 px-5 text-sm font-medium outline-none transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:hover:bg-white/10 dark:focus-visible:ring-[#F2B632]"
+            >
+              Cancel
+            </button>
+            <a
+              href={signOutHref}
+              onClick={onNavigate}
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B] outline-none transition-colors hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B] dark:focus-visible:ring-[#F2B632]"
+            >
+              Log out
+            </a>
+          </div>
+        </dialog>
+      )}
     </aside>
   );
 }
