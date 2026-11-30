@@ -29,9 +29,10 @@ function findBalance(data: unknown, depth = 0): number | null {
 async function readBalance(providerId: string): Promise<{ balance: number } | { error: string }> {
   try {
     const login = await getProviderForCall(providerId, "auth");
-    if (login?.authType === "login" && login.responseMap.balance) {
+    const loginBalancePath = login?.authType === "login" ? login.responseMap.balance : undefined;
+    if (loginBalancePath) {
       const response = await fetchLoginResponse(providerId);
-      const balance = toAmount(readPath(response.data, response.responseMap.balance));
+      const balance = toAmount(readPath(response.data, loginBalancePath));
       if (balance === null) return { error: "No balance found at the mapped path in the login response." };
       return { balance };
     }
