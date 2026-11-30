@@ -104,6 +104,7 @@ export const RESPONSE_FIELDS: Partial<Record<ProviderService, FieldInfo[]>> = {
   auth: [
     { key: "token", label: "Token", hint: "Where the token is, like data.access_token. Required." },
     { key: "expires_in", label: "Lifetime in seconds", hint: "Optional. Without it, the token is reused for 50 minutes." },
+    { key: "balance", label: "Balance", hint: "Optional. Map this to monitor balance directly from the login response." },
   ],
   electricity_verify: [
     { key: "name", label: "Customer name", hint: "Like data.customer_name. Empty means auto-detect." },

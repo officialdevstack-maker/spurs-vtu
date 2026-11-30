@@ -19,6 +19,7 @@ export type BalanceRow = {
 type Row = {
   provider_id: string;
   provider_name: string;
+  auth_type: string;
   threshold: string | null;
   balance: string | null;
   state: BalanceState | null;
@@ -42,7 +43,7 @@ const toRow = (r: Row): BalanceRow => ({
   alertedState: r.alerted_state,
 });
 
-const SELECT = `select p.id as provider_id, p.name as provider_name, b.threshold, b.balance, b.state,
+const SELECT = `select p.id as provider_id, p.name as provider_name, p.auth_type, b.threshold, b.balance, b.state,
        b.consecutive_failures as failures, b.last_error, b.checked_at, b.last_alerted_at, b.alerted_state
      from providers p
      left join provider_balance b on b.provider_id = p.id`;
@@ -51,7 +52,13 @@ export async function listMonitored(onlyProviderId?: string): Promise<BalanceRow
   const { rows } = await getPool().query<Row>(
     `${SELECT}
      where p.enabled
-       and exists (select 1 from provider_endpoints e where e.provider_id = p.id and e.service = 'balance' and e.active)
+       and (
+         exists (select 1 from provider_endpoints e where e.provider_id = p.id and e.service = 'balance' and e.active)
+         or (p.auth_type = 'login' and exists (
+           select 1 from provider_endpoints e
+           where e.provider_id = p.id and e.service = 'auth' and e.active and e.response_map ? 'balance'
+         ))
+       )
        and ($1::text is null or p.id = $1)
      order by p.priority, p.name`,
     [onlyProviderId ?? null],
@@ -62,7 +69,12 @@ export async function listMonitored(onlyProviderId?: string): Promise<BalanceRow
 export async function listAllBalances(): Promise<(BalanceRow & { monitored: boolean })[]> {
   const { rows } = await getPool().query<Row & { monitored: boolean }>(
     `select x.*, exists (
-        select 1 from provider_endpoints e where e.provider_id = x.provider_id and e.service = 'balance' and e.active
+       select 1 from provider_endpoints e
+       where e.provider_id = x.provider_id and e.active
+         and (
+           e.service = 'balance'
+           or (x.auth_type = 'login' and e.service = 'auth' and e.response_map ? 'balance')
+         )
       ) as monitored
      from (${SELECT}) x
      order by x.provider_name`,

@@ -7,7 +7,9 @@ import {
 import { insertNotificationOnce } from "@/lib/db/notify";
 import { formatNaira } from "@/lib/format";
 import { deliver } from "@/lib/messaging/send";
+import { getProviderForCall } from "@/lib/db/providers";
 import { callProviderEndpoint } from "@/lib/providers/call";
+import { fetchLoginResponse } from "@/lib/providers/login";
 import { mappedAmount, readPath, toAmount } from "@/lib/providers/response-map";
 
 const FAILURES_BEFORE_ERROR = 3;
@@ -26,6 +28,14 @@ function findBalance(data: unknown, depth = 0): number | null {
 
 async function readBalance(providerId: string): Promise<{ balance: number } | { error: string }> {
   try {
+    const login = await getProviderForCall(providerId, "auth");
+    if (login?.authType === "login" && login.responseMap.balance) {
+      const response = await fetchLoginResponse(providerId);
+      const balance = toAmount(readPath(response.data, response.responseMap.balance));
+      if (balance === null) return { error: "No balance found at the mapped path in the login response." };
+      return { balance };
+    }
+
     const result = await callProviderEndpoint(providerId, "balance", {});
     if (!result.ok) return { error: `Provider returned ${result.status}` };
     const balance = result.map?.balance ? mappedAmount(result, "balance") : findBalance(result.data);
@@ -53,7 +63,7 @@ function message(row: BalanceRow, state: BalanceState, balance: number | null, e
   if (state === "error") {
     return {
       title: `Can't check ${row.providerName} balance`,
-      body: `The last ${FAILURES_BEFORE_ERROR} balance checks failed${error ? `: ${error}` : ""}. Check the provider's balance endpoint.`,
+      body: `The last ${FAILURES_BEFORE_ERROR} balance checks failed${error ? `: ${error}` : ""}. Check the provider's balance endpoint or login response mapping.`,
     };
   }
   return {

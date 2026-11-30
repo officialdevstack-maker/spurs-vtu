@@ -102,7 +102,7 @@ function BalanceRowView({
         </div>
         {!item.monitored ? (
           <p className="mt-2 text-sm text-gray-600 dark:text-[#9FB3B7]">
-            Add a Balance check endpoint to this provider.{" "}
+            Add a Balance check endpoint or map Balance in its Login response.{" "}
             <a className="font-medium underline" href={`/admin/gateways/providers?provider=${encodeURIComponent(item.providerId)}`}>Open provider</a>
           </p>
         ) : item.checkedAt ? (
