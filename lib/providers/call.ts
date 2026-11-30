@@ -2,6 +2,7 @@ import "server-only";
 import { getProviderForCall } from "@/lib/db/providers";
 import type { ProviderService, ResponseMap } from "@/lib/admin/providers";
 import { fill, type Vars } from "@/lib/providers/fill";
+import { createProviderHeaders } from "@/lib/providers/headers";
 import { getLoginToken } from "@/lib/providers/login";
 
 export class NotSentError extends Error {
@@ -55,28 +56,28 @@ async function prepare(providerId: string, service: ProviderService, vars: Vars,
     }
 
     const url = new URL(`${provider.baseUrl}${fill(provider.path, resolvedVars, "path")}`);
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers = createProviderHeaders(provider.headers);
     switch (provider.authType) {
       case "bearer":
-        headers.Authorization = `Bearer ${provider.secret}`;
+        headers.set("Authorization", `Bearer ${provider.secret}`);
         break;
       case "api_key_header":
-        headers[provider.authName] = provider.secret;
+        headers.set(provider.authName, provider.secret);
         break;
       case "basic":
-        headers.Authorization = `Basic ${Buffer.from(`${provider.authUsername}:${provider.secret}`).toString("base64")}`;
+        headers.set("Authorization", `Basic ${Buffer.from(`${provider.authUsername}:${provider.secret}`).toString("base64")}`);
         break;
       case "query_param":
         url.searchParams.set(provider.authName, provider.secret);
         break;
       case "login":
-        headers.Authorization = `${provider.authName || "Bearer"} ${await getLoginToken(providerId, freshToken)}`;
+        headers.set("Authorization", `${provider.authName || "Bearer"} ${await getLoginToken(providerId, freshToken)}`);
         break;
     }
 
     let body: string | undefined;
     if (provider.method === "POST") {
-      headers["Content-Type"] = "application/json";
+      headers.set("Content-Type", "application/json");
       body = provider.bodyTemplate ? fill(provider.bodyTemplate, resolvedVars, "body") : undefined;
     }
 

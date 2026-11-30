@@ -72,9 +72,12 @@ export type ProviderEndpoint = {
   method: HttpMethod;
   path: string;
   bodyTemplate: string;
+  headers: ProviderHeader[];
   responseMap: ResponseMap;
   active: boolean;
 };
+
+export type ProviderHeader = { name: string; value: string };
 
 type FieldInfo = { key: ResponseField; label: string; hint: string };
 const STATUS: FieldInfo = {

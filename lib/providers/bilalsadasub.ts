@@ -1,5 +1,6 @@
 import "server-only";
 import { getProviderForCall, listDataPlanCatalogProviderIds } from "@/lib/db/providers";
+import { createProviderHeaders } from "@/lib/providers/headers";
 import { getLoginToken } from "@/lib/providers/login";
 
 export type BilalsadasubNetwork = { name: string; id: string };
@@ -42,22 +43,22 @@ async function getProviderDataPlans(providerId: string): Promise<ProviderDataPla
 
   const url = new URL(provider.path, provider.baseUrl);
   const request = async (freshToken = false) => {
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers = createProviderHeaders(provider.headers);
     switch (provider.authType) {
       case "bearer":
-        headers.Authorization = `Bearer ${provider.secret}`;
+        headers.set("Authorization", `Bearer ${provider.secret}`);
         break;
       case "api_key_header":
-        headers[provider.authName] = provider.secret;
+        headers.set(provider.authName, provider.secret);
         break;
       case "basic":
-        headers.Authorization = `Basic ${Buffer.from(`${provider.authUsername}:${provider.secret}`).toString("base64")}`;
+        headers.set("Authorization", `Basic ${Buffer.from(`${provider.authUsername}:${provider.secret}`).toString("base64")}`);
         break;
       case "query_param":
         url.searchParams.set(provider.authName, provider.secret);
         break;
       case "login":
-        headers.Authorization = `${provider.authName || "Bearer"} ${await getLoginToken(providerId, freshToken, true)}`;
+        headers.set("Authorization", `${provider.authName || "Bearer"} ${await getLoginToken(providerId, freshToken, true)}`);
         break;
     }
     return fetch(url, {
@@ -153,17 +154,17 @@ export async function getBilalsadasubNetworks(): Promise<BilalsadasubNetwork[]> 
   }
 
   const url = new URL(provider.path, provider.baseUrl);
-  const request = (token: string) =>
-    fetch(url, {
+  const request = (token: string) => {
+    const headers = createProviderHeaders(provider.headers);
+    headers.set("Authorization", `${provider.authName || "Bearer"} ${token}`);
+    return fetch(url, {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: `${provider.authName || "Bearer"} ${token}`,
-      },
+      headers,
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(15000),
     });
+  };
   let response = await request(await getLoginToken("bilalsadasub", false, true));
   if (response.status === 401) {
     response = await request(await getLoginToken("bilalsadasub", true, true));

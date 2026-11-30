@@ -9,6 +9,7 @@ import type {
   Provider,
   ProviderEndpoint,
   ProviderKind,
+  ProviderHeader,
   ProviderService,
   ResponseMap,
 } from "@/lib/admin/providers";
@@ -31,6 +32,7 @@ export type EndpointFields = {
   method: HttpMethod;
   path: string;
   bodyTemplate: string;
+  headers: ProviderHeader[];
   responseMap: ResponseMap;
   active: boolean;
 };
@@ -59,6 +61,7 @@ type EndpointRow = {
   method: HttpMethod;
   path: string;
   body_template: string;
+  headers: ProviderHeader[] | null;
   response_map: ResponseMap | null;
   active: boolean;
 };
@@ -71,6 +74,7 @@ const toEndpoint = (row: EndpointRow): ProviderEndpoint => ({
   method: row.method,
   path: row.path,
   bodyTemplate: row.body_template,
+  headers: row.headers ?? [],
   responseMap: row.response_map ?? {},
   active: row.active,
 });
@@ -84,7 +88,7 @@ export async function getProviders(): Promise<Provider[]> {
        from providers order by priority, name`,
     ),
     pool.query<EndpointRow>(
-      `select e.id, e.provider_id, e.service, e.method, e.path, e.body_template, e.response_map, e.active
+      `select e.id, e.provider_id, e.service, e.method, e.path, e.body_template, e.headers, e.response_map, e.active
          from provider_endpoints e
         order by e.service`,
     ),
@@ -197,11 +201,11 @@ export async function deleteProvider(id: string): Promise<boolean> {
 export async function saveEndpoint(providerId: string, endpoint: EndpointFields): Promise<boolean> {
   const pool = getPool();
   const result = await pool.query(
-      `insert into provider_endpoints (id, provider_id, service, method, path, body_template, response_map, active)
-       values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
+      `insert into provider_endpoints (id, provider_id, service, method, path, body_template, headers, response_map, active)
+       values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9)
        on conflict (provider_id, service) do update
          set method = excluded.method, path = excluded.path, body_template = excluded.body_template,
-             response_map = excluded.response_map, active = excluded.active`,
+             headers = excluded.headers, response_map = excluded.response_map, active = excluded.active`,
       [
         randomUUID(),
         providerId,
@@ -209,6 +213,7 @@ export async function saveEndpoint(providerId: string, endpoint: EndpointFields)
         endpoint.method,
         endpoint.path,
         endpoint.bodyTemplate,
+        JSON.stringify(endpoint.headers),
         JSON.stringify(endpoint.responseMap),
         endpoint.active,
       ],
@@ -249,13 +254,14 @@ export async function getProviderForCall(
         endpoint_method: HttpMethod;
         endpoint_path: string;
         endpoint_body: string;
+        endpoint_headers: ProviderHeader[] | null;
         endpoint_map: ResponseMap | null;
       }
     >(
       `select p.id, p.name, p.kind, p.base_url, p.auth_type, p.auth_name, p.auth_username, p.secret_enc,
               p.enabled, p.priority, p.timeout_ms,
               e.method as endpoint_method, e.path as endpoint_path, e.body_template as endpoint_body,
-              e.response_map as endpoint_map
+              e.headers as endpoint_headers, e.response_map as endpoint_map
        from providers p
        join provider_endpoints e on e.provider_id = p.id and e.service = $2 and e.active
        where p.id = $1 and ($3::boolean or p.enabled)`,
@@ -288,6 +294,7 @@ export async function getProviderForCall(
     method: row.endpoint_method,
     path: row.endpoint_path,
     bodyTemplate: row.endpoint_body,
+    headers: row.endpoint_headers ?? [],
     responseMap: row.endpoint_map ?? {},
     networkCodes,
     cableCodes,

@@ -1,6 +1,7 @@
 import "server-only";
 import { getCachedToken, getProviderForCall, saveToken } from "@/lib/db/providers";
 import { fill } from "@/lib/providers/fill";
+import { createProviderHeaders } from "@/lib/providers/headers";
 import { readPath, toAmount, toText } from "@/lib/providers/response-map";
 
 const DEFAULT_TTL = 50 * 60;
@@ -30,13 +31,13 @@ export async function getLoginToken(
 
   const vars = { username: login.authUsername, password: login.secret };
   const url = new URL(`${login.baseUrl}${fill(login.path, vars, "path")}`);
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers = createProviderHeaders(login.headers);
   let body: string | undefined;
   if (login.method === "POST" && login.bodyTemplate) {
-    headers["Content-Type"] = "application/json";
+    headers.set("Content-Type", "application/json");
     body = fill(login.bodyTemplate, vars, "body");
   } else {
-    headers.Authorization = `Basic ${Buffer.from(`${login.authUsername}:${login.secret}`).toString("base64")}`;
+    headers.set("Authorization", `Basic ${Buffer.from(`${login.authUsername}:${login.secret}`).toString("base64")}`);
   }
 
   const response = await fetch(url, {

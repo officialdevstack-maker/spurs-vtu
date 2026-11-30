@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
 import {
   AUTH_TYPES, KINDS, PROVIDERS_PATH, PROVIDER_SERVICES, RESPONSE_FIELDS,
-  type HttpMethod, type ProviderService, type ResponseField, type ResponseMap,
+  type HttpMethod, type ProviderHeader, type ProviderService, type ResponseField, type ResponseMap,
 } from "@/lib/admin/providers";
 import { slugify } from "@/lib/admin/airtime-data";
 import * as db from "@/lib/db/providers";
@@ -173,6 +173,39 @@ function parseResponseMap(service: ProviderService, input: unknown): ResponseMap
   return map;
 }
 
+const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+
+function parseEndpointHeaders(input: unknown): ProviderHeader[] | string {
+  if (input === undefined || input === null) input = [];
+  if (!Array.isArray(input) || input.length > 20) {
+    return "Add no more than 20 custom headers.";
+  }
+
+  const headers: ProviderHeader[] = [];
+  const names = new Set<string>();
+  for (const item of input) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return "Check the custom headers and try again.";
+    }
+    const raw = item as { name?: unknown; value?: unknown };
+    const name = typeof raw.name === "string" ? raw.name.trim() : "";
+    const value = typeof raw.value === "string" ? raw.value.trim() : "";
+    if (!name && !value) continue;
+    if (!name || !value) return "Enter both a name and a value for each custom header.";
+    if (name.length > 100 || !HEADER_NAME.test(name)) {
+      return "Header names must use valid HTTP header characters and be at most 100 characters.";
+    }
+    if (value.length > 2000 || /[\u0000-\u001F\u007F]/.test(value)) {
+      return "Header values must be under 2,000 characters and cannot contain control characters.";
+    }
+    const normalizedName = name.toLowerCase();
+    if (names.has(normalizedName)) return "Custom header names must be unique.";
+    names.add(normalizedName);
+    headers.push({ name, value });
+  }
+  return headers;
+}
+
 function parseEndpoint(input: unknown): EndpointFields | string {
   if (!input || typeof input !== "object") return "Check the endpoint details and try again.";
   const raw = input as Partial<EndpointFields>;
@@ -195,6 +228,9 @@ function parseEndpoint(input: unknown): EndpointFields | string {
   if (bodyTemplate.length > 2000) return "The body template is too long (2,000 characters max).";
   if (typeof raw.active !== "boolean") return "Check the endpoint details and try again.";
 
+  const headers = parseEndpointHeaders(raw.headers);
+  if (typeof headers === "string") return headers;
+
   const responseMap = parseResponseMap(service, raw.responseMap);
   if (typeof responseMap === "string") return responseMap;
   return {
@@ -202,6 +238,7 @@ function parseEndpoint(input: unknown): EndpointFields | string {
     method,
     path,
     bodyTemplate: method === "GET" ? "" : bodyTemplate,
+    headers,
     responseMap,
     active: raw.active,
   };

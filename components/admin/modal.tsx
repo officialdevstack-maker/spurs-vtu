@@ -96,3 +96,40 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     </dialog>
   );
 }
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current) onClose();
+      }}
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(100%,40rem)] max-w-none overflow-y-auto rounded-none bg-white p-0 text-[#12343B] shadow-2xl backdrop:bg-[#0B1B1F]/60 dark:bg-[#10262B] dark:text-[#EEF3F4] sm:rounded-l-2xl"
+    >
+      <div className="min-h-full p-6">
+        <div className="flex items-start justify-between gap-4 border-b border-gray-200 pb-4 dark:border-white/10">
+          <h2 id={titleId} className="font-[family-name:var(--font-display)] text-xl font-bold">
+            {title}
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Close" className={btnIcon}>
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="pt-4">{children}</div>
+      </div>
+    </dialog>
+  );
+}

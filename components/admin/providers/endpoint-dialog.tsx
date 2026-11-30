@@ -2,12 +2,13 @@
 
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Field, FormError, Modal, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
+import { Field, FormError, Sheet, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
 import {
   PROVIDER_SERVICES,
   type HttpMethod,
   type Provider,
   type ProviderEndpoint,
+  type ProviderHeader,
   type ProviderService,
 } from "@/lib/admin/providers";
 import type { ResponseMap } from "@/lib/admin/providers";
@@ -33,6 +34,7 @@ export function EndpointDialog({
   const [method, setMethod] = useState<HttpMethod>(endpoint?.method ?? "POST");
   const [path, setPath] = useState(endpoint?.path ?? "");
   const [bodyTemplate, setBodyTemplate] = useState(endpoint?.bodyTemplate ?? "");
+  const [headers, setHeaders] = useState<ProviderHeader[]>(endpoint?.headers ?? []);
   const [responseMap, setResponseMap] = useState<ResponseMap>(endpoint?.responseMap ?? {});
   const [active, setActive] = useState(endpoint?.active ?? true);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export function EndpointDialog({
 
     startTransition(async () => {
       try {
-        const result = await onSubmit({ service, method, path, bodyTemplate, responseMap, active });
+        const result = await onSubmit({ service, method, path, bodyTemplate, headers, responseMap, active });
         if (result.ok) {
           toast.success(endpoint ? "Endpoint updated" : "Endpoint added");
           onClose();
@@ -72,7 +74,7 @@ export function EndpointDialog({
   }
 
   return (
-    <Modal title={endpoint ? "Edit endpoint" : `Add endpoint to ${provider.name}`} onClose={onClose}>
+    <Sheet title={endpoint ? "Edit endpoint" : `Add endpoint to ${provider.name}`} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         {error && <FormError>{error}</FormError>}
 
@@ -157,6 +159,59 @@ export function EndpointDialog({
           </Field>
         )}
 
+        <fieldset className="space-y-3 rounded-2xl border border-gray-200 p-4 dark:border-white/10">
+          <legend className="px-1 text-sm font-semibold">Custom headers</legend>
+          <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">
+            Optional headers sent with this endpoint. Built-in authentication and JSON content headers take precedence.
+          </p>
+          {headers.map((header, index) => (
+            <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
+              <input
+                aria-label={`Header ${index + 1} name`}
+                value={header.name}
+                onChange={(event) =>
+                  setHeaders(headers.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, name: event.target.value } : item,
+                  ))
+                }
+                placeholder="Header name"
+                autoComplete="off"
+                maxLength={100}
+                className={inputClass()}
+              />
+              <input
+                aria-label={`Header ${index + 1} value`}
+                value={header.value}
+                onChange={(event) =>
+                  setHeaders(headers.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, value: event.target.value } : item,
+                  ))
+                }
+                placeholder="Header value"
+                autoComplete="off"
+                maxLength={2000}
+                className={`${inputClass()} font-[family-name:var(--font-geist-mono)] text-sm`}
+              />
+              <button
+                type="button"
+                onClick={() => setHeaders(headers.filter((_item, itemIndex) => itemIndex !== index))}
+                aria-label={`Remove header ${index + 1}`}
+                className={btnGhost}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setHeaders([...headers, { name: "", value: "" }])}
+            disabled={headers.length >= 20}
+            className={btnGhost}
+          >
+            Add header
+          </button>
+        </fieldset>
+
         <ResponseMapFields service={service} value={responseMap} onChange={setResponseMap} />
 
         <label className="flex items-center gap-3 text-sm font-medium">
@@ -178,6 +233,6 @@ export function EndpointDialog({
           </button>
         </div>
       </form>
-    </Modal>
+    </Sheet>
   );
 }
