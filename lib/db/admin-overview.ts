@@ -31,13 +31,18 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
               (count(*) filter (where t.status = 'failed'))::text as failed,
               coalesce(sum(t.amount) filter (where t.status = 'success'), 0)::text as revenue,
               coalesce(sum(
-                case when t.status = 'success' and t.service = 'data' and p.id is not null
-                  then case when p.unit = 'gb' then p.volume else p.volume / 1024 end
+                case when t.status = 'success' and t.service = 'data' and data_size.parts[1] is not null
+                  then case when upper(data_size.parts[3]) = 'GB'
+                    then data_size.parts[1]::numeric
+                    else data_size.parts[1]::numeric / 1024
+                  end
                   else 0
                 end
               ), 0)::text as data_volume_gb
        from transactions t
-       left join data_plans p on p.id = t.plan_id
+       left join lateral (
+         select regexp_match(t.title, '^([0-9]+([.][0-9]+)?)[[:space:]]*(GB|MB)', 'i') as parts
+       ) data_size on true
        ${BOUNDS}
        where t.direction = 'debit' and t.created_at >= b.day_start`,
     ),
