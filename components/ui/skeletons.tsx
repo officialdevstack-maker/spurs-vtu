@@ -67,20 +67,18 @@ export function DashboardSkeleton() {
 /** Admin overview. */
 export function OverviewSkeleton() {
   return (
-    <Status label="Loading overview" className="mx-auto max-w-6xl space-y-8">
-      <div className="space-y-2">
-        <Bone className="h-9 w-40" />
-        <Bone className="h-5 w-48" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Bone key={i} className="h-28 rounded-2xl" />
+    <Status label="Loading overview" className="mx-auto max-w-7xl space-y-7">
+      <Bone className="h-44 w-full rounded-3xl" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Bone key={i} className="h-36 rounded-2xl" />
         ))}
       </div>
-      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Bone className="h-80 rounded-2xl" />
-        <Bone className="h-80 rounded-2xl" />
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <Bone className="h-[30rem] rounded-2xl" />
+        <Bone className="h-[30rem] rounded-2xl" />
       </div>
+      <Bone className="h-48 w-full rounded-2xl" />
     </Status>
   );
 }
