@@ -992,3 +992,354 @@ export async function applyPaymentPointPayment(input: {
     client.release();
   }
 }
+
+export async function resolveWalletFundingReconciliation(input: {
+  reconciliationId: string;
+  provider: DepositProvider;
+  transactionId: string;
+  amountKobo: number;
+  reason: string;
+  adminId: string;
+}): Promise<number> {
+  assertAmount(input.amountKobo);
+  const providerTransactionId = input.transactionId.trim();
+  if (!providerTransactionId || providerTransactionId.length > 200) {
+    throw new Error("Enter a valid payment provider transaction ID.");
+  }
+  if (input.provider === "flutterwave") {
+    const numericId = Number(providerTransactionId);
+    if (!/^\d+$/.test(providerTransactionId) || !Number.isSafeInteger(numericId) || numericId <= 0) {
+      throw new Error("Enter a valid numeric Flutterwave transaction ID.");
+    }
+  }
+
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    const item = await client.query<{
+      transaction_id: string;
+      customer_id: string;
+      status: string;
+      direction: string;
+      service: string;
+    }>(
+      `select t.id as transaction_id, t.customer_id, t.status, t.direction, t.service
+       from reconciliation_items r
+       join transactions t on t.id = r.transaction_id
+       where r.id = $1 and r.kind = 'wallet_funding' and r.status = 'open'
+       for update of r, t`,
+      [input.reconciliationId],
+    );
+    const transaction = item.rows[0];
+    if (
+      !transaction ||
+      transaction.status !== "pending" ||
+      transaction.direction !== "credit" ||
+      transaction.service !== "wallet"
+    ) {
+      throw new Error("That wallet funding item is no longer pending.");
+    }
+
+    const isFlutterwave = input.provider === "flutterwave";
+    const fundingIntentResult = isFlutterwave
+      ? await client.query<{
+          customer_id: string;
+          amount_kobo: string;
+          status: string;
+        }>(
+          `select customer_id, amount_kobo::text, status
+           from flutterwave_funding_intents where reference = $1 for update`,
+          [transaction.transaction_id],
+        )
+      : await client.query<{
+          customer_id: string;
+          amount_kobo: string;
+          account_number: string | null;
+          status: string;
+        }>(
+          `select customer_id, amount_kobo::text, account_number, status
+           from paymentpoint_funding_intents where reference = $1 for update`,
+          [transaction.transaction_id],
+        );
+    const fundingIntent = fundingIntentResult.rows[0]
+      ? {
+          ...fundingIntentResult.rows[0],
+          account_number:
+            "account_number" in fundingIntentResult.rows[0]
+              ? fundingIntentResult.rows[0].account_number
+              : null,
+        }
+      : null;
+    if (fundingIntent && fundingIntent.customer_id !== transaction.customer_id) {
+      throw new Error("The funding request does not match the transaction customer.");
+    }
+    if (fundingIntent && !["pending", "review"].includes(fundingIntent.status)) {
+      throw new Error("The funding request is no longer available for manual credit.");
+    }
+
+    const priorPaymentResult = isFlutterwave
+      ? await client.query<{
+          transaction_id: string;
+          reference: string;
+          customer_id: string;
+          amount_kobo: string;
+          deposit_fee_kobo: string;
+          review_required: boolean;
+        }>(
+          `select transaction_id, reference, customer_id, amount_kobo::text,
+                  deposit_fee_kobo::text, review_required
+           from flutterwave_payments
+           where transaction_id = $1 or reference = $2
+           for update`,
+          [providerTransactionId, transaction.transaction_id],
+        )
+      : await client.query<{
+          transaction_id: string;
+          customer_id: string;
+          account_number: string;
+          amount_kobo: string;
+          deposit_fee_kobo: string;
+          review_required: boolean;
+        }>(
+          `select transaction_id, customer_id, account_number, amount_kobo::text,
+                  deposit_fee_kobo::text, review_required
+           from paymentpoint_payments
+           where transaction_id = $1
+              or account_number = (
+                select account_number from paymentpoint_funding_intents where reference = $2
+              )
+           for update`,
+          [providerTransactionId, transaction.transaction_id],
+        );
+    const priorPayments = priorPaymentResult.rows.map((row) => ({
+      ...row,
+      reference: "reference" in row ? row.reference : null,
+      account_number: "account_number" in row ? row.account_number : null,
+    }));
+    const exactPayment = priorPayments.find((row) => row.transaction_id === providerTransactionId);
+    if (fundingIntent && priorPayments.some((row) => row.transaction_id !== providerTransactionId)) {
+      throw new Error("A different provider payment is already linked to this funding request.");
+    }
+    if (exactPayment) {
+      if (
+        exactPayment.customer_id !== transaction.customer_id ||
+        (isFlutterwave && exactPayment.reference !== transaction.transaction_id && fundingIntent !== null && !transaction.transaction_id.startsWith("flw-")) ||
+        (isFlutterwave && !fundingIntent && transaction.transaction_id !== `flw-${providerTransactionId}`) ||
+        (!isFlutterwave && !fundingIntent && transaction.transaction_id !== `pp-${providerTransactionId}`) ||
+        (!isFlutterwave && fundingIntent && exactPayment.account_number !== fundingIntent.account_number) ||
+        BigInt(exactPayment.amount_kobo) !== BigInt(input.amountKobo)
+      ) {
+        throw new Error("Entered payment details do not match the provider payment already recorded.");
+      }
+      if (!exactPayment.review_required) {
+        throw new Error("This provider payment has already been processed.");
+      }
+    } else if (!fundingIntent) {
+      throw new Error("No matching pending funding request or review payment was found.");
+    }
+    if (!isFlutterwave && fundingIntent && !fundingIntent.account_number) {
+      throw new Error("The PaymentPoint funding request has no account number.");
+    }
+
+    const providerReference = isFlutterwave
+      ? exactPayment?.reference ?? transaction.transaction_id
+      : transaction.transaction_id;
+    if (isFlutterwave && !providerReference) {
+      throw new Error("The Flutterwave payment has no reference.");
+    }
+
+    const policy = await getDepositPolicy(client, input.provider);
+    const feeKobo = calculateDepositFeeKobo(input.amountKobo, policy);
+    if (feeKobo >= BigInt(input.amountKobo)) {
+      throw new Error("The configured deposit fee would consume the entire payment.");
+    }
+    const netAmountKobo = BigInt(input.amountKobo) - feeKobo;
+    if (netAmountKobo > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new Error("The credited amount exceeds the supported range.");
+    }
+
+    const ledgerReference = `${input.provider}:${providerTransactionId}`;
+    const ledger = await client.query(
+      `insert into vtu_wallet_ledger (reference, customer_id, direction, amount_kobo, source)
+       values ($1, $2, 'credit', $3, $4)
+       on conflict (reference) do nothing
+       returning reference`,
+      [ledgerReference, transaction.customer_id, netAmountKobo.toString(), input.provider],
+    );
+    if ((ledger.rowCount ?? 0) !== 1) {
+      throw new Error("This provider payment already has a wallet ledger entry.");
+    }
+
+    await client.query(
+      `insert into vtu_wallets (customer_id) values ($1)
+       on conflict (customer_id) do nothing`,
+      [transaction.customer_id],
+    );
+    await client.query(
+      `update vtu_wallets set balance_kobo = balance_kobo + $2, updated_at = now()
+       where customer_id = $1`,
+      [transaction.customer_id, netAmountKobo.toString()],
+    );
+
+    if (isFlutterwave) {
+      if (exactPayment) {
+        await client.query(
+          `update flutterwave_payments
+           set deposit_fee_kobo = $2, review_required = false
+           where transaction_id = $1`,
+          [providerTransactionId, feeKobo.toString()],
+        );
+      } else {
+        await client.query(
+          `insert into flutterwave_payments
+             (transaction_id, reference, customer_id, amount_kobo, deposit_fee_kobo, review_required)
+           values ($1, $2, $3, $4, $5, false)`,
+          [
+            providerTransactionId,
+            providerReference,
+            transaction.customer_id,
+            input.amountKobo,
+            feeKobo.toString(),
+          ],
+        );
+      }
+      if (fundingIntent) {
+        await client.query(
+          `update flutterwave_funding_intents set status = 'completed', updated_at = now()
+           where reference = $1`,
+          [transaction.transaction_id],
+        );
+      }
+    } else {
+      const accountNumber = exactPayment?.account_number ?? fundingIntent?.account_number;
+      if (!accountNumber) throw new Error("The PaymentPoint account number is missing.");
+      if (exactPayment) {
+        await client.query(
+          `update paymentpoint_payments
+           set deposit_fee_kobo = $2, review_required = false
+           where transaction_id = $1`,
+          [providerTransactionId, feeKobo.toString()],
+        );
+      } else {
+        await client.query(
+          `insert into paymentpoint_payments
+             (transaction_id, customer_id, account_number, amount_kobo, deposit_fee_kobo, review_required)
+           values ($1, $2, $3, $4, $5, false)`,
+          [
+            providerTransactionId,
+            transaction.customer_id,
+            accountNumber,
+            input.amountKobo,
+            feeKobo.toString(),
+          ],
+        );
+      }
+      if (fundingIntent) {
+        await client.query(
+          `update paymentpoint_funding_intents set status = 'completed', updated_at = now()
+           where reference = $1`,
+          [transaction.transaction_id],
+        );
+      }
+    }
+
+    const detail = depositHistoryDetail(!!fundingIntent, feeKobo);
+    await client.query(
+      `update transactions
+       set amount = $2, detail = $3, status = 'success', failure_reason = null, updated_at = now()
+       where id = $1 and status = 'pending'`,
+      [transaction.transaction_id, Number(netAmountKobo) / 100, detail],
+    );
+    await client.query(
+      `update reconciliation_items
+       set status = 'resolved', resolution = 'wallet_credited', note = $2,
+           resolved_by = $3, resolved_at = now()
+       where id = $1 and status = 'open'`,
+      [input.reconciliationId, input.reason, input.adminId],
+    );
+    await client.query("commit");
+    return Number(netAmountKobo) / 100;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function markWalletFundingNotReceived(input: {
+  reconciliationId: string;
+  reason: string;
+  adminId: string;
+}): Promise<void> {
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    const item = await client.query<{
+      transaction_id: string;
+      customer_id: string;
+      status: string;
+    }>(
+      `select t.id as transaction_id, t.customer_id, t.status
+       from reconciliation_items r
+       join transactions t on t.id = r.transaction_id
+       where r.id = $1 and r.kind = 'wallet_funding' and r.status = 'open'
+         and t.service = 'wallet' and t.direction = 'credit'
+       for update of r, t`,
+      [input.reconciliationId],
+    );
+    const transaction = item.rows[0];
+    if (!transaction || transaction.status !== "pending") {
+      throw new Error("That wallet funding item is no longer pending.");
+    }
+
+    const flutterwavePayment = await client.query(
+      `select 1 from flutterwave_payments
+       where reference = $1
+          or transaction_id = case when $1 like 'flw-%' then substring($1 from 5) end
+       limit 1`,
+      [transaction.transaction_id],
+    );
+    const paymentpointPayment = await client.query(
+      `select 1 from paymentpoint_payments
+       where transaction_id = case when $1 like 'pp-%' then substring($1 from 4) end
+          or account_number = (
+            select account_number from paymentpoint_funding_intents where reference = $1
+          )
+       limit 1`,
+      [transaction.transaction_id],
+    );
+    if (flutterwavePayment.rowCount || paymentpointPayment.rowCount) {
+      throw new Error("A provider payment is already recorded. Review it before marking this as unpaid.");
+    }
+
+    await client.query(
+      `update flutterwave_funding_intents set status = 'failed', updated_at = now()
+       where reference = $1 and status in ('pending', 'review')`,
+      [transaction.transaction_id],
+    );
+    await client.query(
+      `update paymentpoint_funding_intents set status = 'failed', updated_at = now()
+       where reference = $1 and status in ('pending', 'review')`,
+      [transaction.transaction_id],
+    );
+    await client.query(
+      `update transactions set status = 'failed', failure_reason = $2, updated_at = now()
+       where id = $1 and status = 'pending'`,
+      [transaction.transaction_id, input.reason],
+    );
+    await client.query(
+      `update reconciliation_items
+       set status = 'resolved', resolution = 'wallet_not_received', note = $2,
+           resolved_by = $3, resolved_at = now()
+       where id = $1 and status = 'open'`,
+      [input.reconciliationId, input.reason, input.adminId],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
