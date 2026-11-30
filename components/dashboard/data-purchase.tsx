@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
 import { Tabs } from "@/components/admin/tabs";
 import { Field, FormError, Modal, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
 import { NetworkCheck } from "@/components/dashboard/network-check";
@@ -53,7 +53,7 @@ export function DataPurchase({
   const [confirming, setConfirming] = useState(false);
   const [reference, setReference] = useState("");
   const [result, setResult] = useState<PurchaseResult | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const [useCashback, setUseCashback] = useState(defaultUseCashback);
   const [pinOpen, setPinOpen] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
@@ -109,7 +109,8 @@ export function DataPurchase({
 
   function pay(referenceOverride?: string, pin?: string) {
     if (pending || !selected) return;
-    startTransition(async () => {
+    setPending(true);
+    void (async () => {
       try {
         const outcome = await purchaseData({
           planId: selected.id,
@@ -122,15 +123,22 @@ export function DataPurchase({
         });
         setResult(outcome);
         if (!outcome.ok && outcome.pin) setPinError(outcome.error);
-        else setPinOpen(false);
+        else {
+          setPinOpen(false);
+          setConfirming(true);
+        }
       } catch (cause) {
         console.error("[data-purchase] Request failed", cause);
         setResult({
           ok: false,
           error: "We couldn't confirm the purchase. Check your history and wallet before trying again.",
         });
+        setPinOpen(false);
+        setConfirming(true);
+      } finally {
+        setPending(false);
       }
-    });
+    })();
   }
 
   function close() {
@@ -335,6 +343,15 @@ export function DataPurchase({
                   </div>
                 )}
               </dl>
+              {pending && (
+                <p role="status" className="mt-4 flex items-center gap-2 text-sm text-gray-600 dark:text-[#9FB3B7]">
+                  <span
+                    aria-hidden="true"
+                    className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+                  />
+                  Purchase is processing. Please wait and don&apos;t retry.
+                </p>
+              )}
               <div className="mt-6 flex justify-end gap-3">
                 <button type="button" onClick={close} disabled={pending} className={btnGhost}>
                   Cancel
@@ -342,6 +359,7 @@ export function DataPurchase({
                 <button type="button" onClick={() => {
                   if (pinRequired) {
                     setPinError(null);
+                    setConfirming(false);
                     setPinOpen(true);
                   } else pay();
                 }} disabled={pending} className={btnPrimary}>
@@ -360,7 +378,10 @@ export function DataPurchase({
           setConfirming(false);
           pay(undefined, pin);
         }}
-        onCancel={() => setPinOpen(false)}
+        onCancel={() => {
+          setPinOpen(false);
+          setConfirming(confirmPurchases);
+        }}
       />
     </div>
   );
