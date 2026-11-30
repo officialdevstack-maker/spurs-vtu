@@ -17,7 +17,7 @@ export type ProviderResponse = { ok: boolean; status: number; data: unknown; map
 type Prepared = {
   url: URL;
   method: "GET" | "POST";
-  headers: Record<string, string>;
+  headers: Headers;
   body?: string;
   timeoutMs: number;
   login: boolean;
