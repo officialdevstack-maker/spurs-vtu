@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AdminQuickLinks } from "@/components/admin/admin-quick-links";
 import { RecentActivity } from "@/components/admin/recent-activity";
 import { RevenueByService } from "@/components/admin/revenue-by-service";
-import { StatCards } from "@/components/admin/stat-cards";
+import { PositionStrip, StatCards } from "@/components/admin/stat-cards";
 import { getAdminOverview } from "@/lib/db/admin-overview";
-import { formatLongDate } from "@/lib/format";
+import { formatLongDate, greetingFor } from "@/lib/format";
 import { redirect } from "next/navigation";
 import { getAdminAccess } from "@/lib/admin/auth";
 import { firstAccessiblePath } from "@/lib/admin/nav";
@@ -33,54 +33,50 @@ async function AdminOverviewContent() {
   const needsAttention = pending + failed > 0;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7">
-      <header className="flex flex-col justify-between gap-5 rounded-3xl bg-[#12343B] p-6 text-white shadow-sm sm:flex-row sm:items-end sm:p-8">
+    <div className="mx-auto max-w-7xl space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#F2B632]">Admin workspace</p>
-          <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight sm:text-4xl">Overview</h1>
-          <p className="mt-2 max-w-xl text-sm text-white/70">A clear view of today&apos;s sales, balances, and service activity.</p>
+          <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight sm:text-3xl">
+            {greetingFor()}
+          </h1>
+          <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">
+            Admin overview for <time>{formatLongDate()}</time>
+          </p>
         </div>
-        <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-medium">
-          <CalendarDays className="size-4 text-[#F2B632]" aria-hidden="true" />
-          <time>{formatLongDate()}</time>
+
+        <div role="status">
+          {needsAttention ? (
+            <Link
+              href="/admin/transactions/list"
+              className="group inline-flex items-center gap-3 rounded-full border border-[#F2B632]/60 bg-[#FFF8E1] py-2 pl-4 pr-3 text-sm font-medium text-[#5C4A12] outline-none transition-colors hover:bg-[#FFF1C2] focus-visible:ring-2 focus-visible:ring-[#12343B] focus-visible:ring-offset-2 dark:border-[#F2B632]/30 dark:bg-[#F2B632]/10 dark:text-[#D9C48A] dark:hover:bg-[#F2B632]/15 dark:focus-visible:ring-[#F2B632]"
+            >
+              <span aria-hidden="true" className="size-2 rounded-full bg-[#F2B632]" />
+              {pending} pending, {failed} failed in the last 24 hours
+              <span className="inline-flex items-center gap-1 font-semibold text-[#12343B] dark:text-[#F2B632]">
+                Review
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+              </span>
+            </Link>
+          ) : (
+            <p className="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-[#9FB3B7]">
+              <span aria-hidden="true" className="size-2 rounded-full bg-[#1E8E4F] dark:bg-[#4CC38A]" />
+              No pending or failed transactions in the last 24 hours
+            </p>
+          )}
         </div>
       </header>
 
-      {needsAttention && (
-        <div
-          role="status"
-          className="flex flex-col gap-4 rounded-2xl border border-[#F2B632]/60 bg-[#FFF8E1] p-4 dark:border-[#F2B632]/30 dark:bg-[#F2B632]/10 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-        >
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F2B632]/20 text-[#7A5600] dark:text-[#F2B632]">
-              <AlertTriangle className="size-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="font-semibold text-[#12343B] dark:text-[#EEF3F4]">Transactions need attention</p>
-              <p className="mt-1 text-sm text-[#5C4A12] dark:text-[#D9C48A]">Pending or failed in the last 24 hours.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <span className="rounded-lg bg-white/70 px-3 py-2 text-sm font-semibold text-[#5C4A12] dark:bg-black/10 dark:text-[#D9C48A]">{pending} pending</span>
-            <span className="rounded-lg bg-white/70 px-3 py-2 text-sm font-semibold text-[#5C4A12] dark:bg-black/10 dark:text-[#D9C48A]">{failed} failed</span>
-            <Link
-              href="/admin/transactions/list"
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#12343B] px-4 text-sm font-semibold text-white outline-none transition-colors hover:bg-[#0C2429] focus-visible:ring-2 focus-visible:ring-[#12343B] focus-visible:ring-offset-2 dark:bg-[#F2B632] dark:text-[#12343B] dark:hover:bg-[#E5A720]"
-            >
-              Review <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      )}
-
-      <StatCards data={data} />
-
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <div className="grid overflow-hidden rounded-3xl bg-[#12343B] text-white shadow-sm ring-1 ring-black/5 dark:ring-white/10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <StatCards data={data} />
         <RevenueByService total={data.monthRevenue} byService={data.revenueByService} />
-        <RecentActivity transactions={data.recent} />
       </div>
 
-      <AdminQuickLinks permissions={[...permissions]} />
+      <PositionStrip data={data} />
+
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <RecentActivity transactions={data.recent} />
+        <AdminQuickLinks permissions={[...permissions]} />
+      </div>
     </div>
   );
 }

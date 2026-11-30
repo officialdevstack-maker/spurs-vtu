@@ -1,82 +1,106 @@
-import { Banknote, Building2, Landmark, PackageCheck, Receipt, Users, type LucideIcon } from "lucide-react";
 import { formatNaira, formatNumber } from "@/lib/format";
 import type { AdminOverview } from "@/lib/admin/overview-data";
 
-type Stat = { label: string; value: string; note: string; icon: LucideIcon; iconClass: string };
-
 export function StatCards({ data }: { data: AdminOverview }) {
-  const stats: Stat[] = [
-    {
-      label: "Sales today",
-      value: formatNaira(data.today.revenue),
-      note: "Successful purchases only",
-      icon: Banknote,
-      iconClass: "bg-[#FFF3D1] text-[#7A5600] dark:bg-[#F2B632]/15 dark:text-[#F2B632]",
-    },
-    {
-      label: "Data sold today",
-      value: `${formatNumber(data.today.dataVolumeGb)} GB`,
-      note: "Successful data volume",
-      icon: PackageCheck,
-      iconClass: "bg-[#E7F4F3] text-[#176B68] dark:bg-[#4CC38A]/15 dark:text-[#4CC38A]",
-    },
-    {
-      label: "Transactions today",
-      value: formatNumber(data.today.transactions),
-      note:
-        data.today.transactions === 0
-          ? "No purchases yet today"
-          : `${(data.today.successRate * 100).toFixed(1)}% of settled orders successful`,
-      icon: Receipt,
-      iconClass: "bg-[#EAF0FF] text-[#37569A] dark:bg-[#8DAAFF]/15 dark:text-[#AFC2FF]",
-    },
-    {
-      label: "Total users",
-      value: formatNumber(data.users.total),
-      note: `+${formatNumber(data.users.newThisWeek)} this week`,
-      icon: Users,
-      iconClass: "bg-[#E6F4EC] text-[#14693A] dark:bg-[#4CC38A]/15 dark:text-[#4CC38A]",
-    },
+  const { today } = data;
+  const hasOrders = today.transactions > 0;
+  const rate = Math.round(today.successRate * 1000) / 10;
+  return (
+    <section aria-labelledby="sales-today" className="min-w-0 p-6 sm:p-8">
+      <h2 id="sales-today" className="text-sm font-medium text-white/70">
+        Sales today
+      </h2>
+      <p className="mt-2 truncate font-[family-name:var(--font-display)] text-4xl font-bold tabular-nums tracking-tight sm:text-5xl xl:text-6xl">
+        {formatNaira(today.revenue)}
+      </p>
+      <p className="mt-2 text-sm text-white/60">Successful purchases only</p>
+
+      <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-6">
+        <div className="min-w-0">
+          <dt className="text-sm text-white/60">Transactions</dt>
+          <dd className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">
+            {formatNumber(today.transactions)}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-sm text-white/60">Data sold</dt>
+          <dd className="mt-1 truncate font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">
+            {formatNumber(today.dataVolumeGb)} GB
+          </dd>
+        </div>
+
+        <div className="col-span-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-sm text-white/60">Success rate</dt>
+            <dd className="text-sm font-semibold tabular-nums">
+              {hasOrders ? `${rate.toFixed(1)}% of settled orders` : "No purchases yet today"}
+            </dd>
+          </div>
+          <div
+            role="meter"
+            aria-label="Success rate today"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={hasOrders ? Math.round(rate) : 0}
+            className="mt-3 h-2 overflow-hidden rounded-full bg-white/15"
+          >
+            <div
+              className="h-full rounded-full bg-[#4CC38A] transition-[width] duration-700 motion-reduce:transition-none"
+              style={{ width: `${hasOrders ? Math.min(100, rate) : 0}%` }}
+            />
+          </div>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+type Position = { label: string; value: string; note: string };
+
+export function PositionStrip({ data }: { data: AdminOverview }) {
+  const items: Position[] = [
     {
       label: "Wallet float",
       value: data.walletFloat === null ? "Unavailable" : formatNaira(data.walletFloat),
       note: data.walletFloat === null ? "VTU wallet total is unavailable" : "Held across VTU wallets",
-      icon: Landmark,
-      iconClass: "bg-[#F1EAFE] text-[#6840A6] dark:bg-[#B69AE8]/15 dark:text-[#C7AEF4]",
     },
     ...(data.providerBalance
-      ? [{
-          label: "Total provider balance",
-          value: data.providerBalance.total === null ? "Unavailable" : formatNaira(data.providerBalance.total),
-          note: data.providerBalance.providersWithBalance === 0
-            ? "No provider balances recorded yet"
-            : `Latest balances across ${formatNumber(data.providerBalance.providersWithBalance)} providers`,
-          icon: Building2,
-          iconClass: "bg-[#FCEBE5] text-[#A44918] dark:bg-[#F2916D]/15 dark:text-[#F5A98D]",
-        }]
+      ? [
+          {
+            label: "Total provider balance",
+            value: data.providerBalance.total === null ? "Unavailable" : formatNaira(data.providerBalance.total),
+            note:
+              data.providerBalance.providersWithBalance === 0
+                ? "No provider balances recorded yet"
+                : `Latest balances across ${formatNumber(data.providerBalance.providersWithBalance)} providers`,
+          },
+        ]
       : []),
+    {
+      label: "Customers",
+      value: formatNumber(data.users.total),
+      note: `+${formatNumber(data.users.newThisWeek)} this week`,
+    },
   ];
 
   return (
-    <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {stats.map(({ label, value, note, icon: Icon, iconClass }) => (
-        <div
-          key={label}
-          className="group relative min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-white/10 dark:bg-white/5 sm:p-6"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm font-medium text-gray-600 dark:text-[#9FB3B7]">{label}</p>
-            <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${iconClass}`}>
-              <Icon className="size-5" aria-hidden="true" />
-            </span>
+    <section
+      aria-label="Balances and customers"
+      className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/5"
+    >
+      <dl
+        className={`grid divide-y divide-gray-100 dark:divide-white/10 sm:divide-x sm:divide-y-0 ${
+          items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"
+        }`}
+      >
+        {items.map(({ label, value, note }) => (
+          <div key={label} className="min-w-0 p-5 sm:p-6">
+            <dt className="text-sm font-medium text-gray-600 dark:text-[#9FB3B7]">{label}</dt>
+            <dd className="mt-2 truncate font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">{value}</dd>
+            <dd className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">{note}</dd>
           </div>
-          <p className="mt-4 truncate font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums sm:text-3xl">
-            {value}
-          </p>
-          <p className="mt-2 text-sm text-gray-600 dark:text-[#9FB3B7]">{note}</p>
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-[#F2B632] via-[#F2B632]/35 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-        </div>
-      ))}
+        ))}
+      </dl>
     </section>
   );
 }
