@@ -25,7 +25,7 @@ export function WelcomeManager({ popup }: { popup: WelcomePopup }) {
       const result = await saveWelcome({ enabled, title, body, ctaLabel, ctaHref, showAgain });
       if (!result.ok) return setError(result.error);
       setShowAgain(false);
-      toast.success("Welcome message saved.");
+      toast.success(showAgain ? "Welcome message saved. Customers who dismissed it will see it once more." : "Welcome message saved.");
     });
   }
 
@@ -57,7 +57,7 @@ export function WelcomeManager({ popup }: { popup: WelcomePopup }) {
         </div>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" checked={showAgain} onChange={(e) => setShowAgain(e.target.checked)} className="mt-0.5 size-4" />
-          <span>Show again to customers who already dismissed it<span className="block text-xs text-gray-600 dark:text-[#9FB3B7]">Tick this when you change the message and want everyone to see it again.</span></span>
+          <span>Show again to customers who already dismissed it<span className="block text-xs text-gray-600 dark:text-[#9FB3B7]">Tick this to show the updated message once more; this resets after saving.</span></span>
         </label>
         {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
         <button type="button" onClick={save} disabled={pending} className="h-11 rounded-xl bg-[#F2B632] px-6 text-sm font-semibold text-[#12343B] hover:bg-[#E5A720] disabled:cursor-not-allowed disabled:opacity-60">{pending ? "Saving..." : "Save"}</button>
