@@ -1,4 +1,4 @@
-import { Banknote, Landmark, Receipt, Users, type LucideIcon } from "lucide-react";
+import { Banknote, Building2, Landmark, PackageCheck, Receipt, Users, type LucideIcon } from "lucide-react";
 import { formatNaira, formatNumber } from "@/lib/format";
 import type { AdminOverview } from "@/lib/admin/overview-data";
 
@@ -33,10 +33,26 @@ export function StatCards({ data }: { data: AdminOverview }) {
           : `${(data.today.successRate * 100).toFixed(1)}% of settled orders successful`,
       icon: Receipt,
     },
+    ...(data.providerBalance
+      ? [{
+          label: "Total provider balance",
+          value: data.providerBalance.total === null ? "Unavailable" : formatNaira(data.providerBalance.total),
+          note: data.providerBalance.providersWithBalance === 0
+            ? "No provider balances recorded yet"
+            : `Latest balances across ${formatNumber(data.providerBalance.providersWithBalance)} providers`,
+          icon: Building2,
+        }]
+      : []),
+    {
+      label: "Data sold today",
+      value: formatNaira(data.today.dataRevenue),
+      note: "Successful data purchases only",
+      icon: PackageCheck,
+    },
   ];
 
   return (
-    <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {stats.map(({ label, value, note, icon: Icon }) => (
         <div
           key={label}

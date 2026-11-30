@@ -27,7 +27,7 @@ async function AdminOverviewContent() {
       </p>
     );
   }
-  const data = await getAdminOverview();
+  const data = await getAdminOverview(permissions.has("gateways.manage"));
   const { pending, failed } = data.attention;
   const needsAttention = pending + failed > 0;
 

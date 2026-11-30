@@ -11,19 +11,26 @@ const BOUNDS = `cross join (
          date_trunc('month', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos' as month_start
 ) b`;
 
-export async function getAdminOverview(): Promise<AdminOverview> {
+export async function getAdminOverview(includeProviderBalance: boolean): Promise<AdminOverview> {
   const pool = getPool();
-  const [customers, today, attention, month, recent, float] = await Promise.all([
+  const providerBalanceQuery = includeProviderBalance
+    ? pool.query<{ total: string | null; providers: string }>(
+        `select sum(balance)::text as total, count(balance)::text as providers
+         from provider_balance`,
+      )
+    : Promise.resolve(null);
+  const [customers, today, attention, month, recent, float, providerBalance] = await Promise.all([
     pool.query<{ total: string; new_this_week: string }>(
       `select count(*)::text as total,
               (count(*) filter (where created_at >= now() - interval '7 days'))::text as new_this_week
        from customers`,
     ),
-    pool.query<{ transactions: string; success: string; failed: string; revenue: string }>(
+    pool.query<{ transactions: string; success: string; failed: string; revenue: string; data_revenue: string }>(
       `select count(*)::text as transactions,
               (count(*) filter (where t.status = 'success'))::text as success,
               (count(*) filter (where t.status = 'failed'))::text as failed,
-              coalesce(sum(t.amount) filter (where t.status = 'success'), 0)::text as revenue
+              coalesce(sum(t.amount) filter (where t.status = 'success'), 0)::text as revenue,
+              coalesce(sum(t.amount) filter (where t.status = 'success' and t.service = 'data'), 0)::text as data_revenue
        from transactions t ${BOUNDS}
        where t.direction = 'debit' and t.created_at >= b.day_start`,
     ),
@@ -59,12 +66,14 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     pool.query<{ total_kobo: string }>(
       "select coalesce(sum(balance_kobo), 0)::text as total_kobo from vtu_wallets",
     ),
+    providerBalanceQuery,
   ]);
 
   const todayRow = today.rows[0];
   const success = Number(todayRow?.success ?? 0);
   const failed = Number(todayRow?.failed ?? 0);
   const settled = success + failed;
+  const providerBalanceRow = providerBalance?.rows[0];
 
   const revenueByService = month.rows.map((row) => ({
     label: serviceLabel(row.service),
@@ -88,8 +97,17 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       newThisWeek: Number(customers.rows[0]?.new_this_week ?? 0),
     },
     walletFloat: Number(BigInt(float.rows[0]?.total_kobo ?? "0")) / 100,
+    providerBalance: providerBalance
+      ? {
+          total: providerBalanceRow?.total === null || providerBalanceRow?.total === undefined
+            ? null
+            : Number(providerBalanceRow.total),
+          providersWithBalance: Number(providerBalanceRow?.providers ?? 0),
+        }
+      : null,
     today: {
       revenue: Number(todayRow?.revenue ?? 0),
+      dataRevenue: Number(todayRow?.data_revenue ?? 0),
       transactions: Number(todayRow?.transactions ?? 0),
       successRate: settled > 0 ? success / settled : 0,
     },
