@@ -14,7 +14,7 @@ export default async function WelcomeMessagePage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">Welcome message</h1>
-        <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">A popup customers see on their dashboard until they dismiss it.</p>
+        <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">Choose whether customers see this popup once or every time they visit the dashboard.</p>
       </header>
       <WelcomeManager popup={popup} />
     </div>

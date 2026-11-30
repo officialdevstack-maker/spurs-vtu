@@ -4,17 +4,18 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveWelcome } from "@/app/admin/announcements/welcome/actions";
+import { Switch } from "@/components/admin/airtime-data/panels";
 import { POPUP_BODY_LIMIT, POPUP_CTA_LIMIT, POPUP_TITLE_LIMIT, renderTemplate, type WelcomePopup } from "@/lib/admin/announcements";
 
 const field = "w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B] dark:focus-visible:ring-[#F2B632]";
 
 export function WelcomeManager({ popup }: { popup: WelcomePopup }) {
   const [enabled, setEnabled] = useState(popup.enabled);
+  const [showRepeatedly, setShowRepeatedly] = useState(popup.showRepeatedly);
   const [title, setTitle] = useState(popup.title);
   const [body, setBody] = useState(popup.body);
   const [ctaLabel, setCtaLabel] = useState(popup.ctaLabel);
   const [ctaHref, setCtaHref] = useState(popup.ctaHref);
-  const [showAgain, setShowAgain] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const sample = { name: "Jane Doe", username: "jane" };
@@ -22,10 +23,9 @@ export function WelcomeManager({ popup }: { popup: WelcomePopup }) {
   function save() {
     setError("");
     startTransition(async () => {
-      const result = await saveWelcome({ enabled, title, body, ctaLabel, ctaHref, showAgain });
+      const result = await saveWelcome({ enabled, showRepeatedly, title, body, ctaLabel, ctaHref });
       if (!result.ok) return setError(result.error);
-      setShowAgain(false);
-      toast.success(showAgain ? "Welcome message saved. Customers who dismissed it will see it once more." : "Welcome message saved.");
+      toast.success("Welcome message saved.");
     });
   }
 
@@ -55,10 +55,19 @@ export function WelcomeManager({ popup }: { popup: WelcomePopup }) {
             <input id="welcome-href" value={ctaHref} placeholder="/fund-wallet" onChange={(e) => setCtaHref(e.target.value)} className={`${field} h-11`} />
           </div>
         </div>
-        <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" checked={showAgain} onChange={(e) => setShowAgain(e.target.checked)} className="mt-0.5 size-4" />
-          <span>Show again to customers who already dismissed it<span className="block text-xs text-gray-600 dark:text-[#9FB3B7]">Tick this to show the updated message once more; this resets after saving.</span></span>
-        </label>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium">Show repeatedly</p>
+            <p className="mt-1 text-xs text-gray-600 dark:text-[#9FB3B7]">
+              When on, the popup returns each time a customer visits the dashboard, even after they dismiss it.
+            </p>
+          </div>
+          <Switch
+            checked={showRepeatedly}
+            onChange={setShowRepeatedly}
+            label="Show welcome popup repeatedly"
+          />
+        </div>
         {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
         <button type="button" onClick={save} disabled={pending} className="h-11 rounded-xl bg-[#F2B632] px-6 text-sm font-semibold text-[#12343B] hover:bg-[#E5A720] disabled:cursor-not-allowed disabled:opacity-60">{pending ? "Saving..." : "Save"}</button>
       </section>

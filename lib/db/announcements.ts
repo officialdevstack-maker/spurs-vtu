@@ -14,6 +14,7 @@ const changed = (r: { rowCount: number | null }) => (r.rowCount ?? 0) > 0;
 
 type PopupRow = {
   enabled: boolean;
+  show_repeatedly: boolean;
   title: string;
   body: string;
   cta_label: string;
@@ -23,6 +24,7 @@ type PopupRow = {
 
 const toPopup = (row: PopupRow): WelcomePopup => ({
   enabled: row.enabled,
+  showRepeatedly: row.show_repeatedly,
   title: row.title,
   body: row.body,
   ctaLabel: row.cta_label,
@@ -32,30 +34,30 @@ const toPopup = (row: PopupRow): WelcomePopup => ({
 
 export async function getWelcomePopup(): Promise<WelcomePopup> {
   const { rows } = await getPool().query<PopupRow>(
-    "select enabled, title, body, cta_label, cta_href, version from welcome_popup where id = 'welcome'",
+    "select enabled, show_repeatedly, title, body, cta_label, cta_href, version from welcome_popup where id = 'welcome'",
   );
-  return rows[0] ? toPopup(rows[0]) : { enabled: false, title: "", body: "", ctaLabel: "", ctaHref: "", version: 1 };
+  return rows[0] ? toPopup(rows[0]) : { enabled: false, showRepeatedly: false, title: "", body: "", ctaLabel: "", ctaHref: "", version: 1 };
 }
 
-export async function saveWelcomePopup(popup: Omit<WelcomePopup, "version">, showAgain: boolean): Promise<void> {
+export async function saveWelcomePopup(popup: Omit<WelcomePopup, "version">): Promise<void> {
   await getPool().query(
-    `insert into welcome_popup (id, enabled, title, body, cta_label, cta_href)
-     values ('welcome', $1, $2, $3, $4, $5)
+    `insert into welcome_popup (id, enabled, show_repeatedly, title, body, cta_label, cta_href)
+     values ('welcome', $1, $2, $3, $4, $5, $6)
      on conflict (id) do update
-       set enabled = excluded.enabled, title = excluded.title, body = excluded.body,
-           cta_label = excluded.cta_label, cta_href = excluded.cta_href,
-           version = welcome_popup.version + case when $6::boolean then 1 else 0 end,
+       set enabled = excluded.enabled, show_repeatedly = excluded.show_repeatedly,
+           title = excluded.title, body = excluded.body, cta_label = excluded.cta_label,
+           cta_href = excluded.cta_href,
            updated_at = now()`,
-    [popup.enabled, popup.title, popup.body, popup.ctaLabel, popup.ctaHref, showAgain],
+    [popup.enabled, popup.showRepeatedly, popup.title, popup.body, popup.ctaLabel, popup.ctaHref],
   );
 }
 
 export async function getUnseenWelcome(customerId: string): Promise<WelcomePopup | null> {
   const { rows } = await getPool().query<PopupRow>(
-    `select w.enabled, w.title, w.body, w.cta_label, w.cta_href, w.version
+    `select w.enabled, w.show_repeatedly, w.title, w.body, w.cta_label, w.cta_href, w.version
      from welcome_popup w
      join customers c on c.id = $1
-     where w.enabled and c.welcome_seen_version < w.version`,
+     where w.enabled and (w.show_repeatedly or c.welcome_seen_version < w.version)`,
     [customerId],
   );
   return rows[0] ? toPopup(rows[0]) : null;

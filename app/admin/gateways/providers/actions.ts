@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
 import {
-  AUTH_TYPES, KINDS, PROVIDERS_PATH, PROVIDER_SERVICES, RESPONSE_FIELDS,
+  AUTH_TYPES, KINDS, PROVIDERS_PATH, PROVIDER_HEADER_NAMES, PROVIDER_SERVICES, RESPONSE_FIELDS,
   type HttpMethod, type ProviderHeader, type ProviderService, type ResponseField, type ResponseMap,
 } from "@/lib/admin/providers";
 import { slugify } from "@/lib/admin/airtime-data";
@@ -173,8 +173,6 @@ function parseResponseMap(service: ProviderService, input: unknown): ResponseMap
   return map;
 }
 
-const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
-
 function parseEndpointHeaders(input: unknown): ProviderHeader[] | string {
   if (input === undefined || input === null) input = [];
   if (!Array.isArray(input) || input.length > 20) {
@@ -192,8 +190,8 @@ function parseEndpointHeaders(input: unknown): ProviderHeader[] | string {
     const value = typeof raw.value === "string" ? raw.value.trim() : "";
     if (!name && !value) continue;
     if (!name || !value) return "Enter both a name and a value for each custom header.";
-    if (name.length > 100 || !HEADER_NAME.test(name)) {
-      return "Header names must use valid HTTP header characters and be at most 100 characters.";
+    if (!PROVIDER_HEADER_NAMES.some((headerName) => headerName === name)) {
+      return "Choose one of the supported custom header names.";
     }
     if (value.length > 2000 || /[\u0000-\u001F\u007F]/.test(value)) {
       return "Header values must be under 2,000 characters and cannot contain control characters.";

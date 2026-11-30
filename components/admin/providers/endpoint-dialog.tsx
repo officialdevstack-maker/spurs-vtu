@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Field, FormError, Sheet, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
 import {
   PROVIDER_SERVICES,
+  PROVIDER_HEADER_NAMES,
   type HttpMethod,
   type Provider,
   type ProviderEndpoint,
@@ -166,7 +167,7 @@ export function EndpointDialog({
           </p>
           {headers.map((header, index) => (
             <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
-              <input
+              <select
                 aria-label={`Header ${index + 1} name`}
                 value={header.name}
                 onChange={(event) =>
@@ -174,11 +175,12 @@ export function EndpointDialog({
                     itemIndex === index ? { ...item, name: event.target.value } : item,
                   ))
                 }
-                placeholder="Header name"
-                autoComplete="off"
-                maxLength={100}
                 className={inputClass()}
-              />
+              >
+                {PROVIDER_HEADER_NAMES.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
               <input
                 aria-label={`Header ${index + 1} value`}
                 value={header.value}
@@ -204,7 +206,7 @@ export function EndpointDialog({
           ))}
           <button
             type="button"
-            onClick={() => setHeaders([...headers, { name: "", value: "" }])}
+            onClick={() => setHeaders([...headers, { name: PROVIDER_HEADER_NAMES[0], value: "" }])}
             disabled={headers.length >= 20}
             className={btnGhost}
           >

@@ -66,6 +66,17 @@ export const PROVIDER_SERVICES: { id: ProviderService; label: string }[] = [
   { id: "status", label: "Order status check" },
 ];
 
+export const PROVIDER_HEADER_NAMES = [
+  "Authorization",
+  "Content-Type",
+  "Accept",
+  "X-API-Key",
+  "api-key",
+  "X-Auth-Token",
+  "User-Agent",
+  "X-Requested-With",
+] as const;
+
 export type ProviderEndpoint = {
   id: string;
   service: ProviderService;

@@ -6,7 +6,7 @@ import { POPUP_BODY_LIMIT, POPUP_CTA_LIMIT, POPUP_TITLE_LIMIT, WELCOME_PATH } fr
 import { saveWelcomePopup } from "@/lib/db/announcements";
 import { recordAudit } from "@/lib/db/audit";
 
-export type WelcomeInput = { enabled: boolean; title: string; body: string; ctaLabel: string; ctaHref: string; showAgain: boolean };
+export type WelcomeInput = { enabled: boolean; showRepeatedly: boolean; title: string; body: string; ctaLabel: string; ctaHref: string };
 export type WelcomeResult = { ok: true } | { ok: false; error: string };
 const fail = (error: string): WelcomeResult => ({ ok: false, error });
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -26,8 +26,8 @@ export async function saveWelcome(input: WelcomeInput): Promise<WelcomeResult> {
   if (ctaHref && (!ctaHref.startsWith("/") || ctaHref.startsWith("//") || /\s/.test(ctaHref))) return fail("The link must be a page on this site, like /fund-wallet.");
 
   try {
-    await saveWelcomePopup({ enabled: input.enabled === true, title, body, ctaLabel, ctaHref }, input.showAgain === true);
-    await recordAudit(admin, { action: "welcome.save", summary: input.enabled ? "Updated and enabled the welcome popup" : "Updated and disabled the welcome popup", meta: { enabled: input.enabled, showAgain: input.showAgain === true } });
+    await saveWelcomePopup({ enabled: input.enabled === true, showRepeatedly: input.showRepeatedly === true, title, body, ctaLabel, ctaHref });
+    await recordAudit(admin, { action: "welcome.save", summary: input.enabled ? "Updated and enabled the welcome popup" : "Updated and disabled the welcome popup", meta: { enabled: input.enabled, showRepeatedly: input.showRepeatedly === true } });
     revalidatePath(WELCOME_PATH);
     return { ok: true };
   } catch (error) {

@@ -30,6 +30,7 @@ export const POPUP_CTA_LIMIT = 30;
 export type ChannelAvailability = Record<Channel, { available: boolean; reason?: string }>;
 export type WelcomePopup = {
   enabled: boolean;
+  showRepeatedly: boolean;
   title: string;
   body: string;
   ctaLabel: string;
