@@ -19,7 +19,7 @@ export type AdminOverview = {
   walletFloat: number | null;
   /** Latest recorded total across provider accounts; null when the viewer lacks gateway access. */
   providerBalance: { total: number | null; providersWithBalance: number } | null;
-  today: { revenue: number; dataRevenue: number; transactions: number; successRate: number /* 0..1 */ };
+  today: { revenue: number; dataVolumeGb: number; transactions: number; successRate: number /* 0..1 */ };
   /** Pending and failed purchases from the last 24 hours */
   attention: { pending: number; failed: number };
   revenueByService: { label: string; amount: number }[];

@@ -45,8 +45,8 @@ export function StatCards({ data }: { data: AdminOverview }) {
       : []),
     {
       label: "Data sold today",
-      value: formatNaira(data.today.dataRevenue),
-      note: "Successful data purchases only",
+      value: `${formatNumber(data.today.dataVolumeGb)} GB`,
+      note: "Successful data volume only",
       icon: PackageCheck,
     },
   ];

@@ -25,13 +25,20 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
               (count(*) filter (where created_at >= now() - interval '7 days'))::text as new_this_week
        from customers`,
     ),
-    pool.query<{ transactions: string; success: string; failed: string; revenue: string; data_revenue: string }>(
+    pool.query<{ transactions: string; success: string; failed: string; revenue: string; data_volume_gb: string }>(
       `select count(*)::text as transactions,
               (count(*) filter (where t.status = 'success'))::text as success,
               (count(*) filter (where t.status = 'failed'))::text as failed,
               coalesce(sum(t.amount) filter (where t.status = 'success'), 0)::text as revenue,
-              coalesce(sum(t.amount) filter (where t.status = 'success' and t.service = 'data'), 0)::text as data_revenue
-       from transactions t ${BOUNDS}
+              coalesce(sum(
+                case when t.status = 'success' and t.service = 'data' and p.id is not null
+                  then case when p.unit = 'gb' then p.volume else p.volume / 1024 end
+                  else 0
+                end
+              ), 0)::text as data_volume_gb
+       from transactions t
+       left join data_plans p on p.id = t.plan_id
+       ${BOUNDS}
        where t.direction = 'debit' and t.created_at >= b.day_start`,
     ),
     pool.query<{ pending: string; failed: string }>(
@@ -107,7 +114,7 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
       : null,
     today: {
       revenue: Number(todayRow?.revenue ?? 0),
-      dataRevenue: Number(todayRow?.data_revenue ?? 0),
+      dataVolumeGb: Number(todayRow?.data_volume_gb ?? 0),
       transactions: Number(todayRow?.transactions ?? 0),
       successRate: settled > 0 ? success / settled : 0,
     },
