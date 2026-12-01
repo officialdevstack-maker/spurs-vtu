@@ -84,8 +84,8 @@ export const PERMISSION_GROUPS: {
     permissions: [
       {
         id: "settings.manage",
-        label: "Manage webhooks and pending transactions",
-        hint: "Get webhook URLs and fail pending transactions. This can refund wallets, so give it carefully.",
+        label: "Manage site settings, webhooks and pending transactions",
+        hint: "Manage site contact details, webhooks and pending transactions. This can refund wallets, so give it carefully.",
       },
     ],
   },

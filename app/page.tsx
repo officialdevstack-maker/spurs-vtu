@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import {
   Check,
   Clock,
+  Mail,
+  MapPin,
+  Phone,
   RotateCcw,
   ShieldCheck,
   Smartphone,
@@ -15,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AuthButton, AuthButtonFallback } from "@/components/landing/auth-button";
+import { getSiteContact } from "@/lib/db/site-settings";
 
 export const metadata: Metadata = {
   title: "Spur VTU | Airtime, data and bills in seconds",
@@ -170,7 +175,10 @@ function SectionHeading({ id, title, text }: { id: string; title: string; text?:
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  const contact = await getSiteContact();
+
   return (
     <div className="min-h-dvh bg-white text-[#12343B] dark:bg-[#0B1B1F] dark:text-[#EEF3F4]">
       <a
@@ -410,24 +418,54 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-gray-200 dark:border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-gray-600 dark:text-[#9FB3B7] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>© Spur VTU</p>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-            {[
-              { href: "/help", label: "Help" },
-              { href: "/terms", label: "Terms" },
-              { href: "/privacy", label: "Privacy" },
-              { href: "/login", label: "Log in" },
-            ].map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`rounded underline-offset-4 hover:underline ${focusRing}`}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+        <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-gray-600 dark:text-[#9FB3B7] sm:px-6 lg:px-8">
+          <section aria-labelledby="contact-heading" className="mb-8">
+            <h2 id="contact-heading" className="font-[family-name:var(--font-display)] text-lg font-bold text-[#12343B] dark:text-[#EEF3F4]">
+              Contact us
+            </h2>
+            <ul className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-8">
+              {contact.address && (
+                <li className="flex items-start gap-2">
+                  <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <span className="whitespace-pre-line">{contact.address}</span>
+                </li>
+              )}
+              {contact.email && (
+                <li className="flex items-center gap-2">
+                  <Mail className="size-4 shrink-0" aria-hidden="true" />
+                  <a className="underline-offset-4 hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a>
+                </li>
+              )}
+              {contact.phone && (
+                <li className="flex items-center gap-2">
+                  <Phone className="size-4 shrink-0" aria-hidden="true" />
+                  <a className="underline-offset-4 hover:underline" href={`tel:${contact.phone}`}>{contact.phone}</a>
+                </li>
+              )}
+              {!contact.address && !contact.email && !contact.phone && (
+                <li>Contact details are being updated.</li>
+              )}
+            </ul>
+          </section>
+          <div className="flex flex-col gap-4 border-t border-gray-200 pt-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+            <p>© Spur VTU</p>
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+              {[
+                { href: "/help", label: "Help" },
+                { href: "/terms", label: "Terms" },
+                { href: "/privacy", label: "Privacy" },
+                { href: "/login", label: "Log in" },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`rounded underline-offset-4 hover:underline ${focusRing}`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
         </div>
       </footer>
     </div>

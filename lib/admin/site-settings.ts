@@ -1,0 +1,11 @@
+export const SITE_CONTACT_LIMITS = {
+  address: 300,
+  email: 254,
+  phone: 50,
+} as const;
+
+export type SiteContact = {
+  address: string;
+  email: string;
+  phone: string;
+};
