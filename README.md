@@ -80,7 +80,7 @@ verifies each transaction with Flutterwave before crediting the local ledger.
 
 Customers can create a permanent virtual account using the funding BVN configured
 by an administrator. The BVN is stored in protected site settings and sent to
-Flutterwave to provision accounts.
+the selected payment provider to provision accounts.
 
 PaymentPoint can be configured alongside Flutterwave under
 **Admin → Gateways → Payment** using the API key, API secret, and business ID

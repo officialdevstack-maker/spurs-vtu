@@ -127,6 +127,10 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
   if (!phoneNumber) {
     return { ok: false, error: "Add a phone number to your Spurs account before creating a funding account." };
   }
+  const bvn = await getFundingBvn();
+  if (!/^\d{11}$/.test(bvn)) {
+    return { ok: false, error: "Permanent account creation is not configured. Please contact support." };
+  }
 
   const reservation = await reservePaymentPointAccount(user.sub);
   if (!reservation.created) {
@@ -143,7 +147,7 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
   const name = customerName(user);
   let details: Awaited<ReturnType<typeof createPaymentPointAccount>>;
   try {
-    details = await createPaymentPointAccount({ email: user.email, name, phoneNumber });
+    details = await createPaymentPointAccount({ email: user.email, name, phoneNumber, bvn });
   } catch (error) {
     const requestRejected =
       error instanceof PaymentPointApiError && error.status >= 400 && error.status < 500;

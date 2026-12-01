@@ -82,7 +82,7 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
           aria-describedby="funding-bvn-note"
         />
         <p id="funding-bvn-note" className="mt-2 text-xs text-gray-600 dark:text-[#9FB3B7]">
-          Used by Flutterwave when creating permanent accounts. Leave blank to keep the current BVN.
+          Used by Flutterwave and PaymentPoint when creating permanent accounts. Leave blank to keep the current BVN.
           {fundingBvnConfigured ? " A BVN is already saved." : " No BVN is currently configured."}
         </p>
         {fundingBvnConfigured && (

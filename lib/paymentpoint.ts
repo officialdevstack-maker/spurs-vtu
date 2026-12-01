@@ -12,6 +12,7 @@ type PaymentPointAccountInput = {
   email: string;
   name: string;
   phoneNumber: string;
+  bvn: string;
 };
 
 export class PaymentPointApiError extends Error {
@@ -123,6 +124,7 @@ async function createVirtualAccount(
     input.email,
     input.name,
     input.phoneNumber,
+    input.bvn,
   ];
   const response = await fetch("https://api.paymentpoint.co/api/v1/createVirtualAccount", {
     method: "POST",
@@ -137,6 +139,8 @@ async function createVirtualAccount(
       phoneNumber: input.phoneNumber,
       bankCode: ["20897"],
       businessId: credentials.businessId,
+      idType: "bvn",
+      idNumber: input.bvn,
     }),
     signal: AbortSignal.timeout(15000),
   });
