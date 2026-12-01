@@ -80,7 +80,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 text-[#12343B] shadow-2xl backdrop:bg-[#0B1B1F]/60 dark:bg-[#10262B] dark:text-[#EEF3F4]"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-0 text-[#12343B] shadow-2xl backdrop:bg-[#0B1B1F]/60 sm:w-[calc(100%-2rem)] dark:bg-[#10262B] dark:text-[#EEF3F4]"
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">

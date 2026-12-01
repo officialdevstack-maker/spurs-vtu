@@ -59,7 +59,7 @@ export default async function CustomersPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">Customers</h1>
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight sm:text-3xl">Customers</h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
           Find, review and manage customer account status.
         </p>
@@ -97,7 +97,8 @@ export default async function CustomersPage({
             {total === 0 ? "No customers found." : "No customers on this page."}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-gray-100 text-xs uppercase tracking-wide text-gray-600 dark:bg-white/5 dark:text-[#9FB3B7]">
                 <tr>
@@ -147,6 +148,39 @@ export default async function CustomersPage({
               </tbody>
             </table>
           </div>
+          <ul className="divide-y divide-gray-200 md:hidden dark:divide-white/10">
+            {customers.map((customer) => (
+              <li key={customer.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/users/${encodeURIComponent(customer.id)}`}
+                      className="block truncate font-medium underline-offset-4 hover:underline"
+                    >
+                      {customer.name || customer.username || "Unnamed customer"}
+                    </Link>
+                    {customer.username ? <p className="mt-1 truncate text-xs text-gray-600 dark:text-[#9FB3B7]">@{customer.username}</p> : null}
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                    customer.status === "active"
+                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300"
+                      : "bg-red-100 text-red-800 dark:bg-red-400/10 dark:text-red-300"
+                  }`}>
+                    {customer.status === "active" ? "Active" : "Suspended"}
+                  </span>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                  <div className="col-span-2 min-w-0"><dt className="text-gray-500 dark:text-[#9FB3B7]">Email</dt><dd className="mt-0.5 truncate">{customer.email || "—"}</dd></div>
+                  <div><dt className="text-gray-500 dark:text-[#9FB3B7]">Joined</dt><dd className="mt-0.5">{formatWhen(customer.createdAt)}</dd></div>
+                  <div><dt className="text-gray-500 dark:text-[#9FB3B7]">Last seen</dt><dd className="mt-0.5">{formatWhen(customer.lastSeenAt)}</dd></div>
+                </dl>
+                <div className="mt-3 flex justify-end">
+                  <CustomerStatusButton customerId={customer.id} customerName={customer.name || customer.username || customer.email || "this customer"} status={customer.status} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          </>
         )}
         <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-4 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:text-[#9FB3B7]">
           <p>

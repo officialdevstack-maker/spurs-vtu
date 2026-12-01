@@ -15,7 +15,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight sm:text-3xl">
           Roles &amp; permissions
         </h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">

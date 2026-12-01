@@ -126,7 +126,7 @@ export function ProvidersManager({
         <button
           type="button"
           onClick={() => setDialog({ kind: "add-provider" })}
-          className={`${btnPrimary} inline-flex items-center gap-2`}
+          className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2 sm:w-auto`}
         >
           <Plus className="size-5" aria-hidden="true" />
           Add provider
@@ -319,7 +319,8 @@ export function ProvidersManager({
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
+                <>
+                <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 md:block dark:border-white/10">
                   <table className="w-full min-w-[40rem] text-sm">
                     <thead className="border-b border-gray-200 dark:border-white/10">
                       <tr>
@@ -380,6 +381,34 @@ export function ProvidersManager({
                     </tbody>
                   </table>
                 </div>
+                <ul className="space-y-3 md:hidden">
+                  {provider.endpoints.map((endpoint) => (
+                    <li key={endpoint.id} className="rounded-2xl border border-gray-200 p-4 dark:border-white/10">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-medium">{serviceLabel(endpoint.service)}</p>
+                          <p className="mt-1 break-all font-[family-name:var(--font-geist-mono)] text-xs text-gray-600 dark:text-[#9FB3B7]">
+                            <span className="mr-2 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-semibold dark:bg-white/10">{endpoint.method}</span>
+                            {endpoint.path}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button type="button" onClick={() => setDialog({ kind: "edit-endpoint", endpoint })} aria-label={`Edit ${serviceLabel(endpoint.service)} endpoint`} title="Edit" className={btnIcon}>
+                            <Pencil className="size-4" aria-hidden="true" />
+                          </button>
+                          <button type="button" onClick={() => setDialog({ kind: "delete-endpoint", endpoint })} aria-label={`Delete ${serviceLabel(endpoint.service)} endpoint`} title="Delete" className={btnIcon}>
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-xs text-gray-500 dark:text-[#9FB3B7]">{endpoint.active ? "Active" : "Inactive"}</span>
+                        <Switch checked={endpoint.active} label={`${serviceLabel(endpoint.service)} endpoint on ${provider.name}`} onChange={(active) => perform(() => setEndpointActive(provider.id, endpoint.id, active))} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                </>
               )}
             </section>
           </div>

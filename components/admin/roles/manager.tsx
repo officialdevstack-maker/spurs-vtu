@@ -67,7 +67,7 @@ export function RolesManager({
                 A role is a set of permissions. Assign one to each staff member.
               </p>
             </div>
-            <Link href={newRoleUrl} className={`${btnPrimary} inline-flex shrink-0 items-center gap-2`}>
+            <Link href={newRoleUrl} className={`${btnPrimary} inline-flex shrink-0 items-center gap-2 px-3 sm:px-5`}>
               <Plus className="size-5" aria-hidden="true" />
               Add role
             </Link>
@@ -75,7 +75,8 @@ export function RolesManager({
           {roles.length === 0 ? (
             <Empty title="No roles yet" text="Add a role like Support or Finance, then choose what it can do." />
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
+            <>
+            <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 md:block dark:border-white/10">
               <table className="w-full min-w-[40rem] text-sm">
                 <thead className="border-b border-gray-200 dark:border-white/10">
                   <tr>
@@ -115,6 +116,31 @@ export function RolesManager({
                 </tbody>
               </table>
             </div>
+            <ul className="space-y-3 md:hidden">
+              {roles.map((role) => (
+                <li key={role.id} className="rounded-2xl border border-gray-200 p-4 dark:border-white/10">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words font-medium">{role.name}</p>
+                      {role.description ? <p className="mt-1 break-words text-sm text-gray-600 dark:text-[#9FB3B7]">{role.description}</p> : null}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Link href={editRoleUrl(role.id)} aria-label={`Edit ${role.name}`} title="Edit" className={btnIcon}>
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </Link>
+                      <button type="button" onClick={() => setDialog({ kind: "delete-role", role })} aria-label={`Delete ${role.name}`} title="Delete" className={btnIcon}>
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                    <div><dt className="text-xs text-gray-500 dark:text-[#9FB3B7]">Permissions</dt><dd className="mt-1 tabular-nums">{role.permissions.length} of {PERMISSIONS.length}</dd></div>
+                    <div><dt className="text-xs text-gray-500 dark:text-[#9FB3B7]">Staff</dt><dd className="mt-1 tabular-nums">{role.members}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            </>
           )}
         </section>
       ) : (
@@ -142,7 +168,8 @@ export function RolesManager({
           {staff.length === 0 ? (
             <Empty title="No staff yet" text="Add a customer as staff and give them a role." />
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
+            <>
+            <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 md:block dark:border-white/10">
               <table className="w-full min-w-[40rem] text-sm">
                 <thead className="border-b border-gray-200 dark:border-white/10">
                   <tr>
@@ -193,6 +220,36 @@ export function RolesManager({
                 </tbody>
               </table>
             </div>
+            <ul className="space-y-3 md:hidden">
+              {staff.map((member) => {
+                const displayName = member.name || member.username || "Unnamed";
+                return (
+                  <li key={member.id} className="rounded-2xl border border-gray-200 p-4 dark:border-white/10">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-words font-medium">{displayName}</p>
+                        <p className="mt-1 break-all text-sm text-gray-600 dark:text-[#9FB3B7]">
+                          {member.username ? `@${member.username}` : member.email ?? "No email"}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button type="button" onClick={() => setDialog({ kind: "change-role", member })} aria-label={`Change role for ${displayName}`} title="Change role" className={btnIcon}>
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </button>
+                        <button type="button" onClick={() => setDialog({ kind: "remove-staff", member })} aria-label={`Remove ${displayName}`} title="Remove" className={btnIcon}>
+                          <Trash2 className="size-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    <p className="mt-3">
+                      <span className="text-xs text-gray-500 dark:text-[#9FB3B7]">Role: </span>
+                      <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold dark:bg-white/10">{member.roleName}</span>
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+            </>
           )}
         </section>
       )}

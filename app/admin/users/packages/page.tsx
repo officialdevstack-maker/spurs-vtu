@@ -14,7 +14,7 @@ export default async function PackagesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">Packages</h1>
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight sm:text-3xl">Packages</h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
           What customers can upgrade to, and what it costs. Prices per package are set on each data plan.
         </p>

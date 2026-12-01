@@ -27,14 +27,45 @@ export function PackagesManager({ packages }: { packages: Package[] }) {
         <button
           type="button"
           onClick={() => setDialog({ kind: "add" })}
-          className={`${btnPrimary} inline-flex items-center gap-2`}
+          className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2 sm:w-auto`}
         >
           <Plus className="size-5" aria-hidden="true" />
           Add package
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
+      <ul className="space-y-3 md:hidden">
+        {packages.map((pkg) => (
+          <li key={pkg.id} className="rounded-2xl border border-gray-200 p-4 dark:border-white/10">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <span className="break-words">{pkg.name}</span>
+                  {pkg.isDefault && (
+                    <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-semibold dark:bg-white/10">Default</span>
+                  )}
+                </p>
+                {pkg.description && <p className="mt-1 break-words text-sm text-gray-600 dark:text-[#9FB3B7]">{pkg.description}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button type="button" onClick={() => setDialog({ kind: "edit", pkg })} aria-label={`Edit ${pkg.name}`} title="Edit" className={btnIcon}>
+                  <Pencil className="size-4" aria-hidden="true" />
+                </button>
+                <button type="button" onClick={() => setDialog({ kind: "delete", pkg })} aria-label={`Delete ${pkg.name}`} title="Delete" disabled={pkg.isDefault} className={`${btnIcon} disabled:cursor-not-allowed disabled:opacity-40`}>
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+              <div><dt className="text-xs text-gray-500 dark:text-[#9FB3B7]">Order</dt><dd className="mt-1 tabular-nums">{pkg.sortOrder}</dd></div>
+              <div><dt className="text-xs text-gray-500 dark:text-[#9FB3B7]">Fee</dt><dd className="mt-1 tabular-nums">{pkg.upgradeFee > 0 ? formatNaira(pkg.upgradeFee) : "Free"}</dd></div>
+              <div><dt className="text-xs text-gray-500 dark:text-[#9FB3B7]">Customers</dt><dd className="mt-1 tabular-nums">{formatNumber(pkg.customers)}</dd></div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 md:block dark:border-white/10">
         <table className="w-full min-w-[40rem] text-sm">
           <caption className="sr-only">Packages</caption>
           <thead className="border-b border-gray-200 dark:border-white/10">

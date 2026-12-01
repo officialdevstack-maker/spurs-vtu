@@ -23,7 +23,7 @@ export default async function ProvidersPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">Providers</h1>
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight sm:text-3xl">Providers</h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
           Vendors you source services from: authentication, provider settings and service endpoints.
         </p>

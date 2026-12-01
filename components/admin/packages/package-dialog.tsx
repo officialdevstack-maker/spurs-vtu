@@ -83,7 +83,7 @@ export function PackageDialog({
           />
         </Field>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field id={`${base}-fee`} label="Upgrade fee (₦)" hint="One-off. 0 is free.">
             <input
               id={`${base}-fee`}

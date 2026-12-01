@@ -59,8 +59,8 @@ function RuleCard({ rule, disabled }: { rule: FraudRule; disabled: boolean }) {
 
   return (
     <article className="rounded-2xl border border-gray-200 p-5 dark:border-white/10">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+        <div className="min-w-0">
           <h2 className="font-semibold">{meta.label}</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">{meta.hint}</p>
         </div>
@@ -212,7 +212,8 @@ export function FraudManager({
           {flags.length === 0 ? (
             <p className="p-6 text-sm text-gray-600 dark:text-[#9FB3B7]">No open flags.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-gray-100 text-xs uppercase tracking-wide text-gray-600 dark:bg-white/5 dark:text-[#9FB3B7]">
                   <tr>
@@ -255,6 +256,38 @@ export function FraudManager({
                 </tbody>
               </table>
             </div>
+            <ul className="divide-y divide-gray-200 md:hidden dark:divide-white/10">
+              {flags.map((item) => (
+                <li key={item.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{item.customer}</p>
+                      <p className="mt-1 text-xs text-gray-600 dark:text-[#9FB3B7]">{RULE_META[item.rule].label}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      item.action === "hold"
+                        ? "bg-red-100 text-red-800 dark:bg-red-400/10 dark:text-red-300"
+                        : item.action === "block"
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300"
+                          : "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-[#C6D3D5]"
+                    }`}>
+                      {item.action}
+                    </span>
+                  </div>
+                  <dl className="mt-3 space-y-2 text-xs">
+                    <div><dt className="text-gray-500 dark:text-[#9FB3B7]">Detail</dt><dd className="mt-0.5">{detailLine(item)}</dd></div>
+                    <div><dt className="text-gray-500 dark:text-[#9FB3B7]">When</dt><dd className="mt-0.5">{formatWhen(item.at)}</dd></div>
+                  </dl>
+                  {canManageCustomers ? (
+                    <div className="mt-3 flex flex-wrap justify-end gap-2">
+                      <button type="button" className={btnGhost} onClick={() => setDialog({ item, resolution: "dismissed" })}>Dismiss</button>
+                      <button type="button" className={btnDanger} onClick={() => setDialog({ item, resolution: "confirmed" })}>Confirm</button>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            </>
           )}
         </div>
       </section>
