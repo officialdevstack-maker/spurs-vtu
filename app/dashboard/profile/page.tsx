@@ -8,6 +8,7 @@ import { requireSpursUser } from "@/lib/spurs";
 import { PinSettings } from "@/components/dashboard/pin-settings";
 import { getPinState } from "@/lib/db/pin";
 import { PushToggle } from "@/components/dashboard/push-toggle";
+import { AccountDeletion } from "@/components/dashboard/account-deletion";
 
 export const metadata: Metadata = { title: "Profile | Spur VTU" };
 export const instant = false;
@@ -45,6 +46,7 @@ export default async function ProfilePage() {
       />
       <PinSettings hasPin={pinState.hasPin} />
       <PushToggle publicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
+      <AccountDeletion />
     </div>
   );
 }

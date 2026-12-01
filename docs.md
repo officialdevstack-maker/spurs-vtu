@@ -278,7 +278,9 @@ Authorization: Bearer <access-token>
 
 Required scope: `balance`
 
-This requests deletion by suspending the account and recording `deletion_requested_at`. The mobile app should immediately show a pending-deletion state and stop making purchases.
+This endpoint remains request-only: it suspends the account and records `deletion_requested_at`. Mobile clients should immediately show a pending-deletion state and stop making purchases. It does not permanently delete local VTU data or close external provider accounts.
+
+Web users can permanently delete their locally stored VTU data from Profile. This removes the local customer record and associated VTU data, including locally stored PaymentPoint account information, but does not delete the Spurs sign-in identity or close bank accounts with payment providers. Append-only security and audit records may be retained.
 
 ```json
 {

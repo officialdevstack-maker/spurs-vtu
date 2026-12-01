@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireSpursUser } from "@/lib/spurs";
 import { saveProfile } from "@/lib/db/profile";
+import { deleteVtuCustomerData } from "@/lib/db/account-deletion";
 import { normalizePhone, PHONE_PATTERN } from "@/lib/phone";
 import { PROFILE_PATH, parseSettings } from "@/lib/profile";
 
@@ -26,5 +27,18 @@ export async function saveProfileAction(input: unknown): Promise<ProfileResult> 
   } catch (error) {
     console.error("[profile]", error);
     return fail("Something went wrong saving that. Try again.");
+  }
+}
+
+export async function deleteVtuAccountDataAction(confirmation: unknown): Promise<ProfileResult> {
+  const user = await requireSpursUser();
+  if (confirmation !== "DELETE") return fail("Type DELETE to confirm account data deletion.");
+
+  try {
+    await deleteVtuCustomerData(user.sub);
+    return { ok: true };
+  } catch (error) {
+    console.error("[profile] account deletion", error);
+    return fail("Could not delete your VTU data. Try again.");
   }
 }
