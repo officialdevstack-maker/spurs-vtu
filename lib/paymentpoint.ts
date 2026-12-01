@@ -135,7 +135,7 @@ async function createVirtualAccount(
       email: input.email,
       name: input.name,
       phoneNumber: input.phoneNumber,
-      bankCode: ["20946", "20897"],
+      bankCode: ["20897"],
       businessId: credentials.businessId,
     }),
     signal: AbortSignal.timeout(15000),
