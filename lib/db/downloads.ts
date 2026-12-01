@@ -56,7 +56,7 @@ export async function listReleases(): Promise<Release[]> {
 
 export async function getLatestRelease(): Promise<Release | null> {
   const { rows } = await getPool().query<ReleaseRow>(
-    `select ${RELEASE_COLUMNS} from app_releases where active order by created_at desc limit 1`,
+    `select ${RELEASE_COLUMNS} from app_releases where active order by published_at desc, created_at desc limit 1`,
   );
   return rows[0] ? toRelease(rows[0]) : null;
 }
@@ -85,7 +85,10 @@ export async function createRelease(input: {
 }
 
 export async function setReleaseActive(id: string, active: boolean): Promise<boolean> {
-  const result = await getPool().query("update app_releases set active = $2 where id = $1", [id, active]);
+  const result = await getPool().query(
+    "update app_releases set active = $2, published_at = case when $2 then now() else published_at end where id = $1",
+    [id, active],
+  );
   return (result.rowCount ?? 0) > 0;
 }
 

@@ -1,3 +1,31 @@
+import { NextResponse, type NextRequest } from "next/server";
 import { spurs } from "@/lib/spurs";
 
-export const GET = spurs.GET;
+function failure(request: NextRequest, reason: string, response?: Response): NextResponse {
+  const origin = process.env.APP_URL?.trim() || request.nextUrl.origin;
+  const url = new URL("/auth/error", origin);
+  url.searchParams.set("reason", reason);
+
+  const headers = new Headers();
+  const setCookie = response?.headers.get("set-cookie");
+  if (setCookie) headers.set("set-cookie", setCookie);
+  return NextResponse.redirect(url, { headers });
+}
+
+export async function GET(request: NextRequest): Promise<Response> {
+  try {
+    const response = await spurs.GET(request);
+    if (request.nextUrl.searchParams.has("error")) {
+      return failure(
+        request,
+        request.nextUrl.searchParams.get("error") === "access_denied" ? "denied" : "provider",
+        response,
+      );
+    }
+    if (response.status >= 400) return failure(request, "exchange", response);
+    return response;
+  } catch (error) {
+    console.error("[auth] Callback failed", error instanceof Error ? error.name : "Unknown error");
+    return failure(request, "exchange");
+  }
+}
