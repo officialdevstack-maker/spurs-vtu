@@ -14,7 +14,7 @@ import {
   type ProviderWebhook,
   type WebhookEvent,
 } from "@/lib/admin/webhooks";
-import { formatNumber, formatWhen } from "@/lib/format";
+import { formatNumber, formatTimestamp, formatWhen } from "@/lib/format";
 import { failPendingNow, regenerateToken, saveAutoFail } from "@/app/admin/gateways/webhooks/actions";
 
 type Dialog = { kind: "fail-now" } | { kind: "regenerate"; provider: ProviderWebhook } | null;
@@ -304,7 +304,8 @@ export function WebhooksManager({
                     {event.providerName} reported {event.outcome}
                   </p>
                   <p className={`truncate font-[family-name:var(--font-geist-mono)] text-xs ${muted}`}>
-                    {event.reference ?? "No reference"} · {formatWhen(event.at, now)}
+                    {event.reference ?? "No reference"} ·{" "}
+                    <time dateTime={event.at}>{formatTimestamp(event.at)}</time>
                   </p>
                 </div>
                 <p

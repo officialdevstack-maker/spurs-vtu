@@ -28,6 +28,18 @@ const count = new Intl.NumberFormat("en-NG");
 /** 12840 -> "12,840" */
 export const formatNumber = (n: number) => count.format(n);
 
+export function formatTimestamp(iso: string): string {
+  return new Intl.DateTimeFormat("en-NG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZone: TZ,
+  }).format(new Date(iso));
+}
+
 /** "Today, 2:14 pm" / "Yesterday, 9:03 am" / "12 Oct, 4:40 pm" */
 export function formatWhen(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
