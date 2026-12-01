@@ -60,11 +60,7 @@ For example:
 }
 ```
 
-Do not round or convert currency in the app. The server already calculates wallet and package values. Temporary funding accepts:
-
-- Minimum: the configured provider minimum, returned as `minimumDepositKobo` by the funding endpoint (defaults to `100` naira)
-- Maximum: `1,000,000`
-- Maximum precision: two decimal places
+Do not round or convert currency in the app. The server already calculates wallet and package values.
 
 ### JSON responses
 

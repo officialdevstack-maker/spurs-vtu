@@ -12,6 +12,7 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
   const [address, setAddress] = useState(settings.address);
   const [email, setEmail] = useState(settings.email);
   const [phone, setPhone] = useState(settings.phone);
+  const [fundingBvnConfigured, setFundingBvnConfigured] = useState(settings.fundingBvnConfigured);
   const [fundingBvn, setFundingBvn] = useState("");
   const [clearFundingBvn, setClearFundingBvn] = useState(false);
   const [error, setError] = useState("");
@@ -22,6 +23,8 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
     startTransition(async () => {
       const result = await saveSiteSettings({ address, email, phone, fundingBvn, clearFundingBvn });
       if (!result.ok) return setError(result.error);
+      if (clearFundingBvn) setFundingBvnConfigured(false);
+      else if (fundingBvn) setFundingBvnConfigured(true);
       setFundingBvn("");
       setClearFundingBvn(false);
       toast.success("Site settings saved.");
@@ -70,7 +73,7 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
           type="password"
           inputMode="numeric"
           autoComplete="new-password"
-          placeholder={settings.fundingBvnConfigured ? "Saved — enter a new BVN to replace" : "Enter 11-digit BVN"}
+          placeholder={fundingBvnConfigured ? "Saved — enter a new BVN to replace" : "Enter 11-digit BVN"}
           value={fundingBvn}
           maxLength={11}
           disabled={clearFundingBvn}
@@ -80,14 +83,17 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
         />
         <p id="funding-bvn-note" className="mt-2 text-xs text-gray-600 dark:text-[#9FB3B7]">
           Used by Flutterwave when creating permanent accounts. Leave blank to keep the current BVN.
-          {settings.fundingBvnConfigured ? " A BVN is already saved." : " No BVN is currently configured."}
+          {fundingBvnConfigured ? " A BVN is already saved." : " No BVN is currently configured."}
         </p>
-        {settings.fundingBvnConfigured && (
+        {fundingBvnConfigured && (
           <label className="mt-3 flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={clearFundingBvn}
-              onChange={(event) => setClearFundingBvn(event.target.checked)}
+              onChange={(event) => {
+                setClearFundingBvn(event.target.checked);
+                if (event.target.checked) setFundingBvn("");
+              }}
             />
             Clear the saved funding BVN
           </label>

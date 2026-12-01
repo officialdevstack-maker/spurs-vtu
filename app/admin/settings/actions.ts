@@ -33,7 +33,7 @@ export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSe
   if (phone.length > SITE_CONTACT_LIMITS.phone) {
     return fail(`The phone number can be up to ${SITE_CONTACT_LIMITS.phone} characters.`);
   }
-  if (fundingBvn && !/^\d{11}$/.test(fundingBvn)) {
+  if (fundingBvn && !clearFundingBvn && !/^\d{11}$/.test(fundingBvn)) {
     return fail("Enter a valid 11-digit funding BVN.");
   }
 
