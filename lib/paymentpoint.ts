@@ -19,6 +19,7 @@ export class PaymentPointApiError extends Error {
   constructor(
     readonly status: number,
     readonly providerMessage: string,
+    readonly accountMayExist = status < 400 || status >= 500,
   ) {
     super(`PaymentPoint API returned HTTP ${status}: ${providerMessage}`);
     this.name = "PaymentPointApiError";
@@ -90,6 +91,20 @@ function bankAccountsFrom(
   return { raw, accounts };
 }
 
+function uniqueBankAccounts(body: Record<string, unknown> | null): PaymentPointAccount[] {
+  const seen = new Set<string>();
+  const accounts: PaymentPointAccount[] = [];
+  for (const value of bankAccountsFrom(body).accounts) {
+    const account = accountDetails(value);
+    if (!account) continue;
+    const key = `${account.bankName.toLowerCase()}\u0000${account.accountNumber}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    accounts.push(account);
+  }
+  return accounts;
+}
+
 function responseShape(
   body: Record<string, unknown> | null,
   secrets: readonly string[],
@@ -114,8 +129,16 @@ function responseShape(
 async function createVirtualAccount(
   input: PaymentPointAccountInput,
 ): Promise<PaymentPointAccount> {
-  const credentials = await getPaymentPointCredentials();
-  if (!credentials) throw new Error("PaymentPoint is not configured or is disabled.");
+  let credentials: Awaited<ReturnType<typeof getPaymentPointCredentials>>;
+  try {
+    credentials = await getPaymentPointCredentials();
+  } catch (error) {
+    const reason = error instanceof Error ? error.name : "Unknown error";
+    throw new PaymentPointApiError(0, `PaymentPoint settings could not be loaded (${reason}).`, false);
+  }
+  if (!credentials) {
+    throw new PaymentPointApiError(0, "PaymentPoint is not configured or is disabled.", false);
+  }
 
   const secrets = [
     credentials.apiKey,
@@ -147,8 +170,7 @@ async function createVirtualAccount(
   let responseText: string;
   try {
     responseText = (await response.text()).slice(0, 4096);
-  } catch (e){
-    console.log(e)
+  } catch {
     throw new PaymentPointApiError(response.status, "Could not read the response body.");
   }
 
@@ -163,9 +185,7 @@ async function createVirtualAccount(
   }
 
   const body = asRecord(payload);
-  const account = bankAccountsFrom(body).accounts
-    .map(accountDetails)
-    .find((details) => details !== null);
+  const account = uniqueBankAccounts(body)[0] ?? null;
   if (!response.ok || !account) {
     throw new PaymentPointApiError(
       response.status,

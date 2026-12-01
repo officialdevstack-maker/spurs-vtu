@@ -198,7 +198,9 @@ export function FundingPanel({
                     }}
                   />
                 ) : paymentPointAccount?.status === "creating" ? (
-                  <Notice>Account setup is in progress. Refresh shortly; if it does not appear, you can retry.</Notice>
+                  <Notice>
+                    Account setup may have been accepted. Contact support before trying again.
+                  </Notice>
                 ) : paymentPointEnabled && fundingBvnConfigured ? (
                   <button type="button" onClick={createPaymentPoint} disabled={pending} className={`mt-4 ${primaryBtn}`}>
                     {pending ? "Creating account…" : "Create repeat-transfer account"}

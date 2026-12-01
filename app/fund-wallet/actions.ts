@@ -141,7 +141,10 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
     ) {
       return publicAccount(reservation.account);
     }
-    return { ok: false, error: "Your account is already being created. Refresh the page shortly." };
+    return {
+      ok: false,
+      error: "Your account request is still in progress. Refresh shortly; contact support before trying again if it remains here.",
+    };
   }
 
   const name = customerName(user);
@@ -151,13 +154,16 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
   } catch (error) {
     const requestRejected =
       error instanceof PaymentPointApiError && error.status >= 400 && error.status < 500;
-    await deleteCreatingPaymentPointAccount(user.sub);
+    const accountMayExist = !(error instanceof PaymentPointApiError) || error.accountMayExist;
+    if (!accountMayExist) await deleteCreatingPaymentPointAccount(user.sub);
     logPaymentPointError("[funding] PaymentPoint account setup failed", error);
     return {
       ok: false,
       error: requestRejected
         ? "Your details were not accepted. Check your profile details and try again."
-        : "We couldn't retrieve account details. Try again later.",
+        : accountMayExist
+          ? "PaymentPoint may have created your account. Contact support before trying again."
+          : "PaymentPoint account creation could not be started. Please contact support.",
     };
   }
 

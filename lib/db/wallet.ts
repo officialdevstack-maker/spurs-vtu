@@ -79,6 +79,52 @@ function depositHistoryDetail(isTemporary: boolean, feeKobo: bigint): string {
   return feeKobo > BigInt(0) ? `${detail} · Deposit fee ₦${(Number(feeKobo) / 100).toFixed(2)}` : detail;
 }
 
+async function registerFundingAccount(
+  client: PoolClient,
+  input: {
+    provider: DepositProvider;
+    customerId: string;
+    bankName: string;
+    accountNumber: string;
+  },
+): Promise<void> {
+  const bankName = input.bankName.trim().toLowerCase();
+  if (!bankName) throw new Error("Funding accounts require a bank name.");
+
+  const inserted = await client.query(
+    `insert into funding_account_registry (provider, customer_id, bank_name, account_number)
+     values ($1, $2, $3, $4)
+     on conflict do nothing
+     returning provider`,
+    [input.provider, input.customerId, bankName, input.accountNumber],
+  );
+  if (inserted.rows[0]) return;
+
+  const { rows } = await client.query<{
+    provider: DepositProvider;
+    customer_id: string;
+    bank_name: string;
+    account_number: string;
+  }>(
+    `select provider, customer_id, bank_name, account_number
+     from funding_account_registry
+     where (bank_name = $1 and account_number = $2)
+        or (provider = $3 and customer_id = $4)
+     for update`,
+    [bankName, input.accountNumber, input.provider, input.customerId],
+  );
+  const sameAccount = rows.some(
+    (row) =>
+      row.provider === input.provider &&
+      row.customer_id === input.customerId &&
+      row.bank_name === bankName &&
+      row.account_number === input.accountNumber,
+  );
+  if (!sameAccount || rows.length !== 1) {
+    throw new Error("Funding bank account is already registered.");
+  }
+}
+
 export async function getWalletBalanceKobo(customerId: string): Promise<bigint> {
   const pool = getPool();
   const { rows } = await pool.query<{ balance_kobo: string }>(
@@ -264,23 +310,34 @@ export async function saveFlutterwaveAccount(input: {
   bankName: string;
   accountName: string;
 }): Promise<FlutterwaveAccount> {
-  const { rows } = await getPool().query<{
-    customer_id: string;
-    tx_ref: string;
-    account_number: string | null;
-    bank_name: string | null;
-    account_name: string | null;
-    status: "creating" | "active";
-  }>(
-    `update flutterwave_virtual_accounts
-     set account_number = $3, bank_name = $4, account_name = $5, status = 'active'
-     where customer_id = $1 and tx_ref = $2
-     returning customer_id, tx_ref, account_number, bank_name, account_name, status`,
-    [input.customerId, input.txRef, input.accountNumber, input.bankName, input.accountName],
-  );
-  const row = rows[0];
-  if (!row) throw new Error("Flutterwave account reservation was not found.");
-  return accountFromRow(row);
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    await registerFundingAccount(client, { ...input, provider: "flutterwave" });
+    const { rows } = await client.query<{
+      customer_id: string;
+      tx_ref: string;
+      account_number: string | null;
+      bank_name: string | null;
+      account_name: string | null;
+      status: "creating" | "active";
+    }>(
+      `update flutterwave_virtual_accounts
+       set account_number = $3, bank_name = $4, account_name = $5, status = 'active'
+       where customer_id = $1 and tx_ref = $2
+       returning customer_id, tx_ref, account_number, bank_name, account_name, status`,
+      [input.customerId, input.txRef, input.accountNumber, input.bankName, input.accountName],
+    );
+    const row = rows[0];
+    if (!row) throw new Error("Flutterwave account reservation was not found.");
+    await client.query("commit");
+    return accountFromRow(row);
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export type PaymentPointAccount = {
@@ -353,23 +410,34 @@ export async function savePaymentPointAccount(input: {
   accountName: string;
   reservedAccountId: string | null;
 }): Promise<PaymentPointAccount> {
-  const { rows } = await getPool().query<{
-    customer_id: string;
-    account_number: string | null;
-    bank_name: string | null;
-    account_name: string | null;
-    status: "creating" | "active";
-  }>(
-    `update paymentpoint_virtual_accounts
-     set account_number = $2, bank_name = $3, account_name = $4,
-         reserved_account_id = $5, status = 'active'
-     where customer_id = $1 and status = 'creating'
-     returning customer_id, account_number, bank_name, account_name, status`,
-    [input.customerId, input.accountNumber, input.bankName, input.accountName, input.reservedAccountId],
-  );
-  const row = rows[0];
-  if (!row) throw new Error("PaymentPoint account reservation was not found.");
-  return paymentPointAccountFromRow(row);
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    await registerFundingAccount(client, { ...input, provider: "paymentpoint" });
+    const { rows } = await client.query<{
+      customer_id: string;
+      account_number: string | null;
+      bank_name: string | null;
+      account_name: string | null;
+      status: "creating" | "active";
+    }>(
+      `update paymentpoint_virtual_accounts
+       set account_number = $2, bank_name = $3, account_name = $4,
+           reserved_account_id = $5, status = 'active'
+       where customer_id = $1 and status = 'creating'
+       returning customer_id, account_number, bank_name, account_name, status`,
+      [input.customerId, input.accountNumber, input.bankName, input.accountName, input.reservedAccountId],
+    );
+    const row = rows[0];
+    if (!row) throw new Error("PaymentPoint account reservation was not found.");
+    await client.query("commit");
+    return paymentPointAccountFromRow(row);
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function deleteCreatingPaymentPointAccount(customerId: string): Promise<void> {
