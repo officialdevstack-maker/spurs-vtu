@@ -1,4 +1,4 @@
-import { Calculator, CreditCard, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook } from "lucide-react";
+import { Calculator, CreditCard, Download, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook } from "lucide-react";
 import type { Permission } from "@/lib/admin/permissions";
 import type { NavGroup } from "@/lib/nav";
 
@@ -56,6 +56,7 @@ export const ADMIN_NAV: NavGroup[] = [
         ],
       },
       { label: "Site settings", href: "/admin/settings", icon: Settings, permission: "settings.manage" },
+      { label: "App downloads", href: "/admin/downloads", icon: Download, permission: "settings.manage" },
     ],
   },
   {

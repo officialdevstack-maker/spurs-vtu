@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { requirePermission } from "@/lib/admin/auth";
+import { listReleases, listVideos } from "@/lib/db/downloads";
+import { DownloadsManager } from "./manager";
+
+export const metadata: Metadata = { title: "App downloads | Spur VTU" };
+
+export default async function AdminDownloadsPage() {
+  await connection();
+  await requirePermission("settings.manage");
+  const [releases, videos] = await Promise.all([listReleases(), listVideos()]);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header>
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">App downloads</h1>
+        <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
+          Upload Android app versions and add help videos for the public download page.
+        </p>
+      </header>
+      <DownloadsManager releases={releases} videos={videos} />
+    </div>
+  );
+}

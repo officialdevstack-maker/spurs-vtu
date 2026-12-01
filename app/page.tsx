@@ -49,6 +49,7 @@ const NAV = [
   { href: "#how-it-works", label: "How it works" },
   { href: "#packages", label: "Packages" },
   { href: "#faq", label: "FAQ" },
+  { href: "/download", label: "Download app" },
 ];
 
 const SERVICES: { name: string; text: string; icon: LucideIcon }[] = [
@@ -454,6 +455,7 @@ export default async function Home() {
                 { href: "/help", label: "Help" },
                 { href: "/terms", label: "Terms" },
                 { href: "/privacy", label: "Privacy" },
+                { href: "/download", label: "Download app" },
                 { href: "/login", label: "Log in" },
               ].map((link) => (
                 <Link

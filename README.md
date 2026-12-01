@@ -50,6 +50,21 @@ TLS for PostgreSQL connections. Server-side database access is available through
 `getPool` and `checkDatabaseConnection` in `lib/db`; the connection pool is
 created lazily on first use.
 
+## Android app downloads
+
+Run `npm run db:migrate` to create the release and help-video tables. Configure
+the S3-compatible storage settings in `.env` (`S3_ENDPOINT`, `S3_REGION`,
+`S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY`) for a private
+bucket. Admins with **settings.manage** can upload APKs and manage videos at
+**Admin → App downloads**. Uploads are staged under `uploads/`, verified, and
+copied to a separate private key before they are published; configure a bucket
+lifecycle rule to expire abandoned `uploads/` objects after one day.
+
+For browser uploads, configure bucket CORS to allow `PUT` requests from the
+production site and `http://localhost:3700` during development, with the
+`content-type` request header. Public users can download the current release at
+`/download`; the page also shows active YouTube help videos.
+
 ## VTU wallet and payment gateway funding
 
 The VTU keeps customer NGN balances and an idempotent wallet ledger in its own

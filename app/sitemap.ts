@@ -13,5 +13,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    {
+      url: new URL("/download", SITE_URL).toString(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
   ];
 }
