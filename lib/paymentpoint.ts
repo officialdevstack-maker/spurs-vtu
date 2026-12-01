@@ -137,18 +137,18 @@ async function createVirtualAccount(
       email: input.email,
       name: input.name,
       phoneNumber: input.phoneNumber,
-      bankCode: ["20897"],
+      bankCode: ['20946', '20897'],
       businessId: credentials.businessId,
       idType: "bvn",
       idNumber: input.bvn,
     }),
     signal: AbortSignal.timeout(15000),
   });
-
   let responseText: string;
   try {
     responseText = (await response.text()).slice(0, 4096);
-  } catch {
+  } catch (e){
+    console.log(e)
     throw new PaymentPointApiError(response.status, "Could not read the response body.");
   }
 
