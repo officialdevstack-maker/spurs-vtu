@@ -9,3 +9,12 @@ export type SiteContact = {
   email: string;
   phone: string;
 };
+
+export type SiteSettings = SiteContact & {
+  fundingBvnConfigured: boolean;
+};
+
+export type SiteSettingsInput = SiteContact & {
+  fundingBvn: string;
+  clearFundingBvn: boolean;
+};

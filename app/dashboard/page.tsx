@@ -92,7 +92,7 @@ async function DashboardContent() {
           <div>
             <p className="font-semibold text-[#12343B] dark:text-[#EEF3F4]">Choose how you want to fund your wallet</p>
             <p className="mt-1 text-sm text-[#5C4A12] dark:text-[#D9C48A]">
-              You can create a temporary account for one transfer or a permanent account using your own BVN.
+              You can create a permanent bank-transfer account for repeat deposits.
             </p>
           </div>
           <Link

@@ -3,24 +3,28 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveSiteSettings } from "@/app/admin/settings/actions";
-import { SITE_CONTACT_LIMITS, type SiteContact } from "@/lib/admin/site-settings";
+import { SITE_CONTACT_LIMITS, type SiteSettings } from "@/lib/admin/site-settings";
 
 const field =
   "w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B] dark:focus-visible:ring-[#F2B632]";
 
-export function SiteSettingsManager({ contact }: { contact: SiteContact }) {
-  const [address, setAddress] = useState(contact.address);
-  const [email, setEmail] = useState(contact.email);
-  const [phone, setPhone] = useState(contact.phone);
+export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
+  const [address, setAddress] = useState(settings.address);
+  const [email, setEmail] = useState(settings.email);
+  const [phone, setPhone] = useState(settings.phone);
+  const [fundingBvn, setFundingBvn] = useState("");
+  const [clearFundingBvn, setClearFundingBvn] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
   function save() {
     setError("");
     startTransition(async () => {
-      const result = await saveSiteSettings({ address, email, phone });
+      const result = await saveSiteSettings({ address, email, phone, fundingBvn, clearFundingBvn });
       if (!result.ok) return setError(result.error);
-      toast.success("Site contact details saved.");
+      setFundingBvn("");
+      setClearFundingBvn(false);
+      toast.success("Site settings saved.");
     });
   }
 
@@ -58,6 +62,36 @@ export function SiteSettingsManager({ contact }: { contact: SiteContact }) {
           onChange={(event) => setPhone(event.target.value)}
           className={`${field} h-11`}
         />
+      </div>
+      <div>
+        <label htmlFor="funding-bvn" className="mb-2 block text-sm font-medium">Permanent funding BVN</label>
+        <input
+          id="funding-bvn"
+          type="password"
+          inputMode="numeric"
+          autoComplete="new-password"
+          placeholder={settings.fundingBvnConfigured ? "Saved — enter a new BVN to replace" : "Enter 11-digit BVN"}
+          value={fundingBvn}
+          maxLength={11}
+          disabled={clearFundingBvn}
+          onChange={(event) => setFundingBvn(event.target.value.replace(/\D/g, "").slice(0, 11))}
+          className={`${field} h-11`}
+          aria-describedby="funding-bvn-note"
+        />
+        <p id="funding-bvn-note" className="mt-2 text-xs text-gray-600 dark:text-[#9FB3B7]">
+          Used by Flutterwave when creating permanent accounts. Leave blank to keep the current BVN.
+          {settings.fundingBvnConfigured ? " A BVN is already saved." : " No BVN is currently configured."}
+        </p>
+        {settings.fundingBvnConfigured && (
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={clearFundingBvn}
+              onChange={(event) => setClearFundingBvn(event.target.checked)}
+            />
+            Clear the saved funding BVN
+          </label>
+        )}
       </div>
       {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
       <button

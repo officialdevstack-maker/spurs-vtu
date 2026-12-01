@@ -316,7 +316,7 @@ Required scope: `balance`
 }
 ```
 
-### Get funding options and pending intents
+### Get funding account and pending intents
 
 ```http
 GET /api/v1/wallet/funding
@@ -343,8 +343,7 @@ Required scope: `balance`
         "status": "pending",
         "expiresAt": null
       }
-    ],
-    "minimumDepositKobo": 10000
+    ]
   }
 }
 ```
@@ -352,27 +351,20 @@ Required scope: `balance`
 `pending[].amountKobo` is an implementation detail from the funding helper; the mobile app should display `amountKobo / 100` in naira.
 `pending[].status` may be `creating`, `pending`, or `review`. Stop polling when a deposit is held for review; it is not credited automatically. `expiresAt` may be `null` for accounts without an expiry.
 
-If no permanent account exists, `permanent` is `null`.
+`pending` includes earlier deposits that are still being processed. If no permanent account exists, `permanent` is `null`.
 
 ### Create permanent virtual account
 
 ```http
 POST /api/v1/wallet/funding/permanent
 Authorization: Bearer <access-token>
-Content-Type: application/json
-
-{
-  "bvn": "12345678901"
-}
 ```
 
 Required scope: `balance`
 
-The BVN is:
-
-- Validated as exactly 11 digits.
-- Sent only to Flutterwave.
-- Never returned, stored by Spur VTU, or logged.
+No request body is required. The server uses the 11-digit funding BVN saved in
+admin site settings and sends it to Flutterwave when creating an account. The
+BVN is not accepted from or returned to the customer API.
 
 Response:
 
@@ -387,47 +379,13 @@ Response:
 }
 ```
 
-Do not cache or show the BVN. The account details can be cached.
-
-### Create temporary virtual account
-
-```http
-POST /api/v1/wallet/funding/temporary
-Authorization: Bearer <access-token>
-Content-Type: application/json
-
-{
-  "amount": 500
-}
-```
-
-Required scope: `balance`
-
-Response:
-
-```json
-{
-  "ok": true,
-  "data": {
-    "accountNumber": "0987654321",
-    "bankName": "Example Bank",
-    "accountName": "Customer Name",
-    "amount": 500,
-    "reference": "funding-uuid",
-    "expiresAt": null
-  }
-}
-```
-
-Save `reference` for support and status tracking. A temporary account is tied to the requested amount. `expiresAt` can be `null`.
-
 ### Confirming funding
 
 Wallet funding is confirmed by payment-provider webhooks. The mobile app should not mark funding successful merely because an account was created. The admin-configured deposit fee is deducted before the wallet is credited.
 
 Recommended flow:
 
-1. Create the funding account.
+1. Get or create the permanent funding account.
 2. Show bank-transfer instructions.
 3. Poll `GET /api/v1/balance` while the user waits.
 4. Stop polling after the balance increases, the funding intent expires, or its status becomes `review`.

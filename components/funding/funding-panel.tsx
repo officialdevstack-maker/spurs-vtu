@@ -2,10 +2,8 @@
 
 import { useState, useTransition } from "react";
 import {
-  createPaymentPointTemporaryFundingAccount,
   createPaymentPointFundingAccount,
   createPermanentFundingAccount,
-  createTemporaryFundingAccount,
   type FundingAccountResult,
 } from "@/app/fund-wallet/actions";
 import { Tabs, type TabItem } from "@/components/admin/tabs";
@@ -13,8 +11,6 @@ import { CopyButton } from "@/components/dashboard/copy-button";
 import type { FundingIntent, PaymentPointAccount } from "@/lib/db/wallet";
 import { formatNaira } from "@/lib/format";
 
-const fieldClass =
-  "mt-2 h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B] dark:focus-visible:ring-[#F2B632]";
 const primaryBtn =
   "h-11 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B] outline-none hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B] disabled:cursor-not-allowed disabled:opacity-50";
 const cardClass = "rounded-2xl border border-gray-200 p-5 dark:border-white/10 sm:p-6";
@@ -27,9 +23,7 @@ type PermanentAccountView = {
   status: "creating" | "active";
 };
 
-type TemporaryResult = FundingAccountResult & { amount: number; reference: string };
-type TabId = "permanent" | "onetime" | "pending";
-type Provider = "flutterwave" | "paymentpoint";
+type TabId = "permanent" | "pending";
 
 const STATUS_LABEL: Record<FundingIntent["status"], string> = {
   creating: "Preparing",
@@ -88,94 +82,28 @@ function SectionHeading({ title, children }: { title: string; children: React.Re
   );
 }
 
-function TemporaryResultCard({ result }: { result: TemporaryResult }) {
-  return (
-    <div className="mt-4 rounded-xl border border-[#F2B632]/60 bg-[#FFF8E1] p-4 dark:bg-[#F2B632]/10">
-      <p className="font-semibold">Transfer exactly {formatNaira(result.amount)}</p>
-      <AccountDetails account={result} />
-      <p className={`mt-3 text-xs ${mutedText}`}>
-        Reference: <span className="font-mono">{result.reference}</span>
-      </p>
-    </div>
-  );
-}
-
-function AmountForm({
-  inputId,
-  amount,
-  onAmountChange,
-  minimumKobo,
-  pending,
-  onSubmit,
-}: {
-  inputId: string;
-  amount: string;
-  onAmountChange: (value: string) => void;
-  minimumKobo: number;
-  pending: boolean;
-  onSubmit: () => void;
-}) {
-  return (
-    <>
-      <label htmlFor={inputId} className="mt-4 block text-sm font-medium">
-        Amount (₦)
-      </label>
-      <input
-        id={inputId}
-        type="number"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="5000"
-        min={minimumKobo / 100}
-        max="1000000"
-        step="0.01"
-        value={amount}
-        onChange={(event) => onAmountChange(event.target.value.replace(/[^\d.]/g, "").slice(0, 10))}
-        className={fieldClass}
-      />
-      <p className={`mt-2 text-xs ${mutedText}`}>Minimum deposit: {formatNaira(minimumKobo / 100)}</p>
-      <button
-        type="button"
-        onClick={onSubmit}
-        disabled={pending || !amount || Number(amount) * 100 < minimumKobo}
-        className={`mt-4 ${primaryBtn}`}
-      >
-        {pending ? "Creating account…" : "Create one-time account"}
-      </button>
-    </>
-  );
-}
-
 export function FundingPanel({
   balance,
   permanentAccount,
+  fundingBvnConfigured,
   flutterwaveEnabled,
   paymentPointAccount,
   paymentPointEnabled,
-  paymentPointMinimumKobo,
   paymentPointPendingIntents,
   pendingIntents,
-  flutterwaveMinimumKobo,
 }: {
   balance: number | null;
   permanentAccount: PermanentAccountView | null;
+  fundingBvnConfigured: boolean;
   flutterwaveEnabled: boolean;
   paymentPointAccount: PaymentPointAccount | null;
   paymentPointEnabled: boolean;
-  paymentPointMinimumKobo: number;
   paymentPointPendingIntents: FundingIntent[];
   pendingIntents: FundingIntent[];
-  flutterwaveMinimumKobo: number;
 }) {
   const [tab, setTab] = useState<TabId>("permanent");
-  const [provider, setProvider] = useState<Provider>(paymentPointEnabled ? "paymentpoint" : "flutterwave");
-  const [bvn, setBvn] = useState("");
-  const [amount, setAmount] = useState("");
-  const [paymentPointAmount, setPaymentPointAmount] = useState("");
   const [permanentAccountResult, setPermanentAccountResult] = useState<FundingAccountResult | null>(null);
   const [paymentPointAccountResult, setPaymentPointAccountResult] = useState<FundingAccountResult | null>(null);
-  const [paymentPointTemporaryResult, setPaymentPointTemporaryResult] = useState<TemporaryResult | null>(null);
-  const [temporaryAccountResult, setTemporaryAccountResult] = useState<TemporaryResult | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -184,33 +112,14 @@ export function FundingPanel({
     setPermanentAccountResult(null);
     startTransition(async () => {
       try {
-        const result = await createPermanentFundingAccount(bvn);
+        const result = await createPermanentFundingAccount();
         if (result.ok) {
           setPermanentAccountResult(result.value);
-          setBvn("");
         } else {
           setError(result.error);
         }
       } catch {
         setError("We couldn't create your account. Please try again.");
-      }
-    });
-  }
-
-  function createTemporary() {
-    setError("");
-    setTemporaryAccountResult(null);
-    startTransition(async () => {
-      try {
-        const result = await createTemporaryFundingAccount(amount);
-        if (result.ok) {
-          setTemporaryAccountResult(result.value);
-          setAmount("");
-        } else {
-          setError(result.error);
-        }
-      } catch {
-        setError("We couldn't create a temporary account. Please try again.");
       }
     });
   }
@@ -232,24 +141,6 @@ export function FundingPanel({
     });
   }
 
-  function createPaymentPointTemporary() {
-    setError("");
-    setPaymentPointTemporaryResult(null);
-    startTransition(async () => {
-      try {
-        const result = await createPaymentPointTemporaryFundingAccount(paymentPointAmount);
-        if (result.ok) {
-          setPaymentPointTemporaryResult(result.value);
-          setPaymentPointAmount("");
-        } else {
-          setError(result.error);
-        }
-      } catch {
-        setError("We couldn't create a one-time account. Please try again.");
-      }
-    });
-  }
-
   const allIntents = [
     ...paymentPointPendingIntents.map((intent) => ({ intent, source: "paymentpoint" as const })),
     ...pendingIntents.map((intent) => ({ intent, source: "flutterwave" as const })),
@@ -260,12 +151,11 @@ export function FundingPanel({
 
   const tabs: TabItem[] = [
     { id: "permanent", label: "Bank transfer" },
-    { id: "onetime", label: "One-time deposit" },
     {
       id: "pending",
       label: (
         <span className="inline-flex items-center gap-2">
-          Recent
+          Pending
           {openCount > 0 && (
             <span className="rounded-full bg-[#F2B632] px-2 py-0.5 text-xs font-semibold text-[#12343B]">
               {openCount}
@@ -275,18 +165,6 @@ export function FundingPanel({
       ),
     },
   ];
-
-  const showProviderSwitch = paymentPointEnabled && flutterwaveEnabled;
-  const providerTabs: TabItem[] = [
-    { id: "paymentpoint", label: "Option 1" },
-    { id: "flutterwave", label: "Option 2" },
-  ];
-  const activeProvider: Provider = showProviderSwitch
-    ? provider
-    : paymentPointEnabled
-      ? "paymentpoint"
-      : "flutterwave";
-  const canCreateOneTime = paymentPointEnabled || flutterwaveEnabled;
 
   function changeTab(id: string) {
     setError("");
@@ -340,8 +218,8 @@ export function FundingPanel({
             {(flutterwaveEnabled || permanentAccount) && (
               <section className={cardClass}>
                 <SectionHeading title="Permanent account">
-                  Use this account number for future bank transfers. Your BVN is securely sent to our payment provider for
-                  account verification and is not saved by VTU.
+                  Use this account number for future bank transfers. Account verification is handled using the funding
+                  details configured by the site administrator.
                 </SectionHeading>
                 {permanentAccount?.status === "active" && permanentAccount.accountNumber ? (
                   <AccountDetails
@@ -353,34 +231,19 @@ export function FundingPanel({
                   />
                 ) : permanentAccount?.status === "creating" ? (
                   <Notice>Account setup is in progress. Refresh this page shortly.</Notice>
-                ) : flutterwaveEnabled ? (
+                ) : flutterwaveEnabled && fundingBvnConfigured ? (
                   <div className="mt-4">
-                    <label htmlFor="funding-bvn" className="text-sm font-medium">
-                      Your BVN
-                    </label>
-                    <input
-                      id="funding-bvn"
-                      type="password"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={11}
-                      value={bvn}
-                      onChange={(event) => setBvn(event.target.value.replace(/\D/g, "").slice(0, 11))}
-                      className={fieldClass}
-                      aria-describedby="funding-bvn-note"
-                    />
-                    <p id="funding-bvn-note" className={`mt-2 text-xs ${mutedText}`}>
-                      Enter the BVN associated with your own name. Do not enter another person&apos;s BVN.
-                    </p>
                     <button
                       type="button"
                       onClick={createPermanent}
-                      disabled={pending || bvn.length !== 11}
-                      className={`mt-4 ${primaryBtn}`}
+                      disabled={pending}
+                      className={primaryBtn}
                     >
                       {pending ? "Creating account…" : "Create permanent account"}
                     </button>
                   </div>
+                ) : flutterwaveEnabled ? (
+                  <Notice>Permanent account setup is not configured. Please contact support.</Notice>
                 ) : (
                   <Notice>New account creation is temporarily unavailable. Your existing account remains active for payments.</Notice>
                 )}
@@ -396,70 +259,13 @@ export function FundingPanel({
           </div>
         )}
 
-        {tab === "onetime" && (
-          <section className={cardClass}>
-            <SectionHeading title="One-time transfer account">
-              Create an account for one deposit. Transfer exactly the amount shown while the account is active.
-            </SectionHeading>
-
-            {!canCreateOneTime ? (
-              <Notice>New account creation is temporarily unavailable. Existing accounts remain active for payments.</Notice>
-            ) : (
-              <>
-                {showProviderSwitch && (
-                  <div className="mt-4">
-                    <Tabs
-                      label="One-time account option"
-                      variant="pill"
-                      tabs={providerTabs}
-                      value={activeProvider}
-                      onChange={(id) => {
-                        setError("");
-                        setProvider(id as Provider);
-                      }}
-                    >
-                      {null}
-                    </Tabs>
-                  </div>
-                )}
-
-                {activeProvider === "paymentpoint" ? (
-                  <>
-                    <AmountForm
-                      inputId="paymentpoint-funding-amount"
-                      amount={paymentPointAmount}
-                      onAmountChange={setPaymentPointAmount}
-                      minimumKobo={paymentPointMinimumKobo}
-                      pending={pending}
-                      onSubmit={createPaymentPointTemporary}
-                    />
-                    {paymentPointTemporaryResult && <TemporaryResultCard result={paymentPointTemporaryResult} />}
-                  </>
-                ) : (
-                  <>
-                    <AmountForm
-                      inputId="funding-amount"
-                      amount={amount}
-                      onAmountChange={setAmount}
-                      minimumKobo={flutterwaveMinimumKobo}
-                      pending={pending}
-                      onSubmit={createTemporary}
-                    />
-                    {temporaryAccountResult && <TemporaryResultCard result={temporaryAccountResult} />}
-                  </>
-                )}
-              </>
-            )}
-          </section>
-        )}
-
         {tab === "pending" && (
           <section className={cardClass}>
-            <SectionHeading title="Recent one-time accounts">
-              Accounts you created recently. Transfer the exact amount before the account expires.
+            <SectionHeading title="Pending bank transfers">
+              Deposits that have not yet been confirmed. Existing transfers will continue to be processed.
             </SectionHeading>
             {allIntents.length === 0 ? (
-              <Notice>No one-time accounts yet. Create one from the One-time deposit tab.</Notice>
+              <Notice>No pending bank transfers.</Notice>
             ) : (
               <ul className="mt-4 space-y-3">
                 {allIntents.map(({ intent, source }) => (

@@ -61,7 +61,7 @@ const SERVICES: { name: string; text: string; icon: LucideIcon }[] = [
 
 const STEPS = [
   { title: "Create your account", text: "Sign up with Spurs in a minute and open the wallet dashboard." },
-  { title: "Fund your wallet", text: "Use a permanent account for repeat transfers or create a temporary account for one deposit." },
+  { title: "Fund your wallet", text: "Use a permanent account for repeat bank transfers." },
   { title: "Buy what you need", text: "Pick a service, confirm, and it is delivered. Every purchase shows in your history." },
 ];
 
@@ -96,7 +96,7 @@ const PACKAGES = [
 const FAQS = [
   {
     q: "How do I fund my wallet?",
-    a: "Choose a permanent Flutterwave account using your own BVN, or create a temporary account for a specific deposit. Your balance updates after Flutterwave confirms the transfer.",
+    a: "Use your permanent bank-transfer account for repeat deposits. Your wallet is credited after the payment provider confirms your transfer.",
   },
   {
     q: "What happens if a purchase fails?",

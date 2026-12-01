@@ -78,9 +78,9 @@ Flutterwave public key, secret key, and webhook secret hash under
 Flutterwave webhook URL. The webhook verifies the configured hash and then
 verifies each transaction with Flutterwave before crediting the local ledger.
 
-Customers can create a permanent virtual account using their own BVN or create
-a temporary, amount-specific virtual account. VTU sends a BVN directly to
-Flutterwave to provision a permanent account and does not store it.
+Customers can create a permanent virtual account using the funding BVN configured
+by an administrator. The BVN is stored in protected site settings and sent to
+Flutterwave to provision accounts.
 
 PaymentPoint can be configured alongside Flutterwave under
 **Admin → Gateways → Payment** using the API key, API secret, and business ID

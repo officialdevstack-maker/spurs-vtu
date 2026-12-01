@@ -1,18 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { authenticateApi } from "@/lib/api/auth";
-import { apiError, apiOk, readJson } from "@/lib/api/response";
+import { apiError, apiOk } from "@/lib/api/response";
 import { accountDetails, getFlutterwave } from "@/lib/flutterwave";
 import { getFlutterwaveAccount, reserveFlutterwaveAccount, saveFlutterwaveAccount } from "@/lib/db/wallet";
 import { getPool } from "@/lib/db";
+import { getFundingBvn } from "@/lib/db/site-settings";
 
 export async function POST(request: Request) {
   const auth = await authenticateApi(request, "balance");
   if (!auth.ok) return auth.response;
-  const body = await readJson(request);
-  const bvn = body?.bvn;
-  if (typeof bvn !== "string" || !/^\d{11}$/.test(bvn)) {
-    return apiError("invalid_request", "Enter the 11-digit BVN belonging to your account.", 400);
-  }
   try {
     const { rows } = await getPool().query<{ email: string | null; name: string | null }>(
       "select email, name from customers where id = $1",
@@ -23,6 +19,10 @@ export async function POST(request: Request) {
     const existing = await getFlutterwaveAccount(auth.ctx.customerId);
     if (existing?.status === "active") {
       return apiOk({ accountNumber: existing.accountNumber, bankName: existing.bankName, accountName: existing.accountName });
+    }
+    const bvn = await getFundingBvn();
+    if (!/^\d{11}$/.test(bvn)) {
+      return apiError("server_error", "Permanent account creation is not configured.", 503);
     }
     const reserved = await reserveFlutterwaveAccount(auth.ctx.customerId, existing?.txRef ?? randomUUID());
     const flutterwave = await getFlutterwave();
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     });
     return apiOk({ accountNumber: account.accountNumber, bankName: account.bankName, accountName: account.accountName });
   } catch (error) {
-    console.error("[api] permanent funding");
+    console.error("[api] permanent funding", error instanceof Error ? error.name : "Unknown error");
     return apiError("server_error", "We couldn't create your permanent account.", 500);
   }
 }

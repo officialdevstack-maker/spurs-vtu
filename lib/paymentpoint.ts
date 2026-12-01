@@ -112,7 +112,6 @@ function responseShape(
 
 async function createVirtualAccount(
   input: PaymentPointAccountInput,
-  amount?: number,
 ): Promise<PaymentPointAccount> {
   const credentials = await getPaymentPointCredentials();
   if (!credentials) throw new Error("PaymentPoint is not configured or is disabled.");
@@ -125,7 +124,6 @@ async function createVirtualAccount(
     input.name,
     input.phoneNumber,
   ];
-  const dynamic = amount !== undefined;
   const response = await fetch("https://api.paymentpoint.co/api/v1/createVirtualAccount", {
     method: "POST",
     headers: {
@@ -137,9 +135,8 @@ async function createVirtualAccount(
       email: input.email,
       name: input.name,
       phoneNumber: input.phoneNumber,
-      bankCode: dynamic ? ["20897"] : ["20946", "20897"],
+      bankCode: ["20946", "20897"],
       businessId: credentials.businessId,
-      ...(dynamic ? { accountType: "dynamic", amount } : {}),
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -185,10 +182,4 @@ export async function createPaymentPointAccount(
   input: PaymentPointAccountInput,
 ): Promise<PaymentPointAccount> {
   return createVirtualAccount(input);
-}
-
-export async function createPaymentPointTemporaryAccount(
-  input: PaymentPointAccountInput & { amount: number },
-): Promise<PaymentPointAccount> {
-  return createVirtualAccount(input, input.amount);
 }

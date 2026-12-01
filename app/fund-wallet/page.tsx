@@ -11,6 +11,7 @@ import {
   getPaymentPointProviderSettings,
   getPaymentProviderSettings,
 } from "@/lib/db/payment-providers";
+import { getSiteSettings } from "@/lib/db/site-settings";
 import { getNairaBalance } from "@/lib/wallet";
 import { requireSpursUser } from "@/lib/spurs";
 
@@ -28,6 +29,7 @@ export default async function FundWalletPage() {
     paymentPointPendingIntents,
     flutterwaveSettings,
     paymentPointSettings,
+    siteSettings,
   ] = await Promise.all([
     getNairaBalance(user.sub),
     getFlutterwaveAccount(user.sub),
@@ -36,6 +38,7 @@ export default async function FundWalletPage() {
     getRecentPaymentPointFundingIntents(user.sub),
     getPaymentProviderSettings(),
     getPaymentPointProviderSettings(),
+    getSiteSettings(),
   ]);
   const accountView = permanentAccount
     ? {
@@ -51,19 +54,18 @@ export default async function FundWalletPage() {
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">Fund your wallet</h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
-          Choose a permanent account for repeat transfers or create a temporary account for one deposit.
+          Use a permanent account for repeat transfers. Your balance updates after each transfer is confirmed.
         </p>
       </header>
       <FundingPanel
         balance={balance}
         permanentAccount={accountView}
+        fundingBvnConfigured={siteSettings.fundingBvnConfigured}
         flutterwaveEnabled={flutterwaveSettings?.enabled ?? false}
         paymentPointAccount={paymentPointAccount}
         paymentPointEnabled={paymentPointSettings?.enabled ?? false}
-        paymentPointMinimumKobo={paymentPointSettings?.minimumDepositKobo ?? 10_000}
         paymentPointPendingIntents={paymentPointPendingIntents}
         pendingIntents={pendingIntents}
-        flutterwaveMinimumKobo={flutterwaveSettings?.minimumDepositKobo ?? 10_000}
       />
     </div>
   );
