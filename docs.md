@@ -362,6 +362,8 @@ No request body is required. The server uses the 11-digit funding BVN saved in
 admin site settings and sends it to Flutterwave when creating an account. The
 BVN is not accepted from or returned to the customer API.
 
+The retired `POST /api/v1/wallet/funding/temporary` endpoint returns HTTP 410.
+
 Response:
 
 ```json

@@ -176,4 +176,3 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
     };
   }
 }
-
