@@ -189,7 +189,7 @@ export default async function Home() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-[#0B1B1F]/90">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
           <Wordmark />
 
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -204,10 +204,10 @@ export default async function Home() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Link
               href="/login"
-              className={`hidden rounded-lg px-3 py-2 text-sm font-semibold underline-offset-4 hover:underline sm:inline-block ${focusRing}`}
+              className={`rounded-lg px-1.5 py-2 text-xs font-semibold underline-offset-4 hover:underline sm:px-3 sm:text-sm ${focusRing}`}
             >
               Log in
             </Link>

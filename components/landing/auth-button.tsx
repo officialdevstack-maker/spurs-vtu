@@ -27,7 +27,7 @@ const buttonStyle = (variant: Variant, compact: boolean) => ({
 });
 
 function sizeClass(compact: boolean) {
-  return compact ? "h-10 px-4 text-sm" : "h-[52px] px-6 text-base";
+  return compact ? "h-10 !px-2 !text-xs sm:!px-4 sm:!text-sm" : "h-[52px] px-6 text-base";
 }
 
 /** Fallback shown while we check the session (and for the prerendered shell). */
