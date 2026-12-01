@@ -52,18 +52,18 @@ created lazily on first use.
 
 ## Android app downloads
 
-Run `npm run db:migrate` to create the release and help-video tables. Configure
-the S3-compatible storage settings in `.env` (`S3_ENDPOINT`, `S3_REGION`,
-`S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY`) for a private
-bucket. Admins with **settings.manage** can upload APKs and manage videos at
-**Admin → App downloads**. Uploads are staged under `uploads/`, verified, and
-copied to a separate private key before they are published; configure a bucket
-lifecycle rule to expire abandoned `uploads/` objects after one day.
+For now, the public download page serves the APK placed at
+`public/downloads/spur-vtu.apk`. Add the file there before deploying; the public
+link is `/downloads/spur-vtu.apk`.
 
-For browser uploads, configure bucket CORS to allow `PUT` requests from the
-production site and `http://localhost:3700` during development, with the
-`content-type` request header. Public users can download the current release at
-`/download`; the page also shows active YouTube help videos.
+The S3 release manager is retained for future use. To enable it, run
+`npm run db:migrate` and configure `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
+`S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` in `.env` for a private
+S3-compatible bucket. Uploads are staged under `uploads/`, verified, and copied
+to a separate private key. Configure a lifecycle rule to expire abandoned
+`uploads/` objects after one day and CORS to allow `PUT` from your site with the
+`content-type` request header. Admins with **settings.manage** can manage S3
+releases and help videos under **Admin → App downloads**.
 
 ## VTU wallet and payment gateway funding
 

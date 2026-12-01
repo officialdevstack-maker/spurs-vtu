@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Download, ShieldCheck, Smartphone } from "lucide-react";
-import { getLatestRelease, listVideos } from "@/lib/db/downloads";
-import { formatBytes } from "@/lib/downloads";
-import { formatWhen } from "@/lib/format";
+import { listVideos } from "@/lib/db/downloads";
 
 export const metadata: Metadata = {
   title: "Download the app | Spur VTU",
@@ -20,7 +18,7 @@ const INSTALL_STEPS = [
 
 export default async function DownloadPage() {
   await connection();
-  const [release, videos] = await Promise.all([getLatestRelease(), listVideos(true)]);
+  const videos = await listVideos(true);
 
   return (
     <main className="min-h-dvh bg-white text-[#12343B] dark:bg-[#0B1B1F] dark:text-[#EEF3F4]">
@@ -36,37 +34,25 @@ export default async function DownloadPage() {
         </header>
 
         <section className="rounded-2xl border border-gray-200 bg-gray-100 p-6 dark:border-white/10 dark:bg-white/5">
-          {release ? (
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#F2B632] text-[#12343B]">
-                  <Smartphone className="size-6" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="font-[family-name:var(--font-display)] text-xl font-bold">Spur VTU for Android</p>
-                  <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">
-                    Version {release.version} · {formatBytes(release.fileSize)} · {formatWhen(release.createdAt)}
-                  </p>
-                </div>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#F2B632] text-[#12343B]">
+                <Smartphone className="size-6" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-[family-name:var(--font-display)] text-xl font-bold">Spur VTU for Android</p>
+                <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">Download the latest app for your device.</p>
               </div>
-              <a
-                href={`/download/apk/${release.id}`}
-                className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F2B632] px-6 text-base font-semibold text-[#12343B] outline-none transition-colors hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B] sm:w-auto"
-              >
-                <Download className="size-5" aria-hidden="true" />
-                Download APK
-              </a>
             </div>
-          ) : (
-            <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">
-              The app isn&apos;t available to download right now. Please check back soon.
-            </p>
-          )}
-          {release?.notes && (
-            <p className="mt-5 whitespace-pre-line border-t border-gray-200 pt-4 text-sm dark:border-white/10">
-              {release.notes}
-            </p>
-          )}
+            <a
+              href="/downloads/spur-vtu.apk"
+              download="spur-vtu.apk"
+              className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F2B632] px-6 text-base font-semibold text-[#12343B] outline-none transition-colors hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B] sm:w-auto"
+            >
+              <Download className="size-5" aria-hidden="true" />
+              Download APK
+            </a>
+          </div>
         </section>
 
         <section aria-labelledby="install-heading">

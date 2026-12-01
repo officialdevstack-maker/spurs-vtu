@@ -157,7 +157,7 @@ export function DownloadsManager({ releases, videos }: { releases: Release[]; vi
         </div>
         <label className="mt-4 flex items-center gap-2 text-sm">
           <input type="checkbox" checked={activate} onChange={(event) => setActivate(event.target.checked)} />
-          Publish it on the download page now
+          Mark this S3 release as active
         </label>
         {uploading && (
           <div className="mt-4" role="status" aria-live="polite">
