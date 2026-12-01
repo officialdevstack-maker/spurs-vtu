@@ -6,7 +6,7 @@ import { Modal, btnDanger, btnGhost, btnPrimary, inputClass } from "@/components
 import { formatNaira, formatWhen } from "@/lib/format";
 import {
   FRAUD_ACTIONS, RULE_META,
-  type FraudAction, type FraudRule, type FraudRuleId, type FlagItem,
+  type FraudAction, type FraudRule, type FlagItem,
 } from "@/lib/admin/fraud";
 import { reviewFraudFlag, saveFraudRule } from "@/app/admin/users/fraud/actions";
 

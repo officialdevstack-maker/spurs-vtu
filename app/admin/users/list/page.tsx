@@ -186,7 +186,7 @@ export default async function CustomersPage({
           <p>
             {total === 0 ? "0 customers" : `${start}–${end} of ${total} customers`}
           </p>
-          <nav aria-label="Customer pages" className="flex items-center gap-2">
+          <nav aria-label="Customer pages" className="flex flex-wrap items-center gap-2">
             {currentPage > 1 ? (
               <Link className="rounded-lg border border-gray-300 px-3 py-2 hover:bg-gray-100 dark:border-white/15 dark:hover:bg-white/10" href={pageHref(currentPage - 1, query, status)}>
                 Previous
