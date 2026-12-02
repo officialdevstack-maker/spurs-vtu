@@ -102,7 +102,15 @@ export function CustomerActions({
           </button>
         )}
         {canDelete && (
-          <button type="button" className={btnDanger} onClick={() => setOpen("delete")}>
+          <button
+            type="button"
+            className={btnDanger}
+            onClick={() => {
+              setError("");
+              setConfirmation("");
+              setOpen("delete");
+            }}
+          >
             Delete VTU data
           </button>
         )}
@@ -203,7 +211,8 @@ export function CustomerActions({
             </p>
             <p>
               The Spurs sign-in identity is not deleted. PaymentPoint and other provider accounts are not closed;
-              this only removes their locally stored VTU records. Append-only security and audit records may remain.
+              this only removes their locally stored VTU records. Do not use the old account details; the external
+              provider may still accept deposits. Append-only security and audit records may remain.
             </p>
             <p className="break-all font-mono text-xs text-[#12343B] dark:text-[#EEF3F4]">
               Customer ID: {customerId}

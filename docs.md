@@ -280,7 +280,7 @@ Required scope: `balance`
 
 This endpoint remains request-only: it suspends the account and records `deletion_requested_at`. Mobile clients should immediately show a pending-deletion state and stop making purchases. It does not permanently delete local VTU data or close external provider accounts.
 
-Administrators with customer-management permission can permanently delete a customer's locally stored VTU data from the admin customer detail page. This removes the local customer record and associated VTU data, including locally stored PaymentPoint account information, but does not delete the Spurs sign-in identity or close bank accounts with payment providers. Append-only security and audit records may be retained.
+Administrators with customer-management permission can permanently delete a customer's locally stored VTU data from the admin customer detail page. This removes the local customer record and associated VTU data, including locally stored PaymentPoint account information, but does not delete the Spurs sign-in identity or close bank accounts with payment providers. Do not use prior funding-account details after deletion. Append-only security and audit records may be retained.
 
 ```json
 {
