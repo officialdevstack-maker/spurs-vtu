@@ -162,13 +162,6 @@ export class PurchaseExecutionService {
       cost: spec.cost,
     });
     if (event) price = event.finalPrice;
-    }
-  }
-
-  const purchaseExecutionService = new PurchaseExecutionService();
-
-  export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResult> {
-    return purchaseExecutionService.execute(spec);
   }
 
   const charge = await quoteCharge(user.sub, price, spec.useCashback);
@@ -356,4 +349,11 @@ export class PurchaseExecutionService {
   await finishTransaction(reference, "pending", { response });
   revalidatePath("/dashboard");
   return { ok: true, status: "pending", message: await purchaseMessage(service, "pending", vars) };
+}
+}
+
+const purchaseExecutionService = new PurchaseExecutionService();
+
+export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResult> {
+  return purchaseExecutionService.execute(spec);
 }
