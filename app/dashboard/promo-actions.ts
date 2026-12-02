@@ -19,7 +19,7 @@ export async function previewPromo(input: unknown): Promise<PromoPreview> {
     !isPromoService(service) ||
     typeof price !== "number" || !Number.isFinite(price) || price <= 0 || price > 10_000_000
   ) {
-    return { ok: false, error: "Enter a valid code." };
+    return { ok: false, source: "code", basePrice: typeof price === "number" ? price : 0, error: "Enter a valid code." };
   }
   const quote = await quotePromo({ code, customerId: user.sub, service, price, cost: null });
   return quote.ok

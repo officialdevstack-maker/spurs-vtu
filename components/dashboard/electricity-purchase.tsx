@@ -252,7 +252,7 @@ export function ElectricityPurchase({
           {touched && phoneError && <p role="alert" className="mt-2 text-sm text-[#C8432B]">{phoneError}</p>}
         </div>
 
-        {price !== null && (
+        {finalPrice !== null && (
           <CashbackToggle
             balance={cashback}
             price={finalPrice}
@@ -310,7 +310,7 @@ export function ElectricityPurchase({
               <dt className="font-semibold">You pay</dt>
               <dd className="font-[family-name:var(--font-display)] text-xl font-bold tabular-nums">{finalPrice === null ? "—" : formatNaira(finalPrice)}</dd>
             </div>
-            {useCashback && price !== null && (
+            {useCashback && price !== null && finalPrice !== null && (
               <>
                 <div className="flex justify-between gap-4">
                   <dt className="text-gray-600 dark:text-[#9FB3B7]">Cashback</dt>
