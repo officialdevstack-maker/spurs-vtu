@@ -13,8 +13,10 @@ import { checkNetwork } from "@/lib/network-prefix";
 import { PHONE_PATTERN, groupPhone, normalizePhone } from "@/lib/phone";
 import { purchaseAirtime } from "@/app/dashboard/airtime/actions";
 import { CashbackToggle } from "@/components/dashboard/cashback-toggle";
+import { DiscountEventPrice } from "@/components/dashboard/discount-event-price";
 import { PinDialog } from "@/components/dashboard/pin-dialog";
 import { PromoCodeField } from "@/components/dashboard/promo-code-field";
+import type { DiscountEventPreview } from "@/app/dashboard/discount-event-actions";
 import type { PromoPreview } from "@/app/dashboard/promo-actions";
 
 type Errors = { amount?: string; phone?: string };
@@ -60,6 +62,7 @@ export function AirtimePurchase({
   const [pinError, setPinError] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [promoPreview, setPromoPreview] = useState<PromoPreview | null>(null);
+  const [eventPreview, setEventPreview] = useState<DiscountEventPreview | null>(null);
 
   const network = networks.find((item) => item.id === networkId) ?? networks[0];
   const types = network?.types ?? [];
@@ -71,7 +74,10 @@ export function AirtimePurchase({
   const range = Number.isInteger(amountValue) ? findRange(ranges, amountValue) : null;
   const price = range ? airtimePrice(amountValue, range.discount) : null;
   const saving = price !== null ? amountValue - price : 0;
-  const finalPrice = promoPreview?.ok && promoPreview.basePrice === price ? promoPreview.finalPrice : price;
+  const eventPrice = eventPreview?.ok && eventPreview.basePrice === price ? eventPreview.finalPrice : null;
+  const finalPrice = promoPreview?.ok && promoPreview.basePrice === price
+    ? promoPreview.finalPrice
+    : eventPrice ?? price;
   const short = finalPrice !== null && balance !== null && finalPrice > balance;
   const walletPart = finalPrice === null ? 0 : Math.max(0, finalPrice - (useCashback ? Math.min(cashback, finalPrice) : 0));
   const shortWithCashback = finalPrice !== null && balance !== null && walletPart > balance;
@@ -290,6 +296,7 @@ export function AirtimePurchase({
         }}
       />
 
+      <DiscountEventPrice service="airtime" price={price} onChange={setEventPreview} />
       <PromoCodeField
         service="airtime"
         price={price}

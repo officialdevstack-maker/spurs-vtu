@@ -42,7 +42,10 @@ const toEvent = (row: EventRow): PromotionEvent => ({
 export async function listPromotionEvents(): Promise<PromotionEvent[]> {
   const { rows } = await getPool().query<EventRow>(
     `select ${COLUMNS},
-            (select count(*)::text from promotion_event_redemptions r where r.event_id = e.id) as used
+            (select count(*)::text
+             from promotion_event_redemptions r
+             join transactions t on t.id = r.transaction_id
+             where r.event_id = e.id and t.status <> 'failed') as used
      from promotion_events e
      order by e.created_at desc`,
   );

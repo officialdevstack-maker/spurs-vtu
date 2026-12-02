@@ -12,8 +12,10 @@ import { checkNetwork } from "@/lib/network-prefix";
 import { PHONE_PATTERN, groupPhone, normalizePhone } from "@/lib/phone";
 import { purchaseData } from "@/app/dashboard/data/actions";
 import { CashbackToggle } from "@/components/dashboard/cashback-toggle";
+import { DiscountEventPrice } from "@/components/dashboard/discount-event-price";
 import { PinDialog } from "@/components/dashboard/pin-dialog";
 import { PromoCodeField } from "@/components/dashboard/promo-code-field";
+import type { DiscountEventPreview } from "@/app/dashboard/discount-event-actions";
 import type { PromoPreview } from "@/app/dashboard/promo-actions";
 
 type Errors = { plan?: string; phone?: string };
@@ -59,6 +61,7 @@ export function DataPurchase({
   const [pinError, setPinError] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [promoPreview, setPromoPreview] = useState<PromoPreview | null>(null);
+  const [eventPreview, setEventPreview] = useState<DiscountEventPreview | null>(null);
 
   const network = networks.find((item) => item.id === networkId) ?? networks[0];
   const types = network?.types ?? [];
@@ -66,9 +69,10 @@ export function DataPurchase({
   const plans = network ? network.plans.filter((plan) => plan.typeId === activeType) : [];
   const selected = plans.find((plan) => plan.id === planId) ?? null;
   const typeLabel = types.find((type) => type.id === activeType)?.label ?? "";
+  const eventPrice = eventPreview?.ok && eventPreview.basePrice === selected?.price ? eventPreview.finalPrice : null;
   const finalPrice = promoPreview?.ok && promoPreview.basePrice === selected?.price
     ? promoPreview.finalPrice
-    : selected?.price ?? null;
+    : eventPrice ?? selected?.price ?? null;
   const short = finalPrice !== null && balance !== null && finalPrice > balance;
   const walletPart = finalPrice === null ? 0 : Math.max(0, finalPrice - (useCashback ? Math.min(cashback, finalPrice) : 0));
   const shortWithCashback = selected !== null && balance !== null && walletPart > balance;
@@ -259,6 +263,7 @@ export function DataPurchase({
         }}
       />
 
+      <DiscountEventPrice service="data" price={selected?.price ?? null} onChange={setEventPreview} />
       <PromoCodeField
         service="data"
         price={selected?.price ?? null}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { previewPromo, type PromoPreview } from "@/app/dashboard/promo-actions";
 import { inputClass } from "@/components/admin/modal";
 import { formatNaira } from "@/lib/format";
@@ -18,6 +18,16 @@ export function PromoCodeField({
   const [code, setCode] = useState("");
   const [preview, setPreview] = useState<PromoPreview | null>(null);
   const [pending, startTransition] = useTransition();
+  const previousPrice = useRef(price);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    if (previousPrice.current === price) return;
+    previousPrice.current = price;
+    setPreview(null);
+    onChangeRef.current(null, null, null);
+  }, [price]);
 
   function apply() {
     if (price === null) return;

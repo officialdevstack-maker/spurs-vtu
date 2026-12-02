@@ -17,9 +17,11 @@ import {
 import { formatNaira, formatNumber } from "@/lib/format";
 import { PHONE_PATTERN, groupPhone, normalizePhone } from "@/lib/phone";
 import { CashbackToggle } from "@/components/dashboard/cashback-toggle";
+import { DiscountEventPrice } from "@/components/dashboard/discount-event-price";
 import { MeterCheckNote, useMeterCheck } from "@/components/dashboard/meter-check";
 import { PinDialog } from "@/components/dashboard/pin-dialog";
 import { PromoCodeField } from "@/components/dashboard/promo-code-field";
+import type { DiscountEventPreview } from "@/app/dashboard/discount-event-actions";
 import type { PromoPreview } from "@/app/dashboard/promo-actions";
 
 const input =
@@ -64,6 +66,7 @@ export function ElectricityPurchase({
   const [pinError, setPinError] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [promoPreview, setPromoPreview] = useState<PromoPreview | null>(null);
+  const [eventPreview, setEventPreview] = useState<DiscountEventPreview | null>(null);
 
   const disco = useMemo(() => discos.find((item) => item.id === discoId) ?? discos[0], [discos, discoId]);
   const amount = amountText === "" ? NaN : Number(amountText);
@@ -76,7 +79,10 @@ export function ElectricityPurchase({
   const phoneError = PHONE_PATTERN.test(phone) ? null : "Enter an 11-digit phone number, like 0803 123 4567.";
   const price = amountError ? null : electricityPrice(amount, disco.discount);
   const saving = price === null ? null : Math.round((amount - price) * 100) / 100;
-  const finalPrice = promoPreview?.ok && promoPreview.basePrice === price ? promoPreview.finalPrice : price;
+  const eventPrice = eventPreview?.ok && eventPreview.basePrice === price ? eventPreview.finalPrice : null;
+  const finalPrice = promoPreview?.ok && promoPreview.basePrice === price
+    ? promoPreview.finalPrice
+    : eventPrice ?? price;
   const short = finalPrice !== null && balance !== null && balance < finalPrice;
   const walletPart = finalPrice === null ? 0 : Math.max(0, finalPrice - (useCashback ? Math.min(cashback, finalPrice) : 0));
   const shortWithCashback = price !== null && balance !== null && balance < walletPart;
@@ -261,6 +267,7 @@ export function ElectricityPurchase({
           />
         )}
 
+        <DiscountEventPrice service="electricity" price={price} onChange={setEventPreview} />
         <PromoCodeField
           service="electricity"
           price={price}

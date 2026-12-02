@@ -7,8 +7,10 @@ import { checkSmartcard, purchaseCable, type SmartcardCheckResult } from "@/app/
 import { SMARTCARD_PATTERN, type CableCatalogOperator } from "@/lib/cable-purchase";
 import { formatNaira } from "@/lib/format";
 import { PHONE_PATTERN, groupPhone, normalizePhone } from "@/lib/phone";
+import { DiscountEventPrice } from "@/components/dashboard/discount-event-price";
 import { PinDialog } from "@/components/dashboard/pin-dialog";
 import { PromoCodeField } from "@/components/dashboard/promo-code-field";
+import type { DiscountEventPreview } from "@/app/dashboard/discount-event-actions";
 import type { PromoPreview } from "@/app/dashboard/promo-actions";
 
 type Check = { status: "idle" } | { status: "checking" } | SmartcardCheckResult;
@@ -52,6 +54,7 @@ export function CablePurchase({
   const [pinError, setPinError] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [promoPreview, setPromoPreview] = useState<PromoPreview | null>(null);
+  const [eventPreview, setEventPreview] = useState<DiscountEventPreview | null>(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -75,9 +78,10 @@ export function CablePurchase({
 
   const operator = operators.find((o) => o.id === operatorId) ?? operators[0];
   const plan = operator.plans.find((p) => p.id === planId);
+  const eventPrice = eventPreview?.ok && eventPreview.basePrice === plan?.price ? eventPreview.finalPrice : null;
   const finalPrice = promoPreview?.ok && promoPreview.basePrice === plan?.price
     ? promoPreview.finalPrice
-    : plan?.price ?? null;
+    : eventPrice ?? plan?.price ?? null;
   const cashbackApplied = finalPrice !== null && useCashback ? Math.min(cashback, finalPrice) : 0;
   const walletPart = finalPrice === null ? 0 : finalPrice - cashbackApplied;
   const tooLow = !!plan && balance !== null && balance < walletPart;
@@ -217,6 +221,7 @@ export function CablePurchase({
         />
       </div>
 
+      <DiscountEventPrice service="cable" price={plan?.price ?? null} onChange={setEventPreview} />
       <PromoCodeField
         service="cable"
         price={plan?.price ?? null}
