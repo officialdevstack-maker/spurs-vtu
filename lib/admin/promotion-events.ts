@@ -19,7 +19,7 @@ export type PromotionEvent = {
 
 export type PromotionEventFields = Omit<PromotionEvent, "id" | "used">;
 
-export const PROMOTION_EVENTS_PATH = "/admin/products/promotions";
+export const PROMOTION_EVENTS_PATH = "/admin/products/discount-events";
 
 export const isPromotionAudience = (value: unknown): value is PromotionAudience =>
   value === "all" || value === "new" || value === "returning";

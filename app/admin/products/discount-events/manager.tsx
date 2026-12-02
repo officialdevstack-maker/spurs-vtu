@@ -16,7 +16,7 @@ import {
   setPromotionEventActive,
   updatePromotionEvent,
   type PromotionEventActionResult,
-} from "./events-actions";
+} from "./actions";
 
 type Draft = {
   name: string;
