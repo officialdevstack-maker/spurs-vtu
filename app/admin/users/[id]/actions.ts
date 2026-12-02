@@ -2,13 +2,15 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { requirePermission } from "@/lib/admin/auth";
+import { getAdminAccess, requirePermission } from "@/lib/admin/auth";
 import { customerUrl } from "@/lib/admin/customer-detail";
+import { deleteVtuCustomerData } from "@/lib/db/account-deletion";
 import { changeCashbackBalance } from "@/lib/db/cashback";
 import { customerExists, setFraudExempt } from "@/lib/db/customer-detail";
 import { recordAudit } from "@/lib/db/audit";
 import { changeCustomerPackage, getCustomerPackage, getPackage } from "@/lib/db/packages";
 import { adminResetPin } from "@/lib/db/pin";
+import { isStaffMember } from "@/lib/db/roles";
 import { changeWalletBalance } from "@/lib/db/wallet";
 import { formatNaira } from "@/lib/format";
 import { notify } from "@/lib/notify";
@@ -164,6 +166,37 @@ export async function changePackageForCustomer(customerId: string, packageId: st
     return { ok: true, message: `Moved to ${target.name}.` };
   } catch (error) {
     console.error("[customer-package]", error);
+    return SOMETHING;
+  }
+}
+
+export async function deleteCustomerVtuData(
+  customerId: string,
+  confirmation: unknown,
+): Promise<CustomerActionResult> {
+  const admin = await requirePermission("customers.manage");
+  if (typeof customerId !== "string" || !customerId.trim()) return BAD;
+  if (typeof confirmation !== "string" || confirmation.trim() !== customerId) {
+    return fail("Enter the customer's ID exactly to confirm deletion.");
+  }
+  if (customerId === admin.sub) return fail("You can't delete your own customer record.");
+
+  const { owner } = await getAdminAccess();
+  if (!owner && (await isStaffMember(customerId))) {
+    return fail("Only an owner can delete a staff account.");
+  }
+
+  try {
+    if (!(await deleteVtuCustomerData(customerId))) return GONE;
+    await recordAudit(admin, {
+      action: "customer.delete",
+      target: customerId,
+      summary: "Deleted a customer's local VTU data",
+    });
+    refresh(customerId);
+    return { ok: true, message: "Customer's VTU data deleted." };
+  } catch (error) {
+    console.error("[customer-delete]", error);
     return SOMETHING;
   }
 }

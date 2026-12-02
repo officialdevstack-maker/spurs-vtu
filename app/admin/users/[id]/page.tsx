@@ -30,7 +30,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const admin = await requirePermission("customers.view");
-  const { permissions } = await getAdminAccess();
+  const { permissions, owner } = await getAdminAccess();
   const { id } = await params;
   const [customer, packages] = await Promise.all([getCustomerDetail(id), listPackages()]);
   if (!customer) notFound();
@@ -78,6 +78,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
           hasPin={customer.pin.hasPin}
           canManage={canManage}
           canAdjust={canAdjust}
+          canDelete={canManage && customer.id !== admin.sub && (owner || !customer.isStaff)}
           isSelf={customer.id === admin.sub}
         />
       </header>

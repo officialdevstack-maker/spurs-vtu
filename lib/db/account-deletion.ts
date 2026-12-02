@@ -1,7 +1,7 @@
 import "server-only";
 import { getPool } from "@/lib/db";
 
-export async function deleteVtuCustomerData(customerId: string): Promise<void> {
+export async function deleteVtuCustomerData(customerId: string): Promise<boolean> {
   const client = await getPool().connect();
   try {
     await client.query("begin");
@@ -11,7 +11,7 @@ export async function deleteVtuCustomerData(customerId: string): Promise<void> {
     );
     if ((customer.rowCount ?? 0) === 0) {
       await client.query("commit");
-      return;
+      return false;
     }
 
     await client.query("delete from funding_account_registry where customer_id = $1", [customerId]);
@@ -34,6 +34,7 @@ export async function deleteVtuCustomerData(customerId: string): Promise<void> {
     await client.query("delete from transactions where customer_id = $1", [customerId]);
     await client.query("delete from customers where id = $1", [customerId]);
     await client.query("commit");
+    return true;
   } catch (error) {
     await client.query("rollback");
     throw error;

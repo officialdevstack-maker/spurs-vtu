@@ -7,12 +7,13 @@ import {
   adjustCustomerCashback,
   adjustWallet,
   changePackageForCustomer,
+  deleteCustomerVtuData,
   resetCustomerPin,
   toggleFraudExempt,
   type CustomerActionResult,
 } from "./actions";
 
-type Dialog = "wallet" | "cashback" | "package" | "pin" | "exempt" | null;
+type Dialog = "wallet" | "cashback" | "package" | "pin" | "exempt" | "delete" | null;
 
 export function CustomerActions({
   customerId,
@@ -22,6 +23,7 @@ export function CustomerActions({
   hasPin,
   canManage,
   canAdjust,
+  canDelete,
   isSelf,
 }: {
   customerId: string;
@@ -31,6 +33,7 @@ export function CustomerActions({
   hasPin: boolean;
   canManage: boolean;
   canAdjust: boolean;
+  canDelete: boolean;
   isSelf: boolean;
 }) {
   const router = useRouter();
@@ -42,6 +45,7 @@ export function CustomerActions({
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [packageId, setPackageId] = useState(currentPackageId);
+  const [confirmation, setConfirmation] = useState("");
 
   function close() {
     if (pending) return;
@@ -51,6 +55,7 @@ export function CustomerActions({
     setNote("");
     setDirection("credit");
     setPackageId(currentPackageId);
+    setConfirmation("");
   }
 
   function run(action: () => Promise<CustomerActionResult>) {
@@ -94,6 +99,11 @@ export function CustomerActions({
         {canAdjust && (
           <button type="button" className={btnGhost} onClick={() => setOpen("exempt")}>
             {fraudExempt ? "Apply fraud checks" : "Exempt from fraud checks"}
+          </button>
+        )}
+        {canDelete && (
+          <button type="button" className={btnDanger} onClick={() => setOpen("delete")}>
+            Delete VTU data
           </button>
         )}
       </div>
@@ -178,6 +188,61 @@ export function CustomerActions({
             <button type="button" className={btnGhost} disabled={pending} onClick={close}>Cancel</button>
             <button type="button" className={btnPrimary} disabled={pending} onClick={() => run(() => toggleFraudExempt(customerId, !fraudExempt))}>
               {pending ? "Saving..." : "Confirm"}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {open === "delete" && (
+        <Modal title="Permanently delete VTU data?" onClose={close}>
+          <div className="space-y-4 text-sm text-gray-600 dark:text-[#9FB3B7]">
+            <p>
+              This permanently removes the local customer record and associated VTU data, including wallet and
+              cashback balances, transaction and support history, credentials, and locally stored funding-account
+              records. Any remaining balances will be lost.
+            </p>
+            <p>
+              The Spurs sign-in identity is not deleted. PaymentPoint and other provider accounts are not closed;
+              this only removes their locally stored VTU records. Append-only security and audit records may remain.
+            </p>
+            <p className="break-all font-mono text-xs text-[#12343B] dark:text-[#EEF3F4]">
+              Customer ID: {customerId}
+            </p>
+          </div>
+          <label htmlFor="delete-customer-confirmation" className="mt-5 block text-sm font-medium">
+            Enter the customer ID to confirm
+          </label>
+          <input
+            id="delete-customer-confirmation"
+            className={`${inputClass()} mt-2`}
+            autoComplete="off"
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+          {error && <p role="alert" className="mt-4 text-sm text-[#C8432B]">{error}</p>}
+          <div className="mt-6 flex justify-end gap-3">
+            <button type="button" className={btnGhost} disabled={pending} onClick={close}>Cancel</button>
+            <button
+              type="button"
+              className={btnDanger}
+              disabled={pending || confirmation.trim() !== customerId}
+              onClick={() => {
+                setError("");
+                startTransition(async () => {
+                  try {
+                    const result = await deleteCustomerVtuData(customerId, confirmation);
+                    if (!result.ok) {
+                      setError(result.error);
+                      return;
+                    }
+                    router.replace("/admin/users/list");
+                  } catch {
+                    setError("Could not delete this customer's VTU data. Check the activity list and try again.");
+                  }
+                });
+              }}
+            >
+              {pending ? "Deleting..." : "Delete VTU data"}
             </button>
           </div>
         </Modal>
