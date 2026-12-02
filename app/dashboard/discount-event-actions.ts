@@ -6,7 +6,7 @@ import { requireSpursUser } from "@/lib/spurs";
 
 export type DiscountEventPreview =
   | { ok: true; name: string; basePrice: number; discount: number; finalPrice: number }
-  | { ok: false; error: string };
+  | { ok: false; basePrice: number; error: string };
 
 export async function previewDiscountEvent(input: unknown): Promise<DiscountEventPreview | null> {
   const user = await requireSpursUser();

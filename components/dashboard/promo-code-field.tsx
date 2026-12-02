@@ -20,12 +20,14 @@ export function PromoCodeField({
   const [pending, startTransition] = useTransition();
   const previousPrice = useRef(price);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     if (previousPrice.current === price) return;
     previousPrice.current = price;
-    setPreview(null);
     onChangeRef.current(null, null, null);
   }, [price]);
 
@@ -57,10 +59,10 @@ export function PromoCodeField({
             setPreview(null);
             onChange(null, null, null);
           }}
-          className={`${inputClass(!!preview && !preview.ok)} min-w-0 flex-1`}
+          className={`${inputClass(!!preview && preview.basePrice === price && !preview.ok)} min-w-0 flex-1`}
           placeholder="Enter code"
         />
-        {preview?.ok ? (
+        {preview?.ok && preview.basePrice === price ? (
           <button type="button" onClick={clear} className="h-12 rounded-xl border border-gray-300 px-4 text-sm font-semibold dark:border-white/15">Remove</button>
         ) : (
           <button type="button" disabled={pending || !code.trim() || price === null} onClick={apply} className="h-12 rounded-xl bg-[#12343B] px-4 text-sm font-semibold text-white disabled:opacity-60 dark:bg-[#F2B632] dark:text-[#12343B]">
@@ -68,7 +70,7 @@ export function PromoCodeField({
           </button>
         )}
       </div>
-      {preview && (
+      {preview && preview.basePrice === price && (
         <p role={preview.ok ? "status" : "alert"} className={`text-sm ${preview.ok ? "text-[#14693A] dark:text-[#4CC38A]" : "text-[#C8432B]"}`}>
           {preview.ok
             ? `Promo applied: ${formatNaira(preview.discount)} off. You pay ${formatNaira(preview.finalPrice)}.`

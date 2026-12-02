@@ -60,6 +60,46 @@ const COPY: Record<PurchaseService, { done: string; pending: string; rejected: s
 
 type PurchaseCustomer = NonNullable<Awaited<ReturnType<typeof getCustomerForPurchase>>>;
 
+export class PurchaseEligibilityService {
+  constructor(
+    private readonly transactionLookup: typeof findTransaction = findTransaction,
+    private readonly pinVerifier: typeof verifyPin = verifyPin,
+    private readonly customerLoader: typeof getCustomerForPurchase = getCustomerForPurchase,
+  ) {}
+
+  async openPurchase(
+    service: PurchaseService,
+    customerId: string,
+    reference: string,
+    pin: unknown,
+    options: { skipPin?: boolean } = {},
+  ): Promise<{ result: PurchaseResult } | { customer: PurchaseCustomer }> {
+    const existing = await this.transactionLookup(reference, customerId);
+    if (existing) {
+      const copy = COPY[service];
+      if (existing.status === "success") {
+        return { result: { ok: true, status: "success", message: `${existing.title} ${copy.done}.` } };
+      }
+      if (existing.status === "pending") return { result: { ok: true, status: "pending", message: copy.pending } };
+      return { result: purchaseFail(existing.failureReason ?? "That purchase failed.") };
+    }
+
+    if (!options.skipPin) {
+      const checked = await this.pinVerifier(customerId, pin);
+      if (!checked.ok) return { result: { ok: false, error: checked.error, pin: true } };
+    }
+
+    const customer = await this.customerLoader(customerId);
+    if (!customer) return { result: purchaseFail("We couldn't find your account. Refresh the page and try again.") };
+    if (customer.status === "suspended") {
+      return { result: purchaseFail("Your account is suspended. Contact support to make purchases.") };
+    }
+    return { customer };
+  }
+}
+
+const purchaseEligibilityService = new PurchaseEligibilityService();
+
 export async function openPurchase(
   service: PurchaseService,
   customerId: string,
@@ -67,27 +107,7 @@ export async function openPurchase(
   pin: unknown,
   options: { skipPin?: boolean } = {},
 ): Promise<{ result: PurchaseResult } | { customer: PurchaseCustomer }> {
-  const existing = await findTransaction(reference, customerId);
-  if (existing) {
-    const copy = COPY[service];
-    if (existing.status === "success") {
-      return { result: { ok: true, status: "success", message: `${existing.title} ${copy.done}.` } };
-    }
-    if (existing.status === "pending") return { result: { ok: true, status: "pending", message: copy.pending } };
-    return { result: purchaseFail(existing.failureReason ?? "That purchase failed.") };
-  }
-
-  if (!options.skipPin) {
-    const checked = await verifyPin(customerId, pin);
-    if (!checked.ok) return { result: { ok: false, error: checked.error, pin: true } };
-  }
-
-  const customer = await getCustomerForPurchase(customerId);
-  if (!customer) return { result: purchaseFail("We couldn't find your account. Refresh the page and try again.") };
-  if (customer.status === "suspended") {
-    return { result: purchaseFail("Your account is suspended. Contact support to make purchases.") };
-  }
-  return { customer };
+  return purchaseEligibilityService.openPurchase(service, customerId, reference, pin, options);
 }
 
 export type PurchaseSpec = {
@@ -111,7 +131,8 @@ export type PurchaseSpec = {
   inspect?: (result: ProviderResponse) => Record<string, string> | void;
 };
 
-export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResult> {
+export class PurchaseExecutionService {
+  async execute(spec: PurchaseSpec): Promise<PurchaseResult> {
   const { service, reference, user } = spec;
   const copy = COPY[service];
   const tag = `[${service}-purchase]`;
@@ -141,6 +162,13 @@ export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResul
       cost: spec.cost,
     });
     if (event) price = event.finalPrice;
+    }
+  }
+
+  const purchaseExecutionService = new PurchaseExecutionService();
+
+  export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResult> {
+    return purchaseExecutionService.execute(spec);
   }
 
   const charge = await quoteCharge(user.sub, price, spec.useCashback);
@@ -194,6 +222,7 @@ export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResul
         transactionId: reference,
         eventId: event.eventId,
         customerId: user.sub,
+        service,
         discount: event.discount,
       });
     } catch (error) {

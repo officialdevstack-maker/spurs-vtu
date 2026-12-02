@@ -18,38 +18,48 @@ export function DiscountEventPrice({
   const [pending, startTransition] = useTransition();
   const request = useRef(0);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     const requestId = ++request.current;
-    setPreview(null);
+    let cancelled = false;
     if (price === null) {
       onChangeRef.current(null);
     } else {
-      startTransition(async () => {
-        try {
-          const result = await previewDiscountEvent({ service, price });
-          if (request.current !== requestId) return;
-          setPreview(result);
-          onChangeRef.current(result);
-        } catch (error) {
-          console.error("[discount-event-preview] Could not load event price", error);
-          if (request.current !== requestId) return;
-          const failure: DiscountEventPreview = {
-            ok: false,
-            error: "We couldn't check for an active discount event. Try again before paying.",
-          };
-          setPreview(failure);
-          onChangeRef.current(failure);
-        }
-      });
+      const timer = setTimeout(() => {
+        startTransition(async () => {
+          try {
+            const result = await previewDiscountEvent({ service, price });
+            if (cancelled || request.current !== requestId) return;
+            setPreview(result);
+            onChangeRef.current(result);
+          } catch (error) {
+            console.error("[discount-event-preview] Could not load event price", error);
+            if (cancelled || request.current !== requestId) return;
+            const failure: DiscountEventPreview = {
+              ok: false,
+              basePrice: price,
+              error: "We couldn't check for an active discount event. Try again before paying.",
+            };
+            setPreview(failure);
+            onChangeRef.current(failure);
+          }
+        });
+      }, 250);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
     }
     return () => {
-      if (request.current === requestId) request.current++;
+      cancelled = true;
     };
   }, [price, service]);
 
-  if (!preview) return null;
+  if (!preview || preview.basePrice !== price) return null;
   return (
     <div className="space-y-1">
       {preview.ok ? (

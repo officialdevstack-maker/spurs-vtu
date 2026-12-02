@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { requirePermission } from "@/lib/admin/auth";
+import { getAdminAccess, requirePermission } from "@/lib/admin/auth";
 import { listPromos } from "@/lib/db/promotions";
 import { PromotionsManager } from "./manager";
 
@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "Promo codes | Spur VTU" };
 export default async function PromotionsPage() {
   await connection();
   await requirePermission("products.view");
+  const { permissions } = await getAdminAccess();
   const promos = await listPromos();
   return (
     <div className="mx-auto max-w-6xl space-y-6">

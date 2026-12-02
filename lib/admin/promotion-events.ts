@@ -1,4 +1,4 @@
-import { PROMO_SERVICES, type PromoKind, type PromoService } from "@/lib/admin/promotions";
+import type { PromoKind, PromoService } from "@/lib/admin/promotions";
 
 export type PromotionAudience = "all" | "new" | "returning";
 

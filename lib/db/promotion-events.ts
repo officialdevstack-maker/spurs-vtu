@@ -130,6 +130,7 @@ export async function reservePromotionEvent(input: {
   transactionId: string;
   eventId: string;
   customerId: string;
+  service: PromoService;
   discount: number;
 }): Promise<"ok" | "unavailable"> {
   const client = await getPool().connect();
@@ -137,9 +138,21 @@ export async function reservePromotionEvent(input: {
     await client.query("begin");
     const { rows } = await client.query<{ live: boolean }>(
       `select (active and (starts_at is null or starts_at <= now())
-                     and (expires_at is null or expires_at > now())) as live
+                     and (expires_at is null or expires_at > now())
+                     and (cardinality(services) = 0 or $2 = any(services))
+                     and (audience = 'all'
+                          or (audience = 'new' and not exists (
+                            select 1 from transactions t
+                            where t.customer_id = $3 and t.direction = 'debit'
+                              and t.status = 'success' and t.service <> 'wallet'
+                          ))
+                          or (audience = 'returning' and exists (
+                            select 1 from transactions t
+                            where t.customer_id = $3 and t.direction = 'debit'
+                              and t.status = 'success' and t.service <> 'wallet'
+                          ))) as live
        from promotion_events where id = $1 for update`,
-      [input.eventId],
+      [input.eventId, input.service, input.customerId],
     );
     if (!rows[0]?.live) {
       await client.query("rollback");
