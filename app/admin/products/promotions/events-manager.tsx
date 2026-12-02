@@ -129,15 +129,15 @@ export function PromotionEventsManager({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">Promotional events</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">
             Automatic discounts for selected customers and services. Events use the best matching offer and don&apos;t stack with promo codes.
           </p>
         </div>
         {canManage && (
-          <button type="button" className={btnPrimary} onClick={() => setEditing({ id: null, draft: EMPTY })}>
+          <button type="button" className={`${btnPrimary} w-full shrink-0 sm:w-auto`} onClick={() => setEditing({ id: null, draft: EMPTY })}>
             New event
           </button>
         )}
@@ -147,7 +147,65 @@ export function PromotionEventsManager({
         {events.length === 0 ? (
           <p className="p-6 text-sm text-gray-600 dark:text-[#9FB3B7]">No promotional events yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="divide-y divide-gray-200 xl:hidden dark:divide-white/10">
+            {events.map((event) => (
+              <article key={event.id} className="space-y-3 p-4">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold">{event.name}</p>
+                    {event.description && <p className="mt-1 break-words text-xs text-gray-600 dark:text-[#9FB3B7]">{event.description}</p>}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium dark:bg-white/10">
+                    {eventStatus(event)}
+                  </span>
+                </div>
+                <dl className="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Offer</dt>
+                    <dd className="mt-0.5 break-words">
+                      {event.kind === "percent" ? `${event.value}% off` : `${formatNaira(event.value)} off`}
+                      {event.maxDiscount !== null && event.kind === "percent" && ` · up to ${formatNaira(event.maxDiscount)}`}
+                    </dd>
+                    <dd className="mt-1 break-words text-xs text-gray-600 dark:text-[#9FB3B7]">
+                      {event.services.length ? event.services.join(", ") : "All services"}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Audience</dt>
+                    <dd className="mt-0.5 break-words">{promotionAudienceLabel(event.audience)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Schedule</dt>
+                    <dd className="mt-0.5 text-xs">
+                      {event.startsAt ? `From ${formatWhen(event.startsAt)}` : "Starts now"}
+                      {" · "}
+                      {event.expiresAt ? `Until ${formatWhen(event.expiresAt)}` : "No end date"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Used</dt>
+                    <dd className="mt-0.5 tabular-nums">{event.used}</dd>
+                  </div>
+                </dl>
+                {canManage && (
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
+                    <button type="button" className={btnGhost} onClick={() => setEditing({ id: event.id, draft: toDraft(event) })}>Edit</button>
+                    <button
+                      type="button"
+                      className={btnGhost}
+                      disabled={pending}
+                      onClick={() => run(() => setPromotionEventActive(event.id, !event.active), () => undefined)}
+                    >
+                      {event.active ? "Turn off" : "Turn on"}
+                    </button>
+                    <button type="button" className={btnDanger} onClick={() => setDeleting(event)}>Delete</button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto xl:block">
             <table className="w-full min-w-[850px] text-left text-sm">
               <thead className="bg-gray-100 text-xs uppercase tracking-wide text-gray-600 dark:bg-white/5 dark:text-[#9FB3B7]">
                 <tr>
@@ -203,6 +261,7 @@ export function PromotionEventsManager({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 

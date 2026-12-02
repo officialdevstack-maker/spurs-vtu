@@ -76,13 +76,61 @@ export function PromotionsManager({ promos, canManage }: { promos: Promo[]; canM
 
   return (
     <>
-      {canManage && <div className="flex justify-end"><button type="button" className={btnPrimary} onClick={() => setEditing({ id: null, draft: EMPTY })}>New code</button></div>}
+      {canManage && <div className="flex justify-end"><button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => setEditing({ id: null, draft: EMPTY })}>New code</button></div>}
       {error && !editing && !deleting && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
         {promos.length === 0 ? (
           <p className="p-6 text-sm text-gray-600 dark:text-[#9FB3B7]">No promo codes yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="divide-y divide-gray-200 xl:hidden dark:divide-white/10">
+            {promos.map((p) => (
+              <article key={p.id} className="space-y-3 p-4">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-all font-mono font-semibold">{p.code}</p>
+                    {p.description && <p className="mt-1 break-words text-xs text-gray-600 dark:text-[#9FB3B7]">{p.description}</p>}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium dark:bg-white/10">
+                    {p.active ? "On" : "Off"}
+                  </span>
+                </div>
+                <dl className="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Offer</dt>
+                    <dd className="mt-0.5 break-words">
+                      {p.kind === "percent" ? `${p.value}% off` : `${formatNaira(p.value)} off`}
+                      {p.maxDiscount !== null && p.kind === "percent" ? `, up to ${formatNaira(p.maxDiscount)}` : ""}
+                    </dd>
+                    <dd className="mt-1 break-words text-xs text-gray-600 dark:text-[#9FB3B7]">
+                      {p.services.length ? p.services.join(", ") : "All services"}
+                      {p.minSpend > 0 && ` · from ${formatNaira(p.minSpend)}`}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Used</dt>
+                    <dd className="mt-0.5 tabular-nums">{p.used}{p.totalLimit !== null && ` / ${p.totalLimit}`}</dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Schedule</dt>
+                    <dd className="mt-0.5 text-xs">
+                      {p.startsAt ? `From ${formatWhen(p.startsAt)}` : "Now"}
+                      {" · "}
+                      {p.expiresAt ? `Until ${formatWhen(p.expiresAt)}` : "No end date"}
+                    </dd>
+                  </div>
+                </dl>
+                {canManage && (
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
+                    <button type="button" className={btnGhost} onClick={() => setEditing({ id: p.id, draft: toDraft(p) })}>Edit</button>
+                    <button type="button" className={btnGhost} disabled={pending} onClick={() => run(() => setPromoActive(p.id, !p.active), () => undefined)}>{p.active ? "Turn off" : "Turn on"}</button>
+                    <button type="button" className={btnDanger} onClick={() => setDeleting(p)}>Delete</button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto xl:block">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-gray-100 text-xs uppercase tracking-wide text-gray-600 dark:bg-white/5 dark:text-[#9FB3B7]">
                 <tr><th className="px-5 py-3">Code</th><th className="px-5 py-3">Offer</th><th className="px-5 py-3">Used</th><th className="px-5 py-3">Runs</th><th className="px-5 py-3">Status</th><th className="px-5 py-3"><span className="sr-only">Actions</span></th></tr>
@@ -101,6 +149,7 @@ export function PromotionsManager({ promos, canManage }: { promos: Promo[]; canM
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
       {editing && (
