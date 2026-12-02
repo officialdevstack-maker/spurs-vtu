@@ -20,6 +20,7 @@ import { verifyPin } from "@/lib/db/pin";
 import { recordAttempt, switchProvider, type Route } from "@/lib/db/failover";
 import { screenPurchase } from "@/lib/fraud";
 import { quotePromo, type PromoQuote } from "@/lib/promotions";
+import { quotePromotionEvent, reservePromotionEvent } from "@/lib/promotion-events";
 import { reserveRedemption } from "@/lib/db/promotions";
 import { publishOrderEvent } from "@/lib/api/webhooks";
 
@@ -120,6 +121,7 @@ export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResul
 
   let price = spec.price;
   let promo: Extract<PromoQuote, { ok: true }> | null = null;
+  let event: Awaited<ReturnType<typeof quotePromotionEvent>> = null;
   if (spec.promoCode) {
     const quoted = await quotePromo({
       code: spec.promoCode,
@@ -131,6 +133,14 @@ export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResul
     if (!quoted.ok) return purchaseFail(quoted.error);
     promo = quoted;
     price = quoted.finalPrice;
+  } else {
+    event = await quotePromotionEvent({
+      customerId: user.sub,
+      service,
+      price: spec.price,
+      cost: spec.cost,
+    });
+    if (event) price = event.finalPrice;
   }
 
   const charge = await quoteCharge(user.sub, price, spec.useCashback);
@@ -173,6 +183,25 @@ export async function executePurchase(spec: PurchaseSpec): Promise<PurchaseResul
     if (reserved !== "ok") {
       await finishTransaction(reference, "failed", { reason: PROMO_GONE });
       return purchaseFail(PROMO_GONE);
+    }
+  }
+
+  if (event) {
+    const EVENT_GONE = "That promotional event is no longer available. Refresh and try again.";
+    let reserved: "ok" | "unavailable" = "unavailable";
+    try {
+      reserved = await reservePromotionEvent({
+        transactionId: reference,
+        eventId: event.eventId,
+        customerId: user.sub,
+        discount: event.discount,
+      });
+    } catch (error) {
+      console.error(`${tag} Could not reserve promotional event`, reference, error);
+    }
+    if (reserved !== "ok") {
+      await finishTransaction(reference, "failed", { reason: EVENT_GONE });
+      return purchaseFail(EVENT_GONE);
     }
   }
 

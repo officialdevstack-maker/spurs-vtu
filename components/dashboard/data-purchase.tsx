@@ -66,7 +66,9 @@ export function DataPurchase({
   const plans = network ? network.plans.filter((plan) => plan.typeId === activeType) : [];
   const selected = plans.find((plan) => plan.id === planId) ?? null;
   const typeLabel = types.find((type) => type.id === activeType)?.label ?? "";
-  const finalPrice = promoPreview?.ok ? promoPreview.finalPrice : selected?.price ?? null;
+  const finalPrice = promoPreview?.ok && promoPreview.basePrice === selected?.price
+    ? promoPreview.finalPrice
+    : selected?.price ?? null;
   const short = finalPrice !== null && balance !== null && finalPrice > balance;
   const walletPart = finalPrice === null ? 0 : Math.max(0, finalPrice - (useCashback ? Math.min(cashback, finalPrice) : 0));
   const shortWithCashback = selected !== null && balance !== null && walletPart > balance;

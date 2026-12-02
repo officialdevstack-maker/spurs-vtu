@@ -76,7 +76,7 @@ export function ElectricityPurchase({
   const phoneError = PHONE_PATTERN.test(phone) ? null : "Enter an 11-digit phone number, like 0803 123 4567.";
   const price = amountError ? null : electricityPrice(amount, disco.discount);
   const saving = price === null ? null : Math.round((amount - price) * 100) / 100;
-  const finalPrice = promoPreview?.ok ? promoPreview.finalPrice : price;
+  const finalPrice = promoPreview?.ok && promoPreview.basePrice === price ? promoPreview.finalPrice : price;
   const short = finalPrice !== null && balance !== null && balance < finalPrice;
   const walletPart = finalPrice === null ? 0 : Math.max(0, finalPrice - (useCashback ? Math.min(cashback, finalPrice) : 0));
   const shortWithCashback = price !== null && balance !== null && balance < walletPart;
@@ -255,7 +255,7 @@ export function ElectricityPurchase({
         {price !== null && (
           <CashbackToggle
             balance={cashback}
-            price={price}
+            price={finalPrice}
             checked={useCashback}
             onChange={setUseCashback}
           />
@@ -276,7 +276,7 @@ export function ElectricityPurchase({
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F2B632] text-base font-semibold text-[#12343B] outline-none transition-colors hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-[#0B1B1F]"
         >
           <Zap className="size-5" aria-hidden="true" />
-          {pending ? "Processing..." : price !== null ? `Pay ${formatNaira(price)}` : "Pay"}
+          {pending ? "Processing..." : finalPrice !== null ? `Pay ${formatNaira(finalPrice)}` : "Pay"}
         </button>
       </form>
 
@@ -314,7 +314,7 @@ export function ElectricityPurchase({
               <>
                 <div className="flex justify-between gap-4">
                   <dt className="text-gray-600 dark:text-[#9FB3B7]">Cashback</dt>
-                  <dd className="font-medium tabular-nums">{formatNaira(Math.min(cashback, price))}</dd>
+                  <dd className="font-medium tabular-nums">{formatNaira(Math.min(cashback, finalPrice))}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-gray-600 dark:text-[#9FB3B7]">Wallet pays</dt>

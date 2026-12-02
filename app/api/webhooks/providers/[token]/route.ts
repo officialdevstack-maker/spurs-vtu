@@ -9,6 +9,7 @@ const MAX_BODY = 20_000;
 const REFERENCE_KEYS = [
   "reference",
   "ref",
+  "request-id",
   "request_id",
   "requestId",
   "client_reference",

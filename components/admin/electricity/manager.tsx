@@ -143,8 +143,8 @@ function DiscoForm({
           </p>
 
           <div className="mt-4 divide-y divide-gray-200 dark:divide-white/10">
-            <div className="grid grid-cols-[1fr_7rem] items-center gap-3 py-3 sm:grid-cols-[1fr_7rem_1fr]">
-              <p className="text-sm font-medium">Standard</p>
+            <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_1fr]">
+              <p className="min-w-0 text-sm font-medium">Standard</p>
               <input
                 aria-label="Standard discount percent"
                 type="number"
@@ -169,8 +169,8 @@ function DiscoForm({
               const percent = num(value);
               const valid = value.trim() !== "" && percent >= 0 && percent <= 100;
               return (
-                <div key={pkg.id} className="grid grid-cols-[1fr_7rem] items-center gap-3 py-3 sm:grid-cols-[1fr_7rem_1fr]">
-                  <p className="text-sm font-medium">{pkg.name}</p>
+                <div key={pkg.id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_1fr]">
+                  <p className="min-w-0 text-sm font-medium">{pkg.name}</p>
                   <input
                     aria-label={`${pkg.name} discount percent`}
                     type="number"
@@ -268,7 +268,7 @@ export function ElectricityManager({
     <div className="space-y-4">
       {canManage && (
         <div className="flex justify-end">
-          <button type="button" className={`${btnPrimary} inline-flex items-center gap-2`} onClick={() => setEditing("new")}>
+          <button type="button" className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2 sm:w-auto`} onClick={() => setEditing("new")}>
             <Plus className="size-4" aria-hidden="true" />
             Add disco
           </button>
@@ -283,7 +283,96 @@ export function ElectricityManager({
             <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">Add a distribution company to start selling electricity.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="divide-y divide-gray-200 xl:hidden dark:divide-white/10">
+              {discos.map((disco) => (
+                <article key={disco.id} className="space-y-4 p-4">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words font-medium">{disco.name}</p>
+                      {disco.providerCode && (
+                        <p className="mt-1 break-all font-mono text-xs text-gray-600 dark:text-[#9FB3B7]">
+                          {disco.providerCode}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                        disco.enabled
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300"
+                          : "bg-gray-200 text-gray-700 dark:bg-white/10 dark:text-[#9FB3B7]"
+                      }`}
+                    >
+                      {disco.enabled ? "On" : "Off"}
+                    </span>
+                  </div>
+
+                  <dl className="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Provider</dt>
+                      <dd className="mt-0.5 break-words">
+                        {disco.providerName ?? <span className="text-gray-600 dark:text-[#9FB3B7]">Any, by priority</span>}
+                        {disco.providerDiscount !== null && (
+                          <span className="text-gray-600 dark:text-[#9FB3B7]"> · Cost: {disco.providerDiscount}% off</span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Limits</dt>
+                      <dd className="mt-0.5">₦{formatNumber(disco.minAmount)} – ₦{formatNumber(disco.maxAmount)}</dd>
+                    </div>
+                    <div className="min-w-0 sm:col-span-2">
+                      <dt className="text-xs text-gray-600 dark:text-[#9FB3B7]">Customer discount</dt>
+                      <dd className="mt-0.5">
+                        <span className="font-medium">{disco.discount}% standard</span>
+                        {disco.packageDiscounts.length > 0 && (
+                          <ul className="mt-2 flex flex-wrap gap-1.5">
+                            {disco.packageDiscounts.map((item) => (
+                              <li
+                                key={item.packageId}
+                                className="max-w-full break-words rounded-md bg-gray-100 px-2 py-0.5 text-xs dark:bg-white/10"
+                              >
+                                {packageName(item.packageId)} {item.discount}%
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {canManage && (
+                    <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
+                      <button type="button" className={btnGhost} disabled={pending} onClick={() => toggle(disco)}>
+                        Turn {disco.enabled ? "off" : "on"}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Edit ${disco.name}`}
+                        title="Edit"
+                        className={btnGhost}
+                        onClick={() => setEditing(disco)}
+                      >
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${disco.name}`}
+                        title="Delete"
+                        className={btnGhost}
+                        onClick={() => {
+                          setDeleteError("");
+                          setDeleting(disco);
+                        }}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto xl:block">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-gray-100 text-xs uppercase tracking-wide text-gray-600 dark:bg-white/5 dark:text-[#9FB3B7]">
                 <tr>
@@ -377,7 +466,8 @@ export function ElectricityManager({
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
 

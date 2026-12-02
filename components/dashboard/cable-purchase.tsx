@@ -75,7 +75,9 @@ export function CablePurchase({
 
   const operator = operators.find((o) => o.id === operatorId) ?? operators[0];
   const plan = operator.plans.find((p) => p.id === planId);
-  const finalPrice = promoPreview?.ok ? promoPreview.finalPrice : plan?.price ?? null;
+  const finalPrice = promoPreview?.ok && promoPreview.basePrice === plan?.price
+    ? promoPreview.finalPrice
+    : plan?.price ?? null;
   const cashbackApplied = finalPrice !== null && useCashback ? Math.min(cashback, finalPrice) : 0;
   const walletPart = finalPrice === null ? 0 : finalPrice - cashbackApplied;
   const tooLow = !!plan && balance !== null && balance < walletPart;

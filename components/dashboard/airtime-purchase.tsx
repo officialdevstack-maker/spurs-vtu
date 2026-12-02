@@ -71,7 +71,7 @@ export function AirtimePurchase({
   const range = Number.isInteger(amountValue) ? findRange(ranges, amountValue) : null;
   const price = range ? airtimePrice(amountValue, range.discount) : null;
   const saving = price !== null ? amountValue - price : 0;
-  const finalPrice = promoPreview?.ok ? promoPreview.finalPrice : price;
+  const finalPrice = promoPreview?.ok && promoPreview.basePrice === price ? promoPreview.finalPrice : price;
   const short = finalPrice !== null && balance !== null && finalPrice > balance;
   const walletPart = finalPrice === null ? 0 : Math.max(0, finalPrice - (useCashback ? Math.min(cashback, finalPrice) : 0));
   const shortWithCashback = finalPrice !== null && balance !== null && walletPart > balance;
@@ -196,7 +196,7 @@ export function AirtimePurchase({
         label="Amount (₦)"
         hint={
           range && price !== null
-            ? `You pay ${formatNaira(price)} (${range.discount}% off).`
+            ? `You pay ${formatNaira(finalPrice ?? price)} (${range.discount}% off).`
             : `From ${formatNaira(lowest)} to ${formatNaira(highest)}.`
         }
         error={errors.amount}
