@@ -295,7 +295,8 @@ export async function applyFundingPromotionRewards(
     return (promo.total_limit === null || usage.total < promo.total_limit + reservation) &&
       usage.mine < promo.per_customer_limit + reservation;
   };
-  const eligibleCode = eligibleCodeByMinimum && currentCode && available(currentCode, true) ? currentCode : null;
+  const codeReward = eligibleCodeByMinimum && currentCode ? rewardAmount(currentCode, netAmountKobo) : 0n;
+  const eligibleCode = codeReward > 0n && currentCode && available(currentCode, true) ? currentCode : null;
   const eligibleAutomatic = automatic
     .filter((promo) => available(promo, false))
     .map((promo) => ({ promo, reward: rewardAmount(promo, netAmountKobo) }))
@@ -303,7 +304,7 @@ export async function applyFundingPromotionRewards(
     .sort((a, b) => a.reward === b.reward ? a.promo.id.localeCompare(b.promo.id) : a.reward > b.reward ? -1 : 1);
   const selected = stackingMode === "stack"
     ? [
-        ...(eligibleCode ? [{ promo: eligibleCode, reward: rewardAmount(eligibleCode, netAmountKobo) }] : []),
+      ...(eligibleCode ? [{ promo: eligibleCode, reward: codeReward }] : []),
         ...eligibleAutomatic,
       ]
     : eligibleCode

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { SiteSettingsManager } from "@/components/admin/site-settings-manager";
 import { requirePermission } from "@/lib/admin/auth";
+import { getFundingPromotionSettings, listFundingPromotions } from "@/lib/db/funding-promotions";
 import { getSiteSettings } from "@/lib/db/site-settings";
 
 export const metadata: Metadata = { title: "Site settings | Spur VTU" };
@@ -9,7 +10,11 @@ export const metadata: Metadata = { title: "Site settings | Spur VTU" };
 export default async function SiteSettingsPage() {
   await connection();
   await requirePermission("settings.manage");
-  const settings = await getSiteSettings();
+  const [settings, promotions, promotionSettings] = await Promise.all([
+    getSiteSettings(),
+    listFundingPromotions(),
+    getFundingPromotionSettings(),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -19,7 +24,11 @@ export default async function SiteSettingsPage() {
           Manage the site contact information and the BVN used for permanent funding accounts.
         </p>
       </header>
-      <SiteSettingsManager settings={settings} />
+      <SiteSettingsManager
+        settings={settings}
+        promotions={promotions}
+        promotionSettings={promotionSettings}
+      />
     </div>
   );
 }

@@ -51,10 +51,12 @@ function parseInput(value: unknown): FundingPromotionInput | string {
   }
   if (raw.rewardType === "fixed" && maxReward !== null) return "A reward cap is only used for percentage rewards.";
   const totalLimit = raw.totalLimit ?? null;
-  if (totalLimit !== null && (!Number.isInteger(totalLimit) || Number(totalLimit) < 1 || Number(totalLimit) > 1_000_000)) {
+  if (totalLimit !== null &&
+      (typeof totalLimit !== "number" || !Number.isInteger(totalLimit) || totalLimit < 1 || totalLimit > 1_000_000)) {
     return "The total redemption limit must be between 1 and 1,000,000.";
   }
-  if (!Number.isInteger(raw.perCustomerLimit) || Number(raw.perCustomerLimit) < 1 || Number(raw.perCustomerLimit) > 1_000) {
+  if (typeof raw.perCustomerLimit !== "number" ||
+      !Number.isInteger(raw.perCustomerLimit) || raw.perCustomerLimit < 1 || raw.perCustomerLimit > 1_000) {
     return "The per-customer limit must be between 1 and 1,000.";
   }
   const startsAt = parseDate(raw.startsAt);
