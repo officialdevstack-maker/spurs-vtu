@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Tabs } from "@/components/admin/tabs";
 import { Field, FormError, Modal, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
-import { NetworkCheck } from "@/components/dashboard/network-check";
+import { PhoneNetworkField } from "@/components/dashboard/phone-network-field";
 import { QUICK_AMOUNTS, airtimePrice, findRange, type AirtimeCatalogNetwork } from "@/lib/airtime-purchase";
 import type { PurchaseResult } from "@/lib/data-purchase";
 import { formatNaira } from "@/lib/format";
@@ -90,7 +90,11 @@ export function AirtimePurchase({
 
   function chooseNetwork(id: string) {
     setNetworkId(id);
+    setTypeId("");
     setBypassKey("");
+    setPromoCode(null);
+    setPromoPreview(null);
+    setEventPreview(null);
     setErrors((previous) => ({ ...previous, amount: undefined }));
   }
 
@@ -224,28 +228,6 @@ export function AirtimePurchase({
 
   return (
     <div className="max-w-2xl space-y-8">
-      <fieldset>
-        <legend className="mb-3 text-sm font-medium">Network</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {networks.map((item) => (
-            <label
-              key={item.id}
-              className={`flex items-center justify-center px-4 py-3 text-sm font-semibold ${card(item.id === network.id)}`}
-            >
-              <input
-                type="radio"
-                name={`${base}-network`}
-                value={item.id}
-                checked={item.id === network.id}
-                onChange={() => chooseNetwork(item.id)}
-                className="sr-only"
-              />
-              {item.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
       <section aria-labelledby={`${base}-amount-heading`}>
         <h2 id={`${base}-amount-heading`} className="mb-3 text-sm font-medium">
           Airtime
@@ -265,35 +247,18 @@ export function AirtimePurchase({
         )}
       </section>
 
-      <Field id={`${base}-phone`} label="Phone number" hint="The number that receives the airtime." error={errors.phone}>
-        <input
-          id={`${base}-phone`}
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel"
-          placeholder="0803 123 4567"
-          value={groupPhone(phone)}
-          onChange={(event) => {
-            setPhone(normalizePhone(event.target.value));
-            if (errors.phone) setErrors((previous) => ({ ...previous, phone: undefined }));
-          }}
-          aria-invalid={!!errors.phone}
-          aria-describedby={`${base}-phone-note`}
-          className={`${inputClass(!!errors.phone)} tabular-nums`}
-        />
-      </Field>
-
-      <NetworkCheck
+      <PhoneNetworkField
         phone={phone}
-        networkId={network.id}
-        networkName={network.name}
-        available={networks}
+        onPhoneChange={(next) => {
+          setPhone(next);
+          if (errors.phone) setErrors((previous) => ({ ...previous, phone: undefined }));
+        }}
+        networks={networks}
+        network={network}
+        onNetworkChange={chooseNetwork}
+        error={errors.phone}
         bypass={skipCheck}
         onBypass={(next) => setBypassKey(next ? checkKey : "")}
-        onSwitch={(id) => {
-          chooseNetwork(id);
-          setBypassKey("");
-        }}
       />
 
       <DiscountEventPrice service="airtime" price={price} onChange={setEventPreview} />
