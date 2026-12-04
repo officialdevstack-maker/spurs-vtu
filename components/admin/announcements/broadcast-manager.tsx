@@ -20,8 +20,6 @@ const STATUS_STYLE: Record<BroadcastRecord["status"], string> = {
 };
 const STATUS_LABEL = { sending: "Sending", scheduled: "Scheduled", sent: "Sent", failed: "Failed" } as const;
 const channelLabel = (id: Channel) => CHANNELS.find((c) => c.id === id)?.label ?? id;
-const toLocalDateTime = (date: Date) =>
-  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 type Confirmation = { count: number; scheduledAt: string | null };
 
@@ -38,10 +36,10 @@ export function BroadcastManager({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [scheduleAt, setScheduleAt] = useState("");
-  const [minimumSchedule, setMinimumSchedule] = useState("");
   const [channels, setChannels] = useState<Channel[]>(["system"]);
   const [audience, setAudience] = useState<Audience>("all");
   const [packageId, setPackageId] = useState(packages[0]?.id ?? "");
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const [pending, startTransition] = useTransition();
@@ -52,10 +50,6 @@ export function BroadcastManager({
     const timer = setInterval(() => router.refresh(), 4000);
     return () => clearInterval(timer);
   }, [anySending, router]);
-
-  useEffect(() => {
-    setMinimumSchedule(toLocalDateTime(new Date()));
-  }, []);
 
   const toggle = (channel: Channel) =>
     setChannels((current) => (current.includes(channel) ? current.filter((c) => c !== channel) : [...current, channel]));
@@ -90,14 +84,18 @@ export function BroadcastManager({
       setTitle("");
       setBody("");
       setScheduleAt("");
+      setCreating(false);
       router.refresh();
     });
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <form onSubmit={review} className="h-fit space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5">
-        <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">New broadcast</h2>
+    <div className={creating ? "grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "space-y-8"}>
+      {creating && <form onSubmit={review} className="h-fit space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">New broadcast</h2>
+          <button type="button" className={btnGhost} disabled={pending} onClick={() => { setError(""); setCreating(false); }}>Cancel</button>
+        </div>
         <label className="block text-sm font-medium">
           Title
           <input className={`${input} mt-1 h-11`} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
@@ -148,7 +146,6 @@ export function BroadcastManager({
             type="datetime-local"
             className={`${input} mt-1 h-11`}
             value={scheduleAt}
-            min={minimumSchedule || undefined}
             onChange={(e) => setScheduleAt(e.target.value)}
           />
           <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-[#9FB3B7]">Leave blank to send immediately. The time uses your local timezone.</span>
@@ -157,10 +154,17 @@ export function BroadcastManager({
         <button type="submit" className={`${btnPrimary} w-full`} disabled={pending}>
           {pending && confirm === null ? "Checking..." : "Review broadcast"}
         </button>
-      </form>
+      </form>}
 
       <section className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
-        <h2 className="border-b border-gray-200 px-5 py-4 font-[family-name:var(--font-display)] text-lg font-bold dark:border-white/10">History</h2>
+        <div className="flex flex-col gap-3 border-b border-gray-200 px-5 py-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">Broadcasts</h2>
+          {!creating && (
+            <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => { setError(""); setCreating(true); }}>
+              Add new
+            </button>
+          )}
+        </div>
         {history.length === 0 ? (
           <p className="p-6 text-sm text-gray-600 dark:text-[#9FB3B7]">No broadcasts yet.</p>
         ) : (
