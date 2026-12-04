@@ -138,7 +138,7 @@ function FundingPromoCode({ activePromo }: { activePromo: CustomerFundingPromo |
               {" · "}
               {promo.rewardType === "percent" ? `${promo.rewardValue}% of net credited` : formatNaira(promo.rewardValue)}
               {" · "}
-              minimum deposit {formatNaira(promo.minDeposit)}
+              minimum net deposit {formatNaira(promo.minDeposit)}
             </p>
           </div>
           <button type="button" onClick={remove} disabled={pending} className={primaryBtn}>

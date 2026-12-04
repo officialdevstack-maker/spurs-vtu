@@ -21,7 +21,7 @@ export default async function SiteSettingsPage() {
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">Site settings</h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
-          Manage the site contact information and the BVN used for permanent funding accounts.
+          Manage site contact details, permanent funding settings, and wallet funding promotions.
         </p>
       </header>
       <SiteSettingsManager

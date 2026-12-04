@@ -1,6 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db";
+import { calculateFundingRewardKobo } from "@/lib/funding-promo-calculation";
 import type {
   CustomerFundingPromo,
   FundingPromotion,
@@ -27,9 +28,6 @@ type PromoRow = {
 };
 
 const ZERO = BigInt(0);
-const HUNDRED = BigInt(100);
-const PERCENT_SCALE = BigInt(10_000);
-const PERCENT_ROUNDING = BigInt(5_000);
 const changed = (result: { rowCount: number | null }) => (result.rowCount ?? 0) > 0;
 const COLUMNS = `id, name, mode, code, reward_type, reward_value, min_deposit_kobo,
   max_reward_kobo, total_limit, per_customer_limit, starts_at, expires_at, active`;
@@ -56,11 +54,7 @@ function toFundingPromo(row: PromoRow, used: string | number = 0): FundingPromot
 export async function listFundingPromotions(): Promise<FundingPromotion[]> {
   const { rows } = await getPool().query<PromoRow & { used: string }>(
     `select ${COLUMNS},
-       ((select count(*) from funding_promo_redemptions r where r.promo_id = p.id) +
-        (select count(*) from funding_promo_activations a
-         where a.promo_id = p.id and p.active
-           and (p.starts_at is null or p.starts_at <= now())
-           and (p.expires_at is null or p.expires_at > now())))::text as used
+       (select count(*)::text from funding_promo_redemptions r where r.promo_id = p.id) as used
      from funding_promotions p order by p.created_at desc`,
   );
   return rows.map((row) => toFundingPromo(row, row.used));
@@ -174,15 +168,7 @@ export async function activateFundingPromo(customerId: string, code: string): Pr
 
     const usage = await client.query<{ total: string; mine: string }>(
       `select count(*)::text as total, count(*) filter (where customer_id = $2)::text as mine
-       from (
-         select promo_id, customer_id from funding_promo_redemptions
-         union all
-         select a.promo_id, a.customer_id
-         from funding_promo_activations a
-         join funding_promotions p on p.id = a.promo_id
-         where p.active and (p.starts_at is null or p.starts_at <= now())
-           and (p.expires_at is null or p.expires_at > now())
-       ) uses where promo_id = $1`,
+       from funding_promo_redemptions where promo_id = $1`,
       [promo.id, customerId],
     );
     const total = Number(usage.rows[0]?.total ?? 0);
@@ -212,22 +198,12 @@ export async function clearCustomerFundingPromo(customerId: string): Promise<voi
   await getPool().query("delete from funding_promo_activations where customer_id = $1", [customerId]);
 }
 
-function decimalHundredths(value: string): bigint {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value);
-  if (!match) throw new Error("Funding promotion reward value is invalid.");
-  return BigInt(match[1]) * HUNDRED + BigInt((match[2] ?? "").padEnd(2, "0"));
-}
-
 function rewardAmount(promo: PromoRow, basisKobo: bigint): bigint {
-  const value = decimalHundredths(promo.reward_value);
-  let reward = promo.reward_type === "fixed"
-    ? value
-    : (basisKobo * value + PERCENT_ROUNDING) / PERCENT_SCALE;
-  if (promo.max_reward_kobo !== null) {
-    const cap = BigInt(promo.max_reward_kobo);
-    if (reward > cap) reward = cap;
-  }
-  return reward;
+  return calculateFundingRewardKobo({
+    rewardType: promo.reward_type,
+    rewardValue: promo.reward_value,
+    maxRewardKobo: promo.max_reward_kobo,
+  }, basisKobo);
 }
 
 export async function applyFundingPromotionRewards(
@@ -279,30 +255,22 @@ export async function applyFundingPromotionRewards(
   }>(
     `select promo_id, count(*)::text as total,
             count(*) filter (where customer_id = $2)::text as mine
-     from (
-       select promo_id, customer_id from funding_promo_redemptions
-       union all
-       select a.promo_id, a.customer_id
-       from funding_promo_activations a
-       join funding_promotions p on p.id = a.promo_id
-       where p.active and (p.starts_at is null or p.starts_at <= now())
-         and (p.expires_at is null or p.expires_at > now())
-     ) uses
+     from funding_promo_redemptions
      where promo_id = any($1::text[])
      group by promo_id`,
     [ids, customerId],
   );
   const usageById = new Map(counts.rows.map((row) => [row.promo_id, { total: Number(row.total), mine: Number(row.mine) }]));
-  const available = (promo: PromoRow, isActivatedCode: boolean) => {
+  const available = (promo: PromoRow) => {
     const usage = usageById.get(promo.id) ?? { total: 0, mine: 0 };
-    const reservation = isActivatedCode ? 1 : 0;
-    return (promo.total_limit === null || usage.total < promo.total_limit + reservation) &&
-      usage.mine < promo.per_customer_limit + reservation;
+    return (promo.total_limit === null || usage.total < promo.total_limit) &&
+      usage.mine < promo.per_customer_limit;
   };
   const codeReward = eligibleCodeByMinimum && currentCode ? rewardAmount(currentCode, netAmountKobo) : ZERO;
-  const eligibleCode = codeReward > ZERO && currentCode && available(currentCode, true) ? currentCode : null;
+  const codeWithinLimits = currentCode ? available(currentCode) : false;
+  const eligibleCode = codeReward > ZERO && currentCode && codeWithinLimits ? currentCode : null;
   const eligibleAutomatic = automatic
-    .filter((promo) => available(promo, false))
+    .filter((promo) => available(promo))
     .map((promo) => ({ promo, reward: rewardAmount(promo, netAmountKobo) }))
     .filter(({ reward }) => reward > ZERO)
     .sort((a, b) => a.reward === b.reward ? a.promo.id.localeCompare(b.promo.id) : a.reward > b.reward ? -1 : 1);
@@ -350,7 +318,7 @@ export async function applyFundingPromotionRewards(
 
   if (rewardedCode) {
     await client.query("delete from funding_promo_activations where customer_id = $1", [customerId]);
-  } else if (codePromoId && !currentCode) {
+  } else if (codePromoId && (!currentCode || !codeWithinLimits)) {
     await client.query("delete from funding_promo_activations where customer_id = $1", [customerId]);
   }
   if (totalReward > ZERO) {
