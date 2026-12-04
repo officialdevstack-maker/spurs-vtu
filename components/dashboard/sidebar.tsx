@@ -97,6 +97,16 @@ export function Sidebar({
   const logoutDialogRef = useRef<HTMLDialogElement>(null);
   const logoutTitleId = useId();
   const logoutDescriptionId = useId();
+  const moreMenuRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const menu = moreMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, []);
 
   useEffect(() => {
     if (!confirmLogout) return;
@@ -386,7 +396,7 @@ export function Sidebar({
             <p className="truncate text-sm font-medium">{user.name}</p>
             {user.email && <p className="truncate text-xs text-gray-500 dark:text-[#8FA5A9]">{user.email}</p>}
           </div>
-          <details className="group/more relative shrink-0">
+          <details ref={moreMenuRef} className="group/more relative shrink-0">
             <summary
               aria-label="Show more"
               title="Show more"

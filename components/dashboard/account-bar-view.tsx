@@ -3,7 +3,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Menu, User, type LucideIcon } from "lucide-react";
+import { Bell, LogOut, Menu, User, type LucideIcon } from "lucide-react";
 import { NAV } from "@/lib/nav";
 import { Wordmark } from "@/components/dashboard/sidebar";
 
@@ -79,6 +79,15 @@ export function AccountBarView({
             {badge}
           </span>
         )}
+      </Link>
+
+      <Link
+        href="/logout"
+        aria-label="Log out"
+        title="Log out"
+        className={`grid size-10 place-items-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 ${focus}`}
+      >
+        <LogOut className="size-5" aria-hidden="true" />
       </Link>
 
       <button

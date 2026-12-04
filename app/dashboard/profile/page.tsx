@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { ProfileForm } from "@/components/dashboard/profile-form";
 import { getCustomerForPurchase } from "@/lib/db/data-purchase";
 import { getProfileSettings } from "@/lib/db/profile";
-import { getFlutterwaveAccount } from "@/lib/db/wallet";
 import { requireSpursUser } from "@/lib/spurs";
 import { PinSettings } from "@/components/dashboard/pin-settings";
 import { getPinState } from "@/lib/db/pin";
@@ -15,14 +14,12 @@ export const instant = false;
 export default async function ProfilePage() {
   await connection();
   const user = await requireSpursUser();
-  const [customer, settings, account, pinState] = await Promise.all([
+  const [customer, settings, pinState] = await Promise.all([
     getCustomerForPurchase(user.sub),
     getProfileSettings(user.sub),
-    getFlutterwaveAccount(user.sub),
     getPinState(user.sub),
   ]);
   const username = "username" in user && typeof user.username === "string" ? user.username : null;
-  const verified = "kyc_status" in user ? user.kyc_status === "verified" : null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -35,12 +32,6 @@ export default async function ProfilePage() {
         username={username}
         email={user.email ?? ""}
         phone={customer?.phone ?? ""}
-        verified={verified}
-        account={
-          account?.status === "active" && account.accountNumber
-            ? { bankName: account.bankName ?? "", accountNumber: account.accountNumber }
-            : null
-        }
         settings={settings}
       />
       <PinSettings hasPin={pinState.hasPin} />
