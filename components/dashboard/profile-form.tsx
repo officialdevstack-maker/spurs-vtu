@@ -54,6 +54,7 @@ export function ProfileForm(props: {
   email: string;
   phone: string;
   settings: ProfileSettings;
+  children?: ReactNode;
 }) {
   const [phone, setPhone] = useState(props.phone);
   const [s, setS] = useState(props.settings);
@@ -166,6 +167,7 @@ export function ProfileForm(props: {
               </td>
             </tr>
           </Section>
+          {props.children}
         </table>
       </div>
 

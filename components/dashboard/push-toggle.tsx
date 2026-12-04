@@ -87,25 +87,36 @@ export function PushToggle({ publicKey }: { publicKey: string | null }) {
     });
   }
 
-  if (state === "loading") return null;
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/5">
-      <h2 className="font-semibold">Push notifications</h2>
-      <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">
-        {state === "unsupported" && "This browser or device can't receive push notifications. On iPhone, add Spur VTU to your Home Screen first."}
-        {state === "denied" && "Notifications are blocked for this site. Allow them in your browser settings, then come back."}
-        {(state === "off" || state === "on") && "Get purchase updates on this device, even when the site is closed. What you receive follows your notification settings above."}
-      </p>
-      {state === "off" && (
-        <button type="button" className={`${button} mt-4`} onClick={enable} disabled={isPending}>
-          <Bell className="size-4" aria-hidden="true" /> {isPending ? "Turning on..." : "Turn on for this device"}
-        </button>
-      )}
-      {state === "on" && (
-        <button type="button" className={`${button} mt-4`} onClick={disable} disabled={isPending}>
-          <BellOff className="size-4" aria-hidden="true" /> {isPending ? "Turning off..." : "Turn off for this device"}
-        </button>
-      )}
-    </section>
+    <tbody className="divide-y divide-gray-200 dark:divide-white/10">
+      <tr>
+        <th colSpan={2} className="bg-gray-50 px-4 py-3 text-left dark:bg-white/5 sm:px-6">
+          <h2 className="font-semibold">Push notifications</h2>
+        </th>
+      </tr>
+      <tr>
+        <th scope="row" className="w-2/5 px-4 py-3 text-left font-medium align-top sm:px-6">
+          This device
+          <span className="mt-0.5 block text-xs font-normal text-gray-600 dark:text-[#9FB3B7]">
+            {state === "loading" && "Checking notification support..."}
+            {state === "unsupported" && "This browser or device can't receive push notifications. On iPhone, add Spur VTU to your Home Screen first."}
+            {state === "denied" && "Notifications are blocked for this site. Allow them in your browser settings, then come back."}
+            {(state === "off" || state === "on") && "Get purchase updates on this device, even when the site is closed. What you receive follows your notification settings above."}
+          </span>
+        </th>
+        <td className="px-4 py-3 sm:px-6">
+          {state === "off" && (
+            <button type="button" className={button} onClick={enable} disabled={isPending}>
+              <Bell className="size-4" aria-hidden="true" /> {isPending ? "Turning on..." : "Turn on"}
+            </button>
+          )}
+          {state === "on" && (
+            <button type="button" className={button} onClick={disable} disabled={isPending}>
+              <BellOff className="size-4" aria-hidden="true" /> {isPending ? "Turning off..." : "Turn off"}
+            </button>
+          )}
+        </td>
+      </tr>
+    </tbody>
   );
 }

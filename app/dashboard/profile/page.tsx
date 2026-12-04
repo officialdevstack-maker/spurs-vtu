@@ -33,9 +33,10 @@ export default async function ProfilePage() {
         email={user.email ?? ""}
         phone={customer?.phone ?? ""}
         settings={settings}
-      />
-      <PinSettings hasPin={pinState.hasPin} />
-      <PushToggle publicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
+      >
+        <PinSettings hasPin={pinState.hasPin} />
+        <PushToggle publicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
+      </ProfileForm>
     </div>
   );
 }
