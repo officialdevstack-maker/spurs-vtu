@@ -311,7 +311,7 @@ export function FundingPromotionsManager({
               </article>
             ))}
           </div>
-        )}
+        ))}
       </section>
     </div>
   );
