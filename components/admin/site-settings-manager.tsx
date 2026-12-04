@@ -3,12 +3,23 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveSiteSettings } from "@/app/admin/settings/actions";
+import { Tabs, type TabItem } from "@/components/admin/tabs";
+import { FundingPromotionsManager } from "@/components/admin/funding-promotions-manager";
+import type { FundingPromotion, FundingPromotionSettings } from "@/lib/admin/funding-promotions";
 import { SITE_CONTACT_LIMITS, type SiteSettings } from "@/lib/admin/site-settings";
 
 const field =
   "w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B] dark:focus-visible:ring-[#F2B632]";
 
-export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
+export function SiteSettingsManager({
+  settings,
+  promotions,
+  promotionSettings,
+}: {
+  settings: SiteSettings;
+  promotions: FundingPromotion[];
+  promotionSettings: FundingPromotionSettings;
+}) {
   const [address, setAddress] = useState(settings.address);
   const [email, setEmail] = useState(settings.email);
   const [phone, setPhone] = useState(settings.phone);
@@ -17,6 +28,11 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
   const [clearFundingBvn, setClearFundingBvn] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [tab, setTab] = useState("general");
+  const tabs: TabItem[] = [
+    { id: "general", label: "General" },
+    { id: "funding-promotions", label: "Funding promotions" },
+  ];
 
   function save() {
     setError("");
@@ -32,7 +48,9 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
   }
 
   return (
-    <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/5">
+    <Tabs label="Site settings" tabs={tabs} value={tab} onChange={setTab}>
+      {tab === "general" ? (
+      <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/5">
       <div>
         <label htmlFor="site-address" className="mb-2 block text-sm font-medium">Address</label>
         <textarea
@@ -108,6 +126,10 @@ export function SiteSettingsManager({ settings }: { settings: SiteSettings }) {
       >
         {pending ? "Saving..." : "Save"}
       </button>
-    </section>
+      </section>
+      ) : (
+        <FundingPromotionsManager promotions={promotions} settings={promotionSettings} />
+      )}
+    </Tabs>
   );
 }

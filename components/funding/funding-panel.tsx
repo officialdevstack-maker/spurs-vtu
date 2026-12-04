@@ -2,12 +2,15 @@
 
 import { useState, useTransition } from "react";
 import {
+  activateFundingCode,
   createPaymentPointFundingAccount,
   createPermanentFundingAccount,
+  removeFundingCode,
   type FundingAccountResult,
 } from "@/app/fund-wallet/actions";
 import { Tabs, type TabItem } from "@/components/admin/tabs";
 import { CopyButton } from "@/components/dashboard/copy-button";
+import type { CustomerFundingPromo } from "@/lib/admin/funding-promotions";
 import type { FundingIntent, PaymentPointAccount } from "@/lib/db/wallet";
 import { formatNaira } from "@/lib/format";
 
@@ -82,6 +85,93 @@ function SectionHeading({ title, children }: { title: string; children: React.Re
   );
 }
 
+function FundingPromoCode({ activePromo }: { activePromo: CustomerFundingPromo | null }) {
+  const [promo, setPromo] = useState(activePromo);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  function activate() {
+    setError("");
+    startTransition(async () => {
+      try {
+        const result = await activateFundingCode(code);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setPromo(result.value);
+        setCode("");
+      } catch {
+        setError("We couldn't apply that code. Please try again.");
+      }
+    });
+  }
+
+  function remove() {
+    setError("");
+    startTransition(async () => {
+      try {
+        const result = await removeFundingCode();
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setPromo(null);
+      } catch {
+        setError("We couldn't remove that code. Please try again.");
+      }
+    });
+  }
+
+  return (
+    <section className={cardClass}>
+      <SectionHeading title="Funding promo code">
+        Apply a code to your next qualifying confirmed deposit. It works with permanent and temporary bank transfers.
+      </SectionHeading>
+      {promo ? (
+        <div className="mt-4 flex flex-col gap-3 rounded-xl bg-[#E6F4EC] p-4 dark:bg-[#4CC38A]/10 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="font-semibold">{promo.name}</p>
+            <p className="mt-1 break-all text-sm">
+              Code <span className="font-bold tracking-wide">{promo.code}</span>
+              {" · "}
+              {promo.rewardType === "percent" ? `${promo.rewardValue}% of net credited` : formatNaira(promo.rewardValue)}
+              {" · "}
+              minimum deposit {formatNaira(promo.minDeposit)}
+            </p>
+          </div>
+          <button type="button" onClick={remove} disabled={pending} className={primaryBtn}>
+            {pending ? "Please wait…" : "Remove code"}
+          </button>
+        </div>
+      ) : (
+        <form
+          className="mt-4 flex flex-col gap-3 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            activate();
+          }}
+        >
+          <input
+            aria-label="Funding promotion code"
+            autoComplete="off"
+            maxLength={20}
+            value={code}
+            onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+            placeholder="Enter code"
+            className={`h-11 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B] dark:focus-visible:ring-[#F2B632]`}
+          />
+          <button type="submit" disabled={pending || code.length < 4} className={primaryBtn}>
+            {pending ? "Applying…" : "Apply code"}
+          </button>
+        </form>
+      )}
+      {error && <p role="alert" className="mt-3 text-sm text-[#C8432B]">{error}</p>}
+    </section>
+  );
+}
+
 export function FundingPanel({
   balance,
   permanentAccount,
@@ -91,6 +181,7 @@ export function FundingPanel({
   paymentPointEnabled,
   paymentPointPendingIntents,
   pendingIntents,
+  activeFundingPromo,
 }: {
   balance: number | null;
   permanentAccount: PermanentAccountView | null;
@@ -100,6 +191,7 @@ export function FundingPanel({
   paymentPointEnabled: boolean;
   paymentPointPendingIntents: FundingIntent[];
   pendingIntents: FundingIntent[];
+  activeFundingPromo: CustomerFundingPromo | null;
 }) {
   const [tab, setTab] = useState<TabId>("permanent");
   const [permanentAccountResult, setPermanentAccountResult] = useState<FundingAccountResult | null>(null);
@@ -180,6 +272,8 @@ export function FundingPanel({
         </p>
         <p className="mt-2 text-sm text-[#B9C8CB]">Deposits are credited to your VTU wallet after your payment is confirmed.</p>
       </section>
+
+      <FundingPromoCode activePromo={activeFundingPromo} />
 
       <Tabs label="Funding method" tabs={tabs} value={tab} onChange={changeTab}>
         {tab === "permanent" && (

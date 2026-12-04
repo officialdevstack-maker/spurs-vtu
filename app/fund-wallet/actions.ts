@@ -18,6 +18,12 @@ import {
 } from "@/lib/paymentpoint";
 import { getFundingBvn } from "@/lib/db/site-settings";
 import { requireSpursUser } from "@/lib/spurs";
+import {
+  activateFundingPromo as activatePromo,
+  clearCustomerFundingPromo,
+  getCustomerFundingPromo,
+} from "@/lib/db/funding-promotions";
+import type { CustomerFundingPromo } from "@/lib/admin/funding-promotions";
 
 export type FundingActionResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -26,6 +32,37 @@ export type FundingAccountResult = {
   bankName: string;
   accountName: string;
 };
+
+export async function activateFundingCode(code: string): Promise<FundingActionResult<CustomerFundingPromo | null>> {
+  const user = await requireSpursUser();
+  if (typeof code !== "string" || code.trim().length < 4 || code.trim().length > 20) {
+    return { ok: false, error: "Enter a valid funding promotion code." };
+  }
+  try {
+    const result = await activatePromo(user.sub, code.trim().toUpperCase());
+    if (result === "invalid") return { ok: false, error: "That funding promotion code was not found." };
+    if (result === "inactive") return { ok: false, error: "That funding promotion is not active." };
+    if (result === "limit_reached") return { ok: false, error: "That funding promotion has reached its limit." };
+    const promo = await getCustomerFundingPromo(user.sub);
+    revalidatePath("/fund-wallet");
+    return { ok: true, value: promo };
+  } catch (error) {
+    console.error("[funding] Could not activate funding promotion", error instanceof Error ? error.name : "Unknown error");
+    return { ok: false, error: "We couldn't apply that code. Please try again." };
+  }
+}
+
+export async function removeFundingCode(): Promise<FundingActionResult<null>> {
+  const user = await requireSpursUser();
+  try {
+    await clearCustomerFundingPromo(user.sub);
+    revalidatePath("/fund-wallet");
+    return { ok: true, value: null };
+  } catch (error) {
+    console.error("[funding] Could not remove funding promotion", error instanceof Error ? error.name : "Unknown error");
+    return { ok: false, error: "We couldn't remove that code. Please try again." };
+  }
+}
 
 function customerName(user: { name?: string | null; username?: string | null }) {
   const name = user.name?.trim() || user.username?.trim() || "Spurs customer";

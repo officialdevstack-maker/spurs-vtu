@@ -1,6 +1,7 @@
 import "server-only";
 import { getPool } from "@/lib/db";
 import type { PoolClient } from "pg";
+import { applyFundingPromotionRewards } from "@/lib/db/funding-promotions";
 
 type WalletChange = {
   customerId: string;
@@ -825,6 +826,7 @@ export async function applyFlutterwavePayment(input: {
        where customer_id = $1`,
       [customerId, netAmountKobo.toString()],
     );
+    await applyFundingPromotionRewards(client, customerId, reference, netAmountKobo);
     await client.query(
       `insert into flutterwave_payments
          (transaction_id, reference, customer_id, amount_kobo, deposit_fee_kobo, review_required)
@@ -1025,6 +1027,7 @@ export async function applyPaymentPointPayment(input: {
        where customer_id = $1`,
       [customerId, netAmountKobo.toString()],
     );
+    await applyFundingPromotionRewards(client, customerId, reference, netAmountKobo);
     await client.query(
       `insert into paymentpoint_payments
          (transaction_id, customer_id, account_number, amount_kobo, deposit_fee_kobo, review_required)
@@ -1248,6 +1251,7 @@ export async function resolveWalletFundingReconciliation(input: {
        where customer_id = $1`,
       [transaction.customer_id, netAmountKobo.toString()],
     );
+    await applyFundingPromotionRewards(client, transaction.customer_id, ledgerReference, netAmountKobo);
 
     if (isFlutterwave) {
       if (exactPayment) {
