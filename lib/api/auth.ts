@@ -4,7 +4,7 @@ import { API_KEY_PATTERN, RATE_LIMIT, RATE_WINDOW_SECONDS, type ApiScope } from 
 import { verifyBearerToken } from "@/lib/api/oidc";
 import { apiError } from "@/lib/api/response";
 import { findApiKeyByHash, hitRateLimit, touchApiKey } from "@/lib/db/api-keys";
-import { syncCustomer } from "@/lib/db/customers";
+import { syncCustomer, syncCustomerPhone } from "@/lib/db/customers";
 import { getCustomerForPurchase } from "@/lib/db/data-purchase";
 
 export type ApiContext = {
@@ -59,6 +59,8 @@ export async function authenticateApi(
       if (!customer) {
         await syncCustomer(claims);
         customer = await getCustomerForPurchase(claims.sub);
+      } else if (claims.phone && claims.phone !== customer.phone) {
+        await syncCustomerPhone(claims.sub, claims.phone);
       }
       if (!customer) return deny(apiError("server_error", "Something went wrong. Try again.", 500));
       if (customer.status !== "active") return deny(apiError("account_suspended", "This account is suspended.", 403));

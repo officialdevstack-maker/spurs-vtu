@@ -109,6 +109,13 @@ export class CustomerRepository {
     return rowCount === 1;
   }
 
+  async syncPhone(id: string, phone: string): Promise<void> {
+    await this.poolProvider().query(
+      "update customers set phone = $2 where id = $1",
+      [id, phone],
+    );
+  }
+
   async findByIdentifier(
     identifier: string,
   ): Promise<{ id: string; name: string | null; username: string | null } | null> {
@@ -199,6 +206,10 @@ export async function syncCustomer(user: {
   phone?: string;
 }): Promise<CustomerStatus> {
   return customerRepository.sync(user);
+}
+
+export async function syncCustomerPhone(id: string, phone: string): Promise<void> {
+  await customerRepository.syncPhone(id, phone);
 }
 
 export async function updateCustomerStatus(
