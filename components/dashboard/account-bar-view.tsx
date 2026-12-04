@@ -81,14 +81,15 @@ export function AccountBarView({
         )}
       </Link>
 
-      <Link
+      {/* Plain anchor on purpose: next/link prefetches /logout, which would end the session. */}
+      <a
         href="/logout"
         aria-label="Log out"
         title="Log out"
         className={`grid size-10 place-items-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 ${focus}`}
       >
         <LogOut className="size-5" aria-hidden="true" />
-      </Link>
+      </a>
 
       <button
         type="button"
