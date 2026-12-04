@@ -73,6 +73,23 @@ export function BroadcastManager({
   const toggle = (channel: Channel) =>
     setChannels((current) => (current.includes(channel) ? current.filter((c) => c !== channel) : [...current, channel]));
 
+  function resetForm() {
+    setTitle("");
+    setBody("");
+    setScheduleAt("");
+    setFrequency("none");
+    setCustomInterval("2");
+    setCustomUnit("weeks");
+    setRepeatEnd("never");
+    setRepeatEndAt("");
+    setRepeatCount("10");
+    setChannels(["system"]);
+    setAudience("all");
+    setPackageId(packages?.[0]?.id ?? "");
+    setError("");
+    setConfirm(null);
+  }
+
   function review(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -129,7 +146,12 @@ export function BroadcastManager({
       });
       setConfirm(null);
       if (!result.ok) return setError(result.error);
-      toast.success(confirm?.scheduledAt ? "Broadcast scheduled." : "Broadcast is sending.");
+      toast.success(
+        confirm?.recurrence
+          ? "Recurring broadcast scheduled."
+          : confirm?.scheduledAt ? "Broadcast scheduled." : "Broadcast is sending.",
+      );
+      resetForm();
       router.push("/admin/announcements/broadcast");
     });
   }
