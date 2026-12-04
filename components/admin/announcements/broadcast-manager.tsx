@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { previewAudience, sendBroadcast } from "@/app/admin/announcements/broadcast/actions";
@@ -27,10 +28,12 @@ export function BroadcastManager({
   history,
   availability,
   packages,
+  mode,
 }: {
   history: BroadcastRecord[];
-  availability: ChannelAvailability;
-  packages: { id: string; name: string }[];
+  availability?: ChannelAvailability;
+  packages?: { id: string; name: string }[];
+  mode: "list" | "new";
 }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -38,12 +41,11 @@ export function BroadcastManager({
   const [scheduleAt, setScheduleAt] = useState("");
   const [channels, setChannels] = useState<Channel[]>(["system"]);
   const [audience, setAudience] = useState<Audience>("all");
-  const [packageId, setPackageId] = useState(packages[0]?.id ?? "");
-  const [creating, setCreating] = useState(false);
+  const [packageId, setPackageId] = useState(packages?.[0]?.id ?? "");
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const [pending, startTransition] = useTransition();
-  const anySending = history.some((item) => item.status === "sending");
+  const anySending = mode === "list" && history.some((item) => item.status === "sending");
 
   useEffect(() => {
     if (!anySending) return;
@@ -81,20 +83,16 @@ export function BroadcastManager({
       setConfirm(null);
       if (!result.ok) return setError(result.error);
       toast.success(confirm?.scheduledAt ? "Broadcast scheduled." : "Broadcast is sending.");
-      setTitle("");
-      setBody("");
-      setScheduleAt("");
-      setCreating(false);
-      router.refresh();
+      router.push("/admin/announcements/broadcast");
     });
   }
 
   return (
-    <div className={creating ? "grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "space-y-8"}>
-      {creating && <form onSubmit={review} className="h-fit space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5">
+    <div className="space-y-8">
+      {mode === "new" && <form onSubmit={review} className="mx-auto w-full max-w-3xl space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">New broadcast</h2>
-          <button type="button" className={btnGhost} disabled={pending} onClick={() => { setError(""); setCreating(false); }}>Cancel</button>
+          <button type="button" className={btnGhost} disabled={pending} onClick={() => router.push("/admin/announcements/broadcast")}>Cancel</button>
         </div>
         <label className="block text-sm font-medium">
           Title
@@ -112,7 +110,7 @@ export function BroadcastManager({
           <legend className="mb-2 text-sm font-medium">Send by</legend>
           <div className="grid grid-cols-2 gap-2">
             {CHANNELS.map((meta) => {
-              const status = availability[meta.id];
+              const status = availability?.[meta.id] ?? { available: false };
               return (
                 <label key={meta.id} title={status.available ? meta.hint : status.reason}
                   className={`flex items-center gap-2 rounded-xl border border-gray-300 px-3 py-2 text-sm dark:border-white/15 ${status.available ? "cursor-pointer" : "opacity-50"}`}>
@@ -122,7 +120,7 @@ export function BroadcastManager({
               );
             })}
           </div>
-          {CHANNELS.some((c) => !availability[c.id].available) && (
+          {availability && CHANNELS.some((c) => !availability[c.id].available) && (
             <p className="mt-2 text-xs text-gray-600 dark:text-[#9FB3B7]">Greyed-out channels aren&apos;t set up yet. Hover for what&apos;s needed.</p>
           )}
         </fieldset>
@@ -136,7 +134,7 @@ export function BroadcastManager({
           <label className="block text-sm font-medium">
             Package
             <select className={`${input} mt-1 h-11`} value={packageId} onChange={(e) => setPackageId(e.target.value)}>
-              {packages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {packages?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
         )}
@@ -156,14 +154,12 @@ export function BroadcastManager({
         </button>
       </form>}
 
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
+      {mode === "list" && <section className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
         <div className="flex flex-col gap-3 border-b border-gray-200 px-5 py-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">Broadcasts</h2>
-          {!creating && (
-            <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => { setError(""); setCreating(true); }}>
-              Add new
-            </button>
-          )}
+          <Link href="/admin/announcements/broadcast/new" className={`${btnPrimary} flex w-full items-center justify-center sm:w-auto`}>
+            Add new
+          </Link>
         </div>
         {history.length === 0 ? (
           <p className="p-6 text-sm text-gray-600 dark:text-[#9FB3B7]">No broadcasts yet.</p>
@@ -200,7 +196,7 @@ export function BroadcastManager({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {confirm !== null && (
         <Modal title={confirm.scheduledAt ? "Schedule this broadcast?" : "Send this broadcast?"} onClose={() => !pending && setConfirm(null)}>

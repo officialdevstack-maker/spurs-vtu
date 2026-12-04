@@ -3,15 +3,13 @@ import { connection } from "next/server";
 import { BroadcastManager } from "@/components/admin/announcements/broadcast-manager";
 import { requirePermission } from "@/lib/admin/auth";
 import { listBroadcasts } from "@/lib/db/announcements";
-import { listPackages } from "@/lib/db/packages";
-import { channelAvailability } from "@/lib/messaging/send";
 
 export const metadata: Metadata = { title: "Broadcast | Spur VTU" };
 
 export default async function BroadcastPage() {
   await connection();
   await requirePermission("announcements.manage");
-  const [history, packages] = await Promise.all([listBroadcasts(), listPackages()]);
+  const history = await listBroadcasts();
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
@@ -20,8 +18,7 @@ export default async function BroadcastPage() {
       </header>
       <BroadcastManager
         history={history}
-        availability={channelAvailability()}
-        packages={packages.map((p) => ({ id: p.id, name: p.name }))}
+        mode="list"
       />
     </div>
   );

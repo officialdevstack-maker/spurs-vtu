@@ -110,10 +110,30 @@ Set `APP_URL` to the public HTTPS origin (without a trailing slash) and configur
 `CRON_SECRET` with at least 32 random characters (for example, generate a
 32-byte hex value with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
 Give providers the callback
-URL shown on **Admin → Gateways → Webhooks** and configure a scheduled HTTP GET
-to `/api/cron/fail-pending` with the header
-`Authorization: Bearer <CRON_SECRET>`. Auto-fail is disabled until enabled on
-that page. Treat provider callback URLs and `CRON_SECRET` as credentials.
+URL shown on **Admin → Gateways → Webhooks**. Auto-fail is disabled until
+enabled on that page. Treat provider callback URLs and `CRON_SECRET` as
+credentials.
+
+## Scheduled jobs on cron-job.org
+
+Create a separate cron-job.org job for each endpoint below. Use your deployed
+`APP_URL` as the base URL, set the request method to **GET**, schedule it to run
+**every minute**, and add this request header:
+
+    Authorization: Bearer <CRON_SECRET>
+
+Leave the request body empty. Keep the secret in the header only; do not put it
+in the URL or query string. Store the same `CRON_SECRET` in the app's server
+environment.
+
+- `/api/cron/fail-pending` — only needed if auto-fail is enabled under
+  **Admin → Gateways → Webhooks**.
+- `/api/cron/reconcile` — rechecks pending provider transactions after
+  10 minutes and queues unresolved transactions for review after 60 minutes.
+- `/api/cron/deliver-webhooks` — delivers queued reseller webhooks and retries
+  failed deliveries.
+- `/api/cron/send-broadcasts` — continues large broadcasts and starts
+  broadcasts at their scheduled time.
 
 ## Bilalsadasub provider
 
@@ -144,18 +164,18 @@ Spurs bearer token and must send their transaction PIN with purchases.
 
 Set `SPURS_MOBILE_CLIENT_IDS` to the comma-separated OIDC client IDs used by
 mobile apps. Configure a scheduled HTTP GET to `/api/cron/deliver-webhooks`
-every minute with `Authorization: Bearer <CRON_SECRET>`. This sends queued
-reseller webhooks and retries failed deliveries.
+using the cron-job.org settings above. This sends queued reseller webhooks and
+retries failed deliveries.
 
 ## Announcements
 
 Run `npm run db:migrate` to add the welcome message, broadcast and notifications
 tables. Configure `RESEND_API_KEY` and `MAIL_FROM` for email, or `TERMII_API_KEY`
 and `TERMII_SENDER_ID` for SMS. Set `FIREBASE_SERVICE_ACCOUNT_JSON` for native
-Android app push, or the VAPID variables for browser push. Configure a scheduled HTTP GET to
-`/api/cron/send-broadcasts` every minute with
-`Authorization: Bearer <CRON_SECRET>` so broadcasts that outgrow a request can
-continue in later runs and scheduled broadcasts start on time.
+Android app push, or the VAPID variables for browser push. Configure a
+cron-job.org job for `/api/cron/send-broadcasts` using the settings above so
+broadcasts that outgrow a request can continue in later runs and scheduled
+broadcasts start on time.
 
 ## Connect to a Spurs Business workspace
 
