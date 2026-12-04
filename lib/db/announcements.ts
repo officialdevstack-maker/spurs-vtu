@@ -12,8 +12,6 @@ import {
 } from "@/lib/admin/announcements";
 import { nextBroadcastOccurrence, type RecurrenceUnit } from "@/lib/broadcast-recurrence";
 
-const changed = (r: { rowCount: number | null }) => (r.rowCount ?? 0) > 0;
-
 type PopupRow = {
   enabled: boolean;
   show_repeatedly: boolean;

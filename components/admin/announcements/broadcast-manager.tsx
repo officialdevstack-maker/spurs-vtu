@@ -98,10 +98,11 @@ export function BroadcastManager({
       if (repeatEnd === "date" && (!endsAt || !Number.isFinite(endsAt.getTime()) || endsAt.getTime() <= scheduledAt.getTime())) {
         return setError("Choose an end date after the first send.");
       }
-      const maxOccurrences = repeatEnd === "count" ? Number(repeatCount) : null;
-      if (repeatEnd === "count" && (!Number.isInteger(maxOccurrences) || maxOccurrences < 2 || maxOccurrences > 1000)) {
+      const requestedCount = Number(repeatCount);
+      if (repeatEnd === "count" && (!Number.isInteger(requestedCount) || requestedCount < 2 || requestedCount > 1000)) {
         return setError("Choose between 2 and 1000 total sends.");
       }
+      const maxOccurrences = repeatEnd === "count" ? requestedCount : null;
       recurrence = {
         intervalCount,
         intervalUnit,
@@ -137,7 +138,10 @@ export function BroadcastManager({
     if (!stopConfirm) return;
     startTransition(async () => {
       const result = await stopRecurringBroadcast(stopConfirm);
-      if (!result.ok) return toast.error(result.error);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       setStopConfirm(null);
       toast.success("Recurring broadcast stopped.");
       router.refresh();

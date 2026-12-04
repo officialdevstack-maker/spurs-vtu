@@ -6,9 +6,10 @@ create table broadcast_series (
   time_zone text not null,
   ends_at timestamptz,
   max_occurrences int check (max_occurrences is null or max_occurrences between 2 and 1000),
-  occurrence_count int not null default 1,
+  occurrence_count int not null default 1 check (occurrence_count >= 1),
   active boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (ends_at is null or max_occurrences is null)
 );
 
 alter table broadcasts add column series_id text references broadcast_series(id) on delete set null;

@@ -107,6 +107,9 @@ export async function sendBroadcast(input: BroadcastInput): Promise<SendResult> 
     if (maxOccurrences !== null && (!Number.isInteger(maxOccurrences) || maxOccurrences < 2 || maxOccurrences > 1000)) {
       return { ok: false, error: "Repeat count must be between 2 and 1000 sends." };
     }
+    if (endsAt && maxOccurrences !== null) {
+      return { ok: false, error: "Choose either an end date or a send limit." };
+    }
     recurrence = {
       intervalCount: candidate.intervalCount,
       intervalUnit: candidate.intervalUnit,
