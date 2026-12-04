@@ -151,7 +151,8 @@ reseller webhooks and retries failed deliveries.
 
 Run `npm run db:migrate` to add the welcome message, broadcast and notifications
 tables. Configure `RESEND_API_KEY` and `MAIL_FROM` for email, or `TERMII_API_KEY`
-and `TERMII_SENDER_ID` for SMS. Configure a scheduled HTTP GET to
+and `TERMII_SENDER_ID` for SMS. Set `FIREBASE_SERVICE_ACCOUNT_JSON` for native
+Android app push, or the VAPID variables for browser push. Configure a scheduled HTTP GET to
 `/api/cron/send-broadcasts` every minute with
 `Authorization: Bearer <CRON_SECRET>` so broadcasts that outgrow a request can
 continue in later runs.

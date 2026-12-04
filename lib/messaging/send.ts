@@ -14,7 +14,10 @@ export function channelAvailability(): ChannelAvailability {
     sms: sms ? { available: true } : { available: false, reason: "Set TERMII_API_KEY and TERMII_SENDER_ID to turn this on." },
     push: pushConfigured()
       ? { available: true }
-      : { available: false, reason: "Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT to turn this on." },
+      : {
+          available: false,
+          reason: "Set FIREBASE_SERVICE_ACCOUNT_JSON for app push, or all VAPID variables for browser push.",
+        },
   };
 }
 

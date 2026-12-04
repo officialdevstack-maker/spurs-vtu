@@ -5,7 +5,7 @@ export const CHANNELS: { id: Channel; label: string; hint: string; hasSubject: b
   { id: "system", label: "In-app", hint: "Shows in the customer's notifications.", hasSubject: true },
   { id: "email", label: "Email", hint: "Sent to the customer's email address.", hasSubject: true },
   { id: "sms", label: "SMS", hint: "Sent to the customer's phone number. Keep it short.", hasSubject: false },
-  { id: "push", label: "Push", hint: "Sent to the customer's devices.", hasSubject: true },
+  { id: "push", label: "Push", hint: "Sent to registered app and browser push devices.", hasSubject: true },
 ];
 
 export const AUDIENCES: { id: Audience; label: string }[] = [

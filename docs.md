@@ -1079,7 +1079,7 @@ Content-Type: application/json
 
 {
   "kind": "fcm",
-  "token": "firebase-or-expo-token"
+  "token": "native FCM device token"
 }
 ```
 

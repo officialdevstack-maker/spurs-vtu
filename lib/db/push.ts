@@ -6,6 +6,14 @@ const MAX_DEVICES = 10;
 
 export type WebSubscription = { endpoint: string; p256dh: string; auth: string };
 
+export async function listFcmTokens(customerId: string): Promise<string[]> {
+  const { rows } = await getPool().query<{ token: string }>(
+    "select token from device_tokens where customer_id = $1 and kind = 'fcm'",
+    [customerId],
+  );
+  return rows.map((row) => row.token);
+}
+
 export async function saveSubscription(customerId: string, sub: WebSubscription, userAgent: string | null) {
   const pool = getPool();
   await pool.query(
@@ -42,4 +50,15 @@ export async function deleteByEndpoint(endpoint: string) {
 
 export async function touchEndpoint(endpoint: string) {
   await getPool().query("update device_tokens set last_used_at = now() where token = $1", [endpoint]);
+}
+
+export async function deleteFcmToken(token: string) {
+  await getPool().query("delete from device_tokens where kind = 'fcm' and token = $1", [token]);
+}
+
+export async function touchFcmToken(token: string) {
+  await getPool().query(
+    "update device_tokens set last_used_at = now() where kind = 'fcm' and token = $1",
+    [token],
+  );
 }
