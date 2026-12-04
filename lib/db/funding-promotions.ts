@@ -26,6 +26,10 @@ type PromoRow = {
   active: boolean;
 };
 
+const ZERO = BigInt(0);
+const HUNDRED = BigInt(100);
+const PERCENT_SCALE = BigInt(10_000);
+const PERCENT_ROUNDING = BigInt(5_000);
 const changed = (result: { rowCount: number | null }) => (result.rowCount ?? 0) > 0;
 const COLUMNS = `id, name, mode, code, reward_type, reward_value, min_deposit_kobo,
   max_reward_kobo, total_limit, per_customer_limit, starts_at, expires_at, active`;
@@ -211,14 +215,14 @@ export async function clearCustomerFundingPromo(customerId: string): Promise<voi
 function decimalHundredths(value: string): bigint {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value);
   if (!match) throw new Error("Funding promotion reward value is invalid.");
-  return BigInt(match[1]) * 100n + BigInt((match[2] ?? "").padEnd(2, "0"));
+  return BigInt(match[1]) * HUNDRED + BigInt((match[2] ?? "").padEnd(2, "0"));
 }
 
 function rewardAmount(promo: PromoRow, basisKobo: bigint): bigint {
   const value = decimalHundredths(promo.reward_value);
   let reward = promo.reward_type === "fixed"
     ? value
-    : (basisKobo * value + 5_000n) / 10_000n;
+    : (basisKobo * value + PERCENT_ROUNDING) / PERCENT_SCALE;
   if (promo.max_reward_kobo !== null) {
     const cap = BigInt(promo.max_reward_kobo);
     if (reward > cap) reward = cap;
@@ -251,7 +255,7 @@ export async function applyFundingPromotionRewards(
     [codePromoId],
   );
   const ids = candidateIds.rows.map((row) => row.id);
-  if (ids.length === 0) return 0n;
+  if (ids.length === 0) return ZERO;
 
   const locked = await client.query<PromoRow>(
     `select ${COLUMNS} from funding_promotions where id = any($1::text[]) order by id for update`,
@@ -295,12 +299,12 @@ export async function applyFundingPromotionRewards(
     return (promo.total_limit === null || usage.total < promo.total_limit + reservation) &&
       usage.mine < promo.per_customer_limit + reservation;
   };
-  const codeReward = eligibleCodeByMinimum && currentCode ? rewardAmount(currentCode, netAmountKobo) : 0n;
-  const eligibleCode = codeReward > 0n && currentCode && available(currentCode, true) ? currentCode : null;
+  const codeReward = eligibleCodeByMinimum && currentCode ? rewardAmount(currentCode, netAmountKobo) : ZERO;
+  const eligibleCode = codeReward > ZERO && currentCode && available(currentCode, true) ? currentCode : null;
   const eligibleAutomatic = automatic
     .filter((promo) => available(promo, false))
     .map((promo) => ({ promo, reward: rewardAmount(promo, netAmountKobo) }))
-    .filter(({ reward }) => reward > 0n)
+    .filter(({ reward }) => reward > ZERO)
     .sort((a, b) => a.reward === b.reward ? a.promo.id.localeCompare(b.promo.id) : a.reward > b.reward ? -1 : 1);
   const selected = stackingMode === "stack"
     ? [
@@ -312,9 +316,9 @@ export async function applyFundingPromotionRewards(
       : eligibleAutomatic.slice(0, 1);
   const rewardedCode = selected.some(({ promo }) => promo.id === codePromoId);
 
-  let totalReward = 0n;
+  let totalReward = ZERO;
   for (const { promo, reward } of selected) {
-    if (reward <= 0n) continue;
+    if (reward <= ZERO) continue;
     const redemption = await client.query(
       `insert into funding_promo_redemptions (payment_reference, promo_id, customer_id, basis_kobo, reward_kobo)
        values ($1, $2, $3, $4, $5)
@@ -349,7 +353,7 @@ export async function applyFundingPromotionRewards(
   } else if (codePromoId && !currentCode) {
     await client.query("delete from funding_promo_activations where customer_id = $1", [customerId]);
   }
-  if (totalReward > 0n) {
+  if (totalReward > ZERO) {
     await client.query(
       `update vtu_wallets set balance_kobo = balance_kobo + $2, updated_at = now()
        where customer_id = $1`,
