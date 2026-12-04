@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { getPool } from "@/lib/db";
 import {
   type Audience,
@@ -9,6 +10,7 @@ import {
   type Recipient,
   type WelcomePopup,
 } from "@/lib/admin/announcements";
+import { nextBroadcastOccurrence, type RecurrenceUnit } from "@/lib/broadcast-recurrence";
 
 const changed = (r: { rowCount: number | null }) => (r.rowCount ?? 0) > 0;
 
@@ -176,12 +178,52 @@ export async function createBroadcast(b: {
   createdBy: string;
   status: "sending" | "scheduled";
   scheduledAt: Date | null;
+  recurrence?: {
+    id: string;
+    intervalCount: number;
+    intervalUnit: RecurrenceUnit;
+    anchorDay: number;
+    timeZone: string;
+    endsAt: Date | null;
+    maxOccurrences: number | null;
+  } | null;
 }): Promise<void> {
-  await getPool().query(
-    `insert into broadcasts (id, title, body, channels, audience, package_id, total, created_by, status, scheduled_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [b.id, b.title, b.body, b.channels, b.audience, b.packageId, b.total, b.createdBy, b.status, b.scheduledAt],
-  );
+  const recurrence = b.recurrence ?? null;
+  if (!recurrence) {
+    await getPool().query(
+      `insert into broadcasts (id, title, body, channels, audience, package_id, total, created_by, status, scheduled_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [b.id, b.title, b.body, b.channels, b.audience, b.packageId, b.total, b.createdBy, b.status, b.scheduledAt],
+    );
+    return;
+  }
+
+  if (!b.scheduledAt || b.status !== "scheduled") {
+    throw new Error("Recurring broadcasts must have a scheduled send time.");
+  }
+
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    await client.query(
+      `insert into broadcast_series
+        (id, interval_count, interval_unit, anchor_day, time_zone, ends_at, max_occurrences)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
+      [recurrence.id, recurrence.intervalCount, recurrence.intervalUnit, recurrence.anchorDay, recurrence.timeZone, recurrence.endsAt, recurrence.maxOccurrences],
+    );
+    await client.query(
+      `insert into broadcasts
+        (id, title, body, channels, audience, package_id, total, created_by, status, scheduled_at, series_id, occurrence_number)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1)`,
+      [b.id, b.title, b.body, b.channels, b.audience, b.packageId, b.total, b.createdBy, b.status, b.scheduledAt, recurrence.id],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export type BroadcastJob = {
@@ -242,10 +284,146 @@ export async function saveProgress(
 }
 
 export async function finishBroadcast(id: string, status: "sent" | "failed"): Promise<boolean> {
-  return changed(await getPool().query(
-    "update broadcasts set status = $2, locked_until = null, finished_at = now() where id = $1",
-    [id, status],
-  ));
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    const ref = await client.query<{ series_id: string | null }>(
+      "select series_id from broadcasts where id = $1",
+      [id],
+    );
+    if (!ref.rows[0]) {
+      await client.query("commit");
+      return false;
+    }
+
+    const seriesId = ref.rows[0].series_id;
+    const seriesResult = seriesId
+      ? await client.query<{
+          id: string;
+          interval_count: number;
+          interval_unit: RecurrenceUnit;
+          anchor_day: number;
+          time_zone: string;
+          ends_at: Date | null;
+          max_occurrences: number | null;
+          occurrence_count: number;
+          active: boolean;
+        }>(
+          `select id, interval_count, interval_unit, anchor_day, time_zone, ends_at,
+                  max_occurrences, occurrence_count, active
+           from broadcast_series where id = $1 for update`,
+          [seriesId],
+        )
+      : null;
+
+    const finished = await client.query<{
+      id: string;
+      title: string;
+      body: string;
+      channels: Channel[];
+      audience: Audience;
+      package_id: string | null;
+      total: number;
+      created_by: string | null;
+      scheduled_at: Date | null;
+      series_id: string | null;
+      occurrence_number: number;
+    }>(
+      `update broadcasts
+       set status = $2, locked_until = null, finished_at = now()
+       where id = $1 and status = 'sending'
+       returning id, title, body, channels, audience, package_id, total, created_by,
+                 scheduled_at, series_id, occurrence_number`,
+      [id, status],
+    );
+    const job = finished.rows[0];
+    if (!job) {
+      await client.query("commit");
+      return false;
+    }
+
+    const series = seriesResult?.rows[0];
+    if (series?.active) {
+      if (status !== "sent" || !job.scheduled_at ||
+          (series.max_occurrences !== null && series.occurrence_count >= series.max_occurrences)) {
+        await client.query("update broadcast_series set active = false where id = $1", [series.id]);
+      } else {
+        const nextAt = nextBroadcastOccurrence(
+          job.scheduled_at,
+          series.interval_count,
+          series.interval_unit,
+          series.anchor_day,
+          series.time_zone,
+        );
+        if (series.ends_at && nextAt.getTime() > series.ends_at.getTime()) {
+          await client.query("update broadcast_series set active = false where id = $1", [series.id]);
+        } else {
+          await client.query(
+            `insert into broadcasts
+              (id, title, body, channels, audience, package_id, total, created_by,
+               status, scheduled_at, series_id, occurrence_number)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, 'scheduled', $9, $10, $11)`,
+            [
+              randomUUID(), job.title, job.body, job.channels, job.audience, job.package_id,
+              job.total, job.created_by, nextAt, series.id, job.occurrence_number + 1,
+            ],
+          );
+          await client.query(
+            "update broadcast_series set occurrence_count = occurrence_count + 1 where id = $1",
+            [series.id],
+          );
+        }
+      }
+    }
+
+    await client.query("commit");
+    return true;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function stopBroadcastSeries(broadcastId: string): Promise<boolean> {
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    const { rows } = await client.query<{ series_id: string }>(
+      `select series_id from broadcasts
+       where id = $1 and status = 'scheduled' and series_id is not null`,
+      [broadcastId],
+    );
+    const seriesId = rows[0]?.series_id;
+    if (!seriesId) {
+      await client.query("commit");
+      return false;
+    }
+
+    const series = await client.query<{ active: boolean }>(
+      "select active from broadcast_series where id = $1 for update",
+      [seriesId],
+    );
+    if (!series.rows[0]?.active) {
+      await client.query("commit");
+      return false;
+    }
+
+    await client.query("update broadcast_series set active = false where id = $1", [seriesId]);
+    await client.query(
+      `update broadcasts set status = 'cancelled', locked_until = null, finished_at = now()
+       where series_id = $1 and status = 'scheduled'`,
+      [seriesId],
+    );
+    await client.query("commit");
+    return true;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function listSendingBroadcastIds(limit = 3): Promise<string[]> {
@@ -288,11 +466,21 @@ export async function listBroadcasts(limit = 15): Promise<BroadcastRecord[]> {
     results: BroadcastResults;
     created_at: Date;
     scheduled_at: Date | null;
+    series_id: string | null;
+    series_active: boolean | null;
+    interval_count: number | null;
+    interval_unit: RecurrenceUnit | null;
+    occurrence_number: number;
+    max_occurrences: number | null;
+    recurrence_ends_at: Date | null;
     finished_at: Date | null;
   }>(
     `select b.id, b.title, b.body, b.channels, b.audience, p.name as package_name, b.status,
-            b.total, b.processed, b.results, b.created_at, b.scheduled_at, b.finished_at
+            b.total, b.processed, b.results, b.created_at, b.scheduled_at, b.series_id,
+            s.active as series_active, s.interval_count, s.interval_unit, b.occurrence_number,
+            s.max_occurrences, s.ends_at as recurrence_ends_at, b.finished_at
      from broadcasts b left join packages p on p.id = b.package_id
+     left join broadcast_series s on s.id = b.series_id
      order by b.created_at desc limit $1`,
     [limit],
   );
@@ -309,6 +497,13 @@ export async function listBroadcasts(limit = 15): Promise<BroadcastRecord[]> {
     results: row.results ?? {},
     createdAt: row.created_at.toISOString(),
     scheduledAt: row.scheduled_at?.toISOString() ?? null,
+    seriesId: row.series_id,
+    seriesActive: row.series_active ?? false,
+    recurrenceInterval: row.interval_count,
+    recurrenceUnit: row.interval_unit,
+    occurrenceNumber: row.series_id ? row.occurrence_number : null,
+    maxOccurrences: row.max_occurrences,
+    recurrenceEndsAt: row.recurrence_ends_at?.toISOString() ?? null,
     finishedAt: row.finished_at?.toISOString() ?? null,
   }));
 }

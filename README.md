@@ -175,7 +175,8 @@ and `TERMII_SENDER_ID` for SMS. Set `FIREBASE_SERVICE_ACCOUNT_JSON` for native
 Android app push, or the VAPID variables for browser push. Configure a
 cron-job.org job for `/api/cron/send-broadcasts` using the settings above so
 broadcasts that outgrow a request can continue in later runs and scheduled
-broadcasts start on time.
+broadcasts start on time. Scheduled broadcasts can also repeat daily, weekly,
+monthly, or on a custom interval, with an end date, send limit, or manual stop.
 
 ## Connect to a Spurs Business workspace
 

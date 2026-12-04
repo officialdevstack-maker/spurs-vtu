@@ -1,3 +1,5 @@
+import type { RecurrenceUnit } from "@/lib/broadcast-recurrence";
+
 export type Channel = "system" | "email" | "sms" | "push";
 export type Audience = "all" | "package" | "staff";
 
@@ -57,12 +59,19 @@ export type BroadcastRecord = {
   channels: Channel[];
   audience: Audience;
   packageName: string | null;
-  status: "sending" | "scheduled" | "sent" | "failed";
+  status: "sending" | "scheduled" | "sent" | "failed" | "cancelled";
   total: number;
   processed: number;
   results: BroadcastResults;
   createdAt: string;
   scheduledAt: string | null;
+  seriesId: string | null;
+  seriesActive: boolean;
+  recurrenceInterval: number | null;
+  recurrenceUnit: RecurrenceUnit | null;
+  occurrenceNumber: number | null;
+  maxOccurrences: number | null;
+  recurrenceEndsAt: string | null;
   finishedAt: string | null;
 };
 export type NotificationItem = { id: string; title: string; body: string; read: boolean; at: string };

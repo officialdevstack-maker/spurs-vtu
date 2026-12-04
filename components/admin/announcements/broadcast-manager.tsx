@@ -4,11 +4,12 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { previewAudience, sendBroadcast } from "@/app/admin/announcements/broadcast/actions";
+import { previewAudience, sendBroadcast, stopRecurringBroadcast, type BroadcastInput } from "@/app/admin/announcements/broadcast/actions";
 import { Modal, btnGhost, btnPrimary } from "@/components/admin/modal";
 import {
   AUDIENCES, CHANNELS, SMS_LIMIT, type Audience, type BroadcastRecord, type Channel, type ChannelAvailability,
 } from "@/lib/admin/announcements";
+import type { RecurrenceUnit } from "@/lib/broadcast-recurrence";
 import { formatNumber, formatWhen } from "@/lib/format";
 
 const input =
@@ -18,11 +19,20 @@ const STATUS_STYLE: Record<BroadcastRecord["status"], string> = {
   scheduled: "bg-blue-100 text-blue-800 dark:bg-blue-400/10 dark:text-blue-300",
   sent: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300",
   failed: "bg-red-100 text-red-800 dark:bg-red-400/10 dark:text-red-300",
+  cancelled: "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-[#9FB3B7]",
 };
-const STATUS_LABEL = { sending: "Sending", scheduled: "Scheduled", sent: "Sent", failed: "Failed" } as const;
+const STATUS_LABEL = { sending: "Sending", scheduled: "Scheduled", sent: "Sent", failed: "Failed", cancelled: "Cancelled" } as const;
 const channelLabel = (id: Channel) => CHANNELS.find((c) => c.id === id)?.label ?? id;
+const intervalLabel = (count: number, unit: RecurrenceUnit) =>
+  count === 1 ? unit.slice(0, -1) : `${count} ${unit}`;
 
-type Confirmation = { count: number; scheduledAt: string | null };
+type Frequency = "none" | "daily" | "weekly" | "monthly" | "custom";
+type Confirmation = {
+  count: number;
+  scheduledAt: string | null;
+  recurrence: BroadcastInput["recurrence"];
+  recurrenceLabel: string | null;
+};
 
 export function BroadcastManager({
   history,
@@ -39,6 +49,13 @@ export function BroadcastManager({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [scheduleAt, setScheduleAt] = useState("");
+  const [frequency, setFrequency] = useState<Frequency>("none");
+  const [customInterval, setCustomInterval] = useState("2");
+  const [customUnit, setCustomUnit] = useState<RecurrenceUnit>("weeks");
+  const [repeatEnd, setRepeatEnd] = useState<"never" | "date" | "count">("never");
+  const [repeatEndAt, setRepeatEndAt] = useState("");
+  const [repeatCount, setRepeatCount] = useState("10");
+  const [stopConfirm, setStopConfirm] = useState<string | null>(null);
   const [channels, setChannels] = useState<Channel[]>(["system"]);
   const [audience, setAudience] = useState<Audience>("all");
   const [packageId, setPackageId] = useState(packages?.[0]?.id ?? "");
@@ -66,11 +83,39 @@ export function BroadcastManager({
     if (scheduledAt && (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now())) {
       return setError("Choose a future date and time.");
     }
+    let recurrence: BroadcastInput["recurrence"] = null;
+    let recurrenceLabel: string | null = null;
+    if (frequency !== "none") {
+      if (!scheduledAt) return setError("Choose a scheduled time before setting a repeat.");
+      const intervalCount = frequency === "custom" ? Number(customInterval) : 1;
+      const intervalUnit: RecurrenceUnit = frequency === "custom"
+        ? customUnit
+        : frequency === "daily" ? "days" : frequency === "weekly" ? "weeks" : "months";
+      if (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > 365) {
+        return setError("Repeat interval must be between 1 and 365.");
+      }
+      const endsAt = repeatEnd === "date" && repeatEndAt ? new Date(repeatEndAt) : null;
+      if (repeatEnd === "date" && (!endsAt || !Number.isFinite(endsAt.getTime()) || endsAt.getTime() <= scheduledAt.getTime())) {
+        return setError("Choose an end date after the first send.");
+      }
+      const maxOccurrences = repeatEnd === "count" ? Number(repeatCount) : null;
+      if (repeatEnd === "count" && (!Number.isInteger(maxOccurrences) || maxOccurrences < 2 || maxOccurrences > 1000)) {
+        return setError("Choose between 2 and 1000 total sends.");
+      }
+      recurrence = {
+        intervalCount,
+        intervalUnit,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        endsAt: endsAt?.toISOString() ?? null,
+        maxOccurrences,
+      };
+      recurrenceLabel = `Every ${intervalLabel(intervalCount, intervalUnit)}`;
+    }
     startTransition(async () => {
       const result = await previewAudience(audience, audience === "package" ? packageId : null);
       if (!result.ok) return setError(result.error);
       if (result.count === 0) return setError("No customers match that audience.");
-      setConfirm({ count: result.count, scheduledAt: scheduledAt?.toISOString() ?? null });
+      setConfirm({ count: result.count, scheduledAt: scheduledAt?.toISOString() ?? null, recurrence, recurrenceLabel });
     });
   }
 
@@ -79,6 +124,7 @@ export function BroadcastManager({
       const result = await sendBroadcast({
         title, body, channels, audience, packageId: audience === "package" ? packageId : null,
         scheduledAt: confirm?.scheduledAt,
+        recurrence: confirm?.recurrence,
       });
       setConfirm(null);
       if (!result.ok) return setError(result.error);
@@ -86,6 +132,22 @@ export function BroadcastManager({
       router.push("/admin/announcements/broadcast");
     });
   }
+
+  function stopRecurrence() {
+    if (!stopConfirm) return;
+    startTransition(async () => {
+      const result = await stopRecurringBroadcast(stopConfirm);
+      if (!result.ok) return toast.error(result.error);
+      setStopConfirm(null);
+      toast.success("Recurring broadcast stopped.");
+      router.refresh();
+    });
+  }
+
+  const repeatDescription = (item: BroadcastRecord) => {
+    if (!item.recurrenceInterval || !item.recurrenceUnit) return null;
+    return `Repeats every ${intervalLabel(item.recurrenceInterval, item.recurrenceUnit)}`;
+  };
 
   return (
     <div className="space-y-8">
@@ -148,6 +210,60 @@ export function BroadcastManager({
           />
           <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-[#9FB3B7]">Leave blank to send immediately. The time uses your local timezone.</span>
         </label>
+        <fieldset className="space-y-3">
+          <label className="block text-sm font-medium">
+            Repeat
+            <select className={`${input} mt-1 h-11`} value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="custom">Custom interval</option>
+            </select>
+          </label>
+          {frequency !== "none" && (
+            <>
+              {frequency === "custom" && (
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
+                  <label className="block text-sm font-medium">
+                    Every
+                    <input type="number" min={1} max={365} className={`${input} mt-1 h-11`} value={customInterval} onChange={(e) => setCustomInterval(e.target.value)} />
+                  </label>
+                  <label className="block text-sm font-medium">
+                    Interval
+                    <select className={`${input} mt-1 h-11`} value={customUnit} onChange={(e) => setCustomUnit(e.target.value as RecurrenceUnit)}>
+                      <option value="days">Days</option>
+                      <option value="weeks">Weeks</option>
+                      <option value="months">Months</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+              <label className="block text-sm font-medium">
+                Stop repeating
+                <select className={`${input} mt-1 h-11`} value={repeatEnd} onChange={(e) => setRepeatEnd(e.target.value as typeof repeatEnd)}>
+                  <option value="never">Never (stop manually)</option>
+                  <option value="date">On an end date</option>
+                  <option value="count">After a number of sends</option>
+                </select>
+              </label>
+              {repeatEnd === "date" && (
+                <label className="block text-sm font-medium">
+                  End date
+                  <input type="datetime-local" className={`${input} mt-1 h-11`} value={repeatEndAt} onChange={(e) => setRepeatEndAt(e.target.value)} />
+                </label>
+              )}
+              {repeatEnd === "count" && (
+                <label className="block text-sm font-medium">
+                  Total sends
+                  <input type="number" min={2} max={1000} className={`${input} mt-1 h-11`} value={repeatCount} onChange={(e) => setRepeatCount(e.target.value)} />
+                  <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-[#9FB3B7]">Includes the first scheduled send.</span>
+                </label>
+              )}
+              <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">Repeats at the same local time. Monthly repeats use the same day of the month, or the last day when that month is shorter.</p>
+            </>
+          )}
+        </fieldset>
         {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
         <button type="submit" className={`${btnPrimary} w-full`} disabled={pending}>
           {pending && confirm === null ? "Checking..." : "Review broadcast"}
@@ -176,6 +292,7 @@ export function BroadcastManager({
                 </div>
                 <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">
                   {item.status === "scheduled" && item.scheduledAt && <>Scheduled for {formatWhen(item.scheduledAt)} · </>}
+                  {item.seriesId && <>{repeatDescription(item)} · Send {item.occurrenceNumber}{item.maxOccurrences ? ` of ${item.maxOccurrences}` : ""} · </>}
                   {formatWhen(item.createdAt)} ·{" "}
                   {item.audience === "package" ? `${item.packageName ?? "Package"} customers` : AUDIENCES.find((a) => a.id === item.audience)?.label} ·{" "}
                   {formatNumber(item.total)} recipients
@@ -192,6 +309,11 @@ export function BroadcastManager({
                     );
                   })}
                 </div>
+                {item.status === "scheduled" && item.seriesId && item.seriesActive && (
+                  <button type="button" className={`${btnGhost} h-9 px-3 text-xs`} disabled={pending} onClick={() => setStopConfirm(item.id)}>
+                    Stop recurrence
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -208,13 +330,23 @@ export function BroadcastManager({
             )}
             <strong className="text-[#12343B] dark:text-[#EEF3F4]">{formatNumber(confirm.count)}</strong>{" "}
             {confirm.count === 1 ? "customer" : "customers"} by {channels.map(channelLabel).join(", ")}.
+            {confirm.recurrenceLabel && <> {confirm.recurrenceLabel}, starting at the selected time{repeatEnd === "count" ? `, for ${repeatCount} sends total` : repeatEnd === "date" ? `, until ${repeatEndAt.replace("T", " ")}` : ", until stopped manually"}.</>}
             {!confirm.scheduledAt && " It can't be recalled once sent."}
           </p>
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" className={btnGhost} disabled={pending} onClick={() => setConfirm(null)}>Cancel</button>
             <button type="button" className={btnPrimary} disabled={pending} onClick={send}>
-              {pending ? "Saving..." : confirm.scheduledAt ? "Schedule broadcast" : "Send now"}
+              {pending ? "Saving..." : confirm.recurrenceLabel ? "Schedule recurring broadcast" : confirm.scheduledAt ? "Schedule broadcast" : "Send now"}
             </button>
+          </div>
+        </Modal>
+      )}
+      {stopConfirm && (
+        <Modal title="Stop recurring broadcast?" onClose={() => !pending && setStopConfirm(null)}>
+          <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">This cancels the next scheduled send and stops future repeats. A send already in progress may still finish.</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button type="button" className={btnGhost} disabled={pending} onClick={() => setStopConfirm(null)}>Keep repeating</button>
+            <button type="button" className={btnPrimary} disabled={pending} onClick={stopRecurrence}>{pending ? "Stopping..." : "Stop recurrence"}</button>
           </div>
         </Modal>
       )}
