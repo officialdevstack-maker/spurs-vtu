@@ -210,7 +210,11 @@ export function FundingPanel({
                 ) : (
                   <Notice>New account creation is temporarily unavailable. Your existing account remains active for payments.</Notice>
                 )}
-                {paymentPointAccountResult && <AccountDetails account={paymentPointAccountResult} />}
+                {paymentPointAccountResult &&
+                  !(
+                    paymentPointAccount?.status === "active" &&
+                    paymentPointAccount.accountNumber === paymentPointAccountResult.accountNumber
+                  ) && <AccountDetails account={paymentPointAccountResult} />}
                 {!paymentPointEnabled && paymentPointAccount?.status === "active" && (
                   <p role="status" className={`mt-3 text-xs ${mutedText}`}>
                     New account creation is temporarily unavailable. Your existing account remains active for payments.
@@ -251,7 +255,11 @@ export function FundingPanel({
                 ) : (
                   <Notice>New account creation is temporarily unavailable. Your existing account remains active for payments.</Notice>
                 )}
-                {permanentAccountResult && <AccountDetails account={permanentAccountResult} />}
+                {permanentAccountResult &&
+                  !(
+                    permanentAccount?.status === "active" &&
+                    permanentAccount.accountNumber === permanentAccountResult.accountNumber
+                  ) && <AccountDetails account={permanentAccountResult} />}
               </section>
             )}
 
