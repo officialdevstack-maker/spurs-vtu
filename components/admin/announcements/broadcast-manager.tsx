@@ -14,11 +14,16 @@ const input =
   "w-full rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]";
 const STATUS_STYLE: Record<BroadcastRecord["status"], string> = {
   sending: "bg-amber-100 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300",
+  scheduled: "bg-blue-100 text-blue-800 dark:bg-blue-400/10 dark:text-blue-300",
   sent: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300",
   failed: "bg-red-100 text-red-800 dark:bg-red-400/10 dark:text-red-300",
 };
-const STATUS_LABEL = { sending: "Sending", sent: "Sent", failed: "Failed" } as const;
+const STATUS_LABEL = { sending: "Sending", scheduled: "Scheduled", sent: "Sent", failed: "Failed" } as const;
 const channelLabel = (id: Channel) => CHANNELS.find((c) => c.id === id)?.label ?? id;
+const toLocalDateTime = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+type Confirmation = { count: number; scheduledAt: string | null };
 
 export function BroadcastManager({
   history,
@@ -32,11 +37,13 @@ export function BroadcastManager({
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [scheduleAt, setScheduleAt] = useState("");
+  const [minimumSchedule, setMinimumSchedule] = useState("");
   const [channels, setChannels] = useState<Channel[]>(["system"]);
   const [audience, setAudience] = useState<Audience>("all");
   const [packageId, setPackageId] = useState(packages[0]?.id ?? "");
   const [error, setError] = useState("");
-  const [confirm, setConfirm] = useState<number | null>(null);
+  const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const [pending, startTransition] = useTransition();
   const anySending = history.some((item) => item.status === "sending");
 
@@ -45,6 +52,10 @@ export function BroadcastManager({
     const timer = setInterval(() => router.refresh(), 4000);
     return () => clearInterval(timer);
   }, [anySending, router]);
+
+  useEffect(() => {
+    setMinimumSchedule(toLocalDateTime(new Date()));
+  }, []);
 
   const toggle = (channel: Channel) =>
     setChannels((current) => (current.includes(channel) ? current.filter((c) => c !== channel) : [...current, channel]));
@@ -55,22 +66,30 @@ export function BroadcastManager({
     if (!title.trim() || !body.trim()) return setError("Add a title and a message.");
     if (channels.length === 0) return setError("Choose at least one channel.");
     if (channels.includes("sms") && body.length > SMS_LIMIT) return setError(`SMS messages can be up to ${SMS_LIMIT} characters.`);
+    const scheduledAt = scheduleAt ? new Date(scheduleAt) : null;
+    if (scheduledAt && (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now())) {
+      return setError("Choose a future date and time.");
+    }
     startTransition(async () => {
       const result = await previewAudience(audience, audience === "package" ? packageId : null);
       if (!result.ok) return setError(result.error);
       if (result.count === 0) return setError("No customers match that audience.");
-      setConfirm(result.count);
+      setConfirm({ count: result.count, scheduledAt: scheduledAt?.toISOString() ?? null });
     });
   }
 
   function send() {
     startTransition(async () => {
-      const result = await sendBroadcast({ title, body, channels, audience, packageId: audience === "package" ? packageId : null });
+      const result = await sendBroadcast({
+        title, body, channels, audience, packageId: audience === "package" ? packageId : null,
+        scheduledAt: confirm?.scheduledAt,
+      });
       setConfirm(null);
       if (!result.ok) return setError(result.error);
-      toast.success("Broadcast is sending.");
+      toast.success(confirm?.scheduledAt ? "Broadcast scheduled." : "Broadcast is sending.");
       setTitle("");
       setBody("");
+      setScheduleAt("");
       router.refresh();
     });
   }
@@ -123,9 +142,20 @@ export function BroadcastManager({
             </select>
           </label>
         )}
+        <label className="block text-sm font-medium">
+          Schedule for <span className="font-normal text-gray-600 dark:text-[#9FB3B7]">(optional)</span>
+          <input
+            type="datetime-local"
+            className={`${input} mt-1 h-11`}
+            value={scheduleAt}
+            min={minimumSchedule || undefined}
+            onChange={(e) => setScheduleAt(e.target.value)}
+          />
+          <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-[#9FB3B7]">Leave blank to send immediately. The time uses your local timezone.</span>
+        </label>
         {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
         <button type="submit" className={`${btnPrimary} w-full`} disabled={pending}>
-          {pending && confirm === null ? "Checking..." : "Review and send"}
+          {pending && confirm === null ? "Checking..." : "Review broadcast"}
         </button>
       </form>
 
@@ -145,6 +175,7 @@ export function BroadcastManager({
                   </span>
                 </div>
                 <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">
+                  {item.status === "scheduled" && item.scheduledAt && <>Scheduled for {formatWhen(item.scheduledAt)} · </>}
                   {formatWhen(item.createdAt)} ·{" "}
                   {item.audience === "package" ? `${item.packageName ?? "Package"} customers` : AUDIENCES.find((a) => a.id === item.audience)?.label} ·{" "}
                   {formatNumber(item.total)} recipients
@@ -168,15 +199,21 @@ export function BroadcastManager({
       </section>
 
       {confirm !== null && (
-        <Modal title="Send this broadcast?" onClose={() => !pending && setConfirm(null)}>
+        <Modal title={confirm.scheduledAt ? "Schedule this broadcast?" : "Send this broadcast?"} onClose={() => !pending && setConfirm(null)}>
           <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">
-            This goes to <strong className="text-[#12343B] dark:text-[#EEF3F4]">{formatNumber(confirm)}</strong>{" "}
-            {confirm === 1 ? "customer" : "customers"} by {channels.map(channelLabel).join(", ")}. It can&apos;t be recalled once sent.
+            {confirm.scheduledAt ? (
+              <>This will be sent {formatWhen(confirm.scheduledAt)} to </>
+            ) : (
+              <>This goes to </>
+            )}
+            <strong className="text-[#12343B] dark:text-[#EEF3F4]">{formatNumber(confirm.count)}</strong>{" "}
+            {confirm.count === 1 ? "customer" : "customers"} by {channels.map(channelLabel).join(", ")}.
+            {!confirm.scheduledAt && " It can't be recalled once sent."}
           </p>
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" className={btnGhost} disabled={pending} onClick={() => setConfirm(null)}>Cancel</button>
             <button type="button" className={btnPrimary} disabled={pending} onClick={send}>
-              {pending ? "Starting..." : "Send now"}
+              {pending ? "Saving..." : confirm.scheduledAt ? "Schedule broadcast" : "Send now"}
             </button>
           </div>
         </Modal>

@@ -20,7 +20,7 @@ import { getPackage } from "@/lib/db/packages";
 import { channelAvailability } from "@/lib/messaging/send";
 import { recordAudit } from "@/lib/db/audit";
 
-export type BroadcastInput = { title: string; body: string; channels: Channel[]; audience: Audience; packageId: string | null };
+export type BroadcastInput = { title: string; body: string; channels: Channel[]; audience: Audience; packageId: string | null; scheduledAt?: string | null };
 export type PreviewResult = { ok: true; count: number } | { ok: false; error: string };
 export type SendResult = { ok: true } | { ok: false; error: string };
 
@@ -60,13 +60,25 @@ export async function sendBroadcast(input: BroadcastInput): Promise<SendResult> 
   const audience = await resolveAudience(input.audience, input.packageId);
   if (typeof audience === "string") return { ok: false, error: audience };
 
+  const scheduledAtValue = text(input.scheduledAt);
+  const scheduledAt = scheduledAtValue ? new Date(scheduledAtValue) : null;
+  if (scheduledAt && (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now())) {
+    return { ok: false, error: "Choose a future date and time." };
+  }
+
   try {
     const total = await countAudience(audience.audience, audience.packageId);
     if (total === 0) return { ok: false, error: "No customers match that audience." };
     const id = randomUUID();
-    await createBroadcast({ id, title, body, channels, ...audience, total, createdBy: admin.sub });
-    await recordAudit(admin, { action: "broadcast.send", target: id, summary: `Sent broadcast ${title}`, meta: { channels, audience: audience.audience, packageId: audience.packageId, total } });
-    after(() => processBroadcast(id));
+    const status = scheduledAt ? "scheduled" : "sending";
+    await createBroadcast({ id, title, body, channels, ...audience, total, createdBy: admin.sub, status, scheduledAt });
+    await recordAudit(admin, {
+      action: scheduledAt ? "broadcast.schedule" : "broadcast.send",
+      target: id,
+      summary: `${scheduledAt ? "Scheduled" : "Sent"} broadcast ${title}`,
+      meta: { channels, audience: audience.audience, packageId: audience.packageId, total, scheduledAt: scheduledAt?.toISOString() ?? null },
+    });
+    if (!scheduledAt) after(() => processBroadcast(id));
     revalidatePath(BROADCAST_PATH);
     return { ok: true };
   } catch (error) {

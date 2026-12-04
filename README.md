@@ -155,7 +155,7 @@ and `TERMII_SENDER_ID` for SMS. Set `FIREBASE_SERVICE_ACCOUNT_JSON` for native
 Android app push, or the VAPID variables for browser push. Configure a scheduled HTTP GET to
 `/api/cron/send-broadcasts` every minute with
 `Authorization: Bearer <CRON_SECRET>` so broadcasts that outgrow a request can
-continue in later runs.
+continue in later runs and scheduled broadcasts start on time.
 
 ## Connect to a Spurs Business workspace
 

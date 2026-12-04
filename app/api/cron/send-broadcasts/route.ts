@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { processBroadcast } from "@/lib/broadcast";
-import { listSendingBroadcastIds } from "@/lib/db/announcements";
+import { activateDueBroadcasts, listSendingBroadcastIds } from "@/lib/db/announcements";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const ids = await listSendingBroadcastIds();
+    const scheduledIds = await activateDueBroadcasts();
+    const sendingIds = await listSendingBroadcastIds();
+    const ids = [...new Set([...scheduledIds, ...sendingIds])];
     for (const id of ids) await processBroadcast(id, 20_000);
     return NextResponse.json({ checked: ids.length }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

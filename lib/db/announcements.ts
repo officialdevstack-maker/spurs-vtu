@@ -174,11 +174,13 @@ export async function createBroadcast(b: {
   packageId: string | null;
   total: number;
   createdBy: string;
+  status: "sending" | "scheduled";
+  scheduledAt: Date | null;
 }): Promise<void> {
   await getPool().query(
-    `insert into broadcasts (id, title, body, channels, audience, package_id, total, created_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [b.id, b.title, b.body, b.channels, b.audience, b.packageId, b.total, b.createdBy],
+    `insert into broadcasts (id, title, body, channels, audience, package_id, total, created_by, status, scheduled_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [b.id, b.title, b.body, b.channels, b.audience, b.packageId, b.total, b.createdBy, b.status, b.scheduledAt],
   );
 }
 
@@ -254,6 +256,24 @@ export async function listSendingBroadcastIds(limit = 3): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
+export async function activateDueBroadcasts(limit = 3): Promise<string[]> {
+  const { rows } = await getPool().query<{ id: string }>(
+    `with due as (
+       select id from broadcasts
+       where status = 'scheduled' and scheduled_at <= now()
+       order by scheduled_at, id
+       limit $1
+       for update skip locked
+     )
+     update broadcasts b set status = 'sending'
+     from due
+     where b.id = due.id
+     returning b.id`,
+    [limit],
+  );
+  return rows.map((row) => row.id);
+}
+
 export async function listBroadcasts(limit = 15): Promise<BroadcastRecord[]> {
   const { rows } = await getPool().query<{
     id: string;
@@ -267,10 +287,11 @@ export async function listBroadcasts(limit = 15): Promise<BroadcastRecord[]> {
     processed: number;
     results: BroadcastResults;
     created_at: Date;
+    scheduled_at: Date | null;
     finished_at: Date | null;
   }>(
     `select b.id, b.title, b.body, b.channels, b.audience, p.name as package_name, b.status,
-            b.total, b.processed, b.results, b.created_at, b.finished_at
+            b.total, b.processed, b.results, b.created_at, b.scheduled_at, b.finished_at
      from broadcasts b left join packages p on p.id = b.package_id
      order by b.created_at desc limit $1`,
     [limit],
@@ -287,6 +308,7 @@ export async function listBroadcasts(limit = 15): Promise<BroadcastRecord[]> {
     processed: row.processed,
     results: row.results ?? {},
     createdAt: row.created_at.toISOString(),
+    scheduledAt: row.scheduled_at?.toISOString() ?? null,
     finishedAt: row.finished_at?.toISOString() ?? null,
   }));
 }

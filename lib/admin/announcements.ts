@@ -57,11 +57,12 @@ export type BroadcastRecord = {
   channels: Channel[];
   audience: Audience;
   packageName: string | null;
-  status: "sending" | "sent" | "failed";
+  status: "sending" | "scheduled" | "sent" | "failed";
   total: number;
   processed: number;
   results: BroadcastResults;
   createdAt: string;
+  scheduledAt: string | null;
   finishedAt: string | null;
 };
 export type NotificationItem = { id: string; title: string; body: string; read: boolean; at: string };
