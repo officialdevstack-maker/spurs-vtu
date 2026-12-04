@@ -289,23 +289,25 @@ export function FundingPromotionsManager({
                     </dd>
                   </div>
                 </dl>
-                {canManage && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
-                  {confirmDelete === promo.id ? (
-                    <>
-                      <span className="mr-auto self-center text-sm text-[#C8432B]">Delete this promotion?</span>
-                      <button type="button" className={btnGhost} onClick={() => setConfirmDelete(null)}>Cancel</button>
-                      <button type="button" className={btnDanger} disabled={pending} onClick={() => run(() => deleteFundingPromo(promo.id), () => setConfirmDelete(null))}>Delete</button>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" className={btnGhost} disabled={pending} onClick={() => setEditing({ id: promo.id, draft: toDraft(promo) })}>Edit</button>
-                      <button type="button" className={btnGhost} disabled={pending} onClick={() => run(() => setFundingPromoActive(promo.id, !promo.active))}>
-                        {promo.active ? "Turn off" : "Turn on"}
-                      </button>
-                      <button type="button" className={btnDanger} disabled={pending} onClick={() => setConfirmDelete(promo.id)}>Delete</button>
-                    </>
-                  ))}
-                </div>}
+                {canManage && (
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
+                    {confirmDelete === promo.id ? (
+                      <>
+                        <span className="mr-auto self-center text-sm text-[#C8432B]">Delete this promotion?</span>
+                        <button type="button" className={btnGhost} onClick={() => setConfirmDelete(null)}>Cancel</button>
+                        <button type="button" className={btnDanger} disabled={pending} onClick={() => run(() => deleteFundingPromo(promo.id), () => setConfirmDelete(null))}>Delete</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className={btnGhost} disabled={pending} onClick={() => setEditing({ id: promo.id, draft: toDraft(promo) })}>Edit</button>
+                        <button type="button" className={btnGhost} disabled={pending} onClick={() => run(() => setFundingPromoActive(promo.id, !promo.active))}>
+                          {promo.active ? "Turn off" : "Turn on"}
+                        </button>
+                        <button type="button" className={btnDanger} disabled={pending} onClick={() => setConfirmDelete(promo.id)}>Delete</button>
+                      </>
+                    )}
+                  </div>
+                )}
               </article>
             ))}
           </div>
