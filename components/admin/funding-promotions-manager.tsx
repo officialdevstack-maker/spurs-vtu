@@ -2,19 +2,15 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Tabs, type TabItem } from "@/components/admin/tabs";
 import { btnDanger, btnGhost, btnPrimary } from "@/components/admin/modal";
 import type {
   FundingPromotion,
   FundingPromotionInput,
-  FundingPromotionSettings,
-  FundingPromoStacking,
 } from "@/lib/admin/funding-promotions";
 import { formatNaira, formatWhen } from "@/lib/format";
 import {
   deleteFundingPromo,
   saveFundingPromo,
-  saveFundingPromoStacking,
   setFundingPromoActive,
   type FundingPromoActionResult,
 } from "@/app/admin/settings/funding-promo-actions";
@@ -110,15 +106,17 @@ function status(promo: FundingPromotion) {
 
 export function FundingPromotionsManager({
   promotions,
-  settings,
+  canManage,
+  createMode = false,
 }: {
   promotions: FundingPromotion[];
-  settings: FundingPromotionSettings;
+  canManage: boolean;
+  createMode?: boolean;
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
-  const [stacking, setStacking] = useState<FundingPromoStacking>(settings.stackingMode);
-  const [savedStacking, setSavedStacking] = useState(settings.stackingMode);
+  const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(
+    createMode ? { id: null, draft: EMPTY } : null,
+  );
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -152,56 +150,28 @@ export function FundingPromotionsManager({
       setError("Check the promotion dates and try again.");
       return;
     }
-    run(() => saveFundingPromo(editing.id, input), () => setEditing(null));
+    run(() => saveFundingPromo(editing.id, input), () => {
+      setEditing(null);
+      if (createMode) router.push("/admin/products/funding-promotions");
+    });
   }
-
-  const tabs: TabItem[] = [
-    { id: "exclusive", label: "Exclusive" },
-    { id: "stack", label: "Stack all eligible rewards" },
-  ];
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5 sm:p-6">
-        <div>
-          <h2 className="text-lg font-semibold">Reward stacking</h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">
-            Exclusive uses an activated code first, otherwise the best automatic reward. Stack applies the code and every eligible automatic reward.
-          </p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Tabs
-            label="Funding reward stacking"
-            tabs={tabs}
-            value={stacking}
-            onChange={(value) => setStacking(value as FundingPromoStacking)}
-            variant="pill"
-          >
-            <span className="sr-only">Choose how multiple funding rewards are combined.</span>
-          </Tabs>
-          <button
-            type="button"
-            className={btnPrimary}
-            disabled={pending || stacking === savedStacking}
-            onClick={() => run(() => saveFundingPromoStacking(stacking), () => setSavedStacking(stacking))}
-          >
-            Save stacking
-          </button>
-        </div>
-      </section>
-
       <section className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {!createMode && <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">Funding promotions</h2>
             <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">
               Reward customers after confirmed deposits. Percentage rewards use the amount credited after fees.
             </p>
           </div>
-          <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => setEditing({ id: null, draft: EMPTY })}>
-            Add promotion
-          </button>
-        </div>
+          {canManage && (
+            <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => router.push("/admin/products/funding-promotions/new")}>
+              Add new
+            </button>
+          )}
+        </div>}
 
         {error && !editing && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
 
@@ -269,13 +239,24 @@ export function FundingPromotionsManager({
             </label>
             {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4 dark:border-white/10">
-              <button type="button" className={btnGhost} disabled={pending} onClick={() => { setEditing(null); setError(""); }}>Cancel</button>
+              <button
+                type="button"
+                className={btnGhost}
+                disabled={pending}
+                onClick={() => {
+                  setEditing(null);
+                  setError("");
+                  if (createMode) router.push("/admin/products/funding-promotions");
+                }}
+              >
+                Cancel
+              </button>
               <button type="button" className={btnPrimary} disabled={pending} onClick={submit}>{pending ? "Saving…" : "Save promotion"}</button>
             </div>
           </section>
         )}
 
-        {promotions.length === 0 ? (
+        {!createMode && (promotions.length === 0 ? (
           <div className="rounded-2xl border border-gray-200 p-6 text-sm text-gray-600 dark:border-white/10 dark:text-[#9FB3B7]">
             No funding promotions yet.
           </div>
@@ -308,7 +289,7 @@ export function FundingPromotionsManager({
                     </dd>
                   </div>
                 </dl>
-                <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
+                {canManage && <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
                   {confirmDelete === promo.id ? (
                     <>
                       <span className="mr-auto self-center text-sm text-[#C8432B]">Delete this promotion?</span>
@@ -323,8 +304,8 @@ export function FundingPromotionsManager({
                       </button>
                       <button type="button" className={btnDanger} disabled={pending} onClick={() => setConfirmDelete(promo.id)}>Delete</button>
                     </>
-                  )}
-                </div>
+                  ))}
+                </div>}
               </article>
             ))}
           </div>

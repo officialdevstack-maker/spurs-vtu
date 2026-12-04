@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveSiteSettings } from "@/app/admin/settings/actions";
 import { Tabs, type TabItem } from "@/components/admin/tabs";
-import { FundingPromotionsManager } from "@/components/admin/funding-promotions-manager";
-import type { FundingPromotion, FundingPromotionSettings } from "@/lib/admin/funding-promotions";
+import { FundingPromoStackingSettings } from "@/components/admin/funding-promo-stacking-settings";
+import type { FundingPromotionSettings } from "@/lib/admin/funding-promotions";
 import { SITE_CONTACT_LIMITS, type SiteSettings } from "@/lib/admin/site-settings";
 
 const field =
@@ -13,11 +13,9 @@ const field =
 
 export function SiteSettingsManager({
   settings,
-  promotions,
   promotionSettings,
 }: {
   settings: SiteSettings;
-  promotions: FundingPromotion[];
   promotionSettings: FundingPromotionSettings;
 }) {
   const [address, setAddress] = useState(settings.address);
@@ -31,7 +29,7 @@ export function SiteSettingsManager({
   const [tab, setTab] = useState("general");
   const tabs: TabItem[] = [
     { id: "general", label: "General" },
-    { id: "funding-promotions", label: "Funding promotions" },
+    { id: "funding-reward-settings", label: "Funding reward settings" },
   ];
 
   function save() {
@@ -128,7 +126,7 @@ export function SiteSettingsManager({
       </button>
       </section>
       ) : (
-        <FundingPromotionsManager promotions={promotions} settings={promotionSettings} />
+        <FundingPromoStackingSettings settings={promotionSettings} />
       )}
     </Tabs>
   );

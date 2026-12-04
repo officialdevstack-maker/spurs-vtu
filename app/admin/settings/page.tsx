@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { SiteSettingsManager } from "@/components/admin/site-settings-manager";
 import { requirePermission } from "@/lib/admin/auth";
-import { getFundingPromotionSettings, listFundingPromotions } from "@/lib/db/funding-promotions";
+import { getFundingPromotionSettings } from "@/lib/db/funding-promotions";
 import { getSiteSettings } from "@/lib/db/site-settings";
 
 export const metadata: Metadata = { title: "Site settings | Spur VTU" };
@@ -10,9 +10,8 @@ export const metadata: Metadata = { title: "Site settings | Spur VTU" };
 export default async function SiteSettingsPage() {
   await connection();
   await requirePermission("settings.manage");
-  const [settings, promotions, promotionSettings] = await Promise.all([
+  const [settings, promotionSettings] = await Promise.all([
     getSiteSettings(),
-    listFundingPromotions(),
     getFundingPromotionSettings(),
   ]);
 
@@ -26,7 +25,6 @@ export default async function SiteSettingsPage() {
       </header>
       <SiteSettingsManager
         settings={settings}
-        promotions={promotions}
         promotionSettings={promotionSettings}
       />
     </div>
