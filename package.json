@@ -14,7 +14,7 @@
     "@aws-sdk/client-s3": "^3.1183.0",
     "@aws-sdk/s3-request-presigner": "^3.1183.0",
     "@spurs-cloud/pay": "github:officialdevstack-maker/spurs-pay-js-sdk",
-    "@spurs/auth": "git+https://github.com/officialdevstack-maker/node-accounts-js-sdk.git#927c10cacfb72cacdbfc6561f20e6cdd5aed2a1f",
+    "@spurs/auth": "github:officialdevstack-maker/node-accounts-js-sdk#a4f5599",
     "firebase-admin": "^14.5.1",
     "flutterwave-node-v3": "^1.4.1",
     "lucide-react": "^1.61.0",
