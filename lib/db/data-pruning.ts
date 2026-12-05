@@ -51,11 +51,22 @@ const PRUNE_SQL: Record<PruneCategory, string[]> = {
     order by created_at limit $2
   )`,
   ],
-  broadcasts: [`delete from broadcasts where id in (
-    select id from broadcasts
-    where status in ('sent', 'failed', 'cancelled') and finished_at is not null and finished_at < $1
-    order by finished_at limit $2
-  )`],
+  broadcasts: [
+    `delete from broadcasts where id in (
+      select id from broadcasts
+      where status in ('sent', 'failed', 'cancelled') and finished_at is not null and finished_at < $1
+      order by finished_at limit $2
+    )`,
+    `delete from broadcast_series s
+      where s.active = false and s.created_at < $1
+        and not exists (select 1 from broadcasts b where b.series_id = s.id)
+      and s.id in (
+        select id from broadcast_series
+        where active = false and created_at < $1
+          and not exists (select 1 from broadcasts b where b.series_id = broadcast_series.id)
+        order by created_at limit $2
+      )`,
+  ],
   deviceTokens: [`delete from device_tokens where id in (
     select id from device_tokens where coalesce(last_used_at, created_at) < $1
     order by coalesce(last_used_at, created_at) limit $2

@@ -30,6 +30,23 @@ textarea {
   background-color: transparent;
 }
 
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
+.dark select,
+.dark textarea {
+  color: var(--foreground);
+}
+
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"])::placeholder,
+.dark textarea::placeholder {
+  color: #9FB3B7;
+  opacity: 1;
+}
+
+.dark select option {
+  background-color: #10262B;
+  color: #EEF3F4;
+}
+
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
