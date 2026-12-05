@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { requirePermission } from "@/lib/admin/auth";
-import { getTotalDownloads, listReleases, listVideos } from "@/lib/db/downloads";
+import { getDownloadTotals, listReleases, listVideos } from "@/lib/db/downloads";
 import { DownloadsManager } from "./manager";
 
 export const metadata: Metadata = { title: "App downloads | Spur VTU" };
@@ -9,10 +9,10 @@ export const metadata: Metadata = { title: "App downloads | Spur VTU" };
 export default async function AdminDownloadsPage() {
   await connection();
   await requirePermission("settings.manage");
-  const [releases, videos, totalDownloads] = await Promise.all([
+  const [releases, videos, downloadTotals] = await Promise.all([
     listReleases(),
     listVideos(),
-    getTotalDownloads(),
+    getDownloadTotals(),
   ]);
 
   return (
@@ -24,7 +24,7 @@ export default async function AdminDownloadsPage() {
           The current APK is served from <code>public/downloads/spur-vtu.apk</code>.
         </p>
       </header>
-      <DownloadsManager releases={releases} videos={videos} totalDownloads={totalDownloads} />
+      <DownloadsManager releases={releases} videos={videos} downloadTotals={downloadTotals} />
     </div>
   );
 }

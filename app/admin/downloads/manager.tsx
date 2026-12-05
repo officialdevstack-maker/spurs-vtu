@@ -40,11 +40,11 @@ function putFile(url: string, file: File, onProgress: (percent: number) => void)
 export function DownloadsManager({
   releases,
   videos,
-  totalDownloads,
+  downloadTotals,
 }: {
   releases: Release[];
   videos: DownloadVideo[];
-  totalDownloads: number;
+  downloadTotals: { all: number; active: number };
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -129,10 +129,16 @@ export function DownloadsManager({
     <div className="space-y-6">
       {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
 
-      <section className={card} aria-label="Total app downloads">
-        <p className={`text-sm ${muted}`}>Total APK downloads</p>
-        <p className="mt-1 text-3xl font-bold tabular-nums">{totalDownloads.toLocaleString()}</p>
-        <p className={`mt-1 text-sm ${muted}`}>Download requests, not confirmed installs.</p>
+      <section className="grid gap-4 sm:grid-cols-2" aria-label="VTU app download totals">
+        <div className={card}>
+          <p className={`text-sm ${muted}`}>Downloads for active VTU app APKs</p>
+          <p className="mt-1 text-3xl font-bold tabular-nums">{downloadTotals.active.toLocaleString()}</p>
+        </div>
+        <div className={card}>
+          <p className={`text-sm ${muted}`}>All VTU app APK downloads</p>
+          <p className="mt-1 text-3xl font-bold tabular-nums">{downloadTotals.all.toLocaleString()}</p>
+        </div>
+        <p className={`text-sm ${muted} sm:col-span-2`}>Counts are download requests for the VTU Android app, not confirmed installs. Per-release counts and status are listed below.</p>
       </section>
 
       <section className={card}>

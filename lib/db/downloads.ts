@@ -110,14 +110,22 @@ export async function countPublicApkDownload(): Promise<void> {
   );
 }
 
-export async function getTotalDownloads(): Promise<number> {
-  const { rows } = await getPool().query<{ total: string }>(
-    `select (
-       coalesce((select sum(downloads) from app_releases), 0)
-       + coalesce((select downloads from app_download_stats where id = 'public_apk'), 0)
-     )::text as total`,
+export async function getDownloadTotals(): Promise<{ all: number; active: number }> {
+  const { rows } = await getPool().query<{ all_downloads: string; active_downloads: string }>(
+    `select
+       (
+         coalesce((select sum(downloads) from app_releases), 0)
+         + coalesce((select downloads from app_download_stats where id = 'public_apk'), 0)
+       )::text as all_downloads,
+       (
+         coalesce((select sum(downloads) from app_releases where active), 0)
+         + coalesce((select downloads from app_download_stats where id = 'public_apk'), 0)
+       )::text as active_downloads`,
   );
-  return Number(rows[0].total);
+  return {
+    all: Number(rows[0].all_downloads),
+    active: Number(rows[0].active_downloads),
+  };
 }
 
 export async function listVideos(onlyActive = false): Promise<DownloadVideo[]> {
