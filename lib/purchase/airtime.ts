@@ -2,6 +2,7 @@ import "server-only";
 import { airtimePrice } from "@/lib/airtime-purchase";
 import { getAirtimeQuote, pickAirtimeProvider } from "@/lib/db/airtime-purchase";
 import type { PurchaseResult } from "@/lib/data-purchase";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { formatNumber } from "@/lib/format";
 import { networkMismatchMessage } from "@/lib/network-prefix";
 import { PHONE_PATTERN, groupPhone } from "@/lib/phone";
@@ -23,7 +24,7 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 export async function runAirtimePurchase(
   user: PurchaseUser,
   input: unknown,
-  options: { skipPin?: boolean } = {},
+  options: { skipPin?: boolean; platform?: TransactionPlatform } = {},
 ): Promise<PurchaseResult> {
   if (!input || typeof input !== "object") return purchaseFail(INVALID_PURCHASE);
   const { networkId, typeId, amount, phone, reference, skipNetworkCheck, useCashback, promoCode, pin } =
@@ -61,6 +62,7 @@ export async function runAirtimePurchase(
   const alternates = await airtimeAlternates(providerId, providerVars);
   return executePurchase({
     service: "airtime",
+    platform: options.platform ?? "web",
     reference,
     user,
     useCashback: useCashback === true,

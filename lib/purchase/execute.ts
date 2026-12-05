@@ -23,6 +23,7 @@ import { quotePromo, type PromoQuote } from "@/lib/promotions";
 import { quotePromotionEvent, reservePromotionEvent } from "@/lib/promotion-events";
 import { reserveRedemption } from "@/lib/db/promotions";
 import { publishOrderEvent } from "@/lib/api/webhooks";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 
 export const REFERENCE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const INVALID_PURCHASE = "That purchase isn't valid. Refresh the page and try again.";
@@ -112,6 +113,7 @@ export async function openPurchase(
 
 export type PurchaseSpec = {
   service: PurchaseService;
+  platform: TransactionPlatform;
   reference: string;
   user: { sub: string; name?: string | null };
   useCashback: boolean;
@@ -184,6 +186,7 @@ export class PurchaseExecutionService {
     planId: spec.planId,
     providerId: spec.providerId,
     phone: spec.phone,
+    platform: spec.platform,
     cashbackUsed: charge.cashbackUsed,
   });
   if (!started) return purchaseFail("That purchase is already being processed. Check your history.");

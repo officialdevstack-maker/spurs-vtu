@@ -1,6 +1,7 @@
 import "server-only";
 import { getPool } from "@/lib/db";
 import type { DashboardData, Transaction, TxService, TxStatus } from "@/lib/dashboard-data";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { SERVICE_OPTIONS } from "@/lib/transactions-history";
 
 export type NewTransaction = {
@@ -15,6 +16,7 @@ export type NewTransaction = {
   planId: string | null;
   providerId: string | null;
   phone: string | null;
+  platform?: TransactionPlatform;
   cashbackUsed?: number;
 };
 
@@ -65,8 +67,8 @@ type HistoryRow = {
 export async function startTransaction(transaction: NewTransaction): Promise<boolean> {
   const result = await getPool().query(
     `insert into transactions
-       (id, customer_id, service, title, detail, amount, cost, network_id, plan_id, provider_id, phone, cashback_used)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       (id, customer_id, service, title, detail, amount, cost, network_id, plan_id, provider_id, phone, cashback_used, platform)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
      on conflict (id) do nothing`,
     [
       transaction.id,
@@ -81,6 +83,7 @@ export async function startTransaction(transaction: NewTransaction): Promise<boo
       transaction.providerId,
       transaction.phone,
       transaction.cashbackUsed ?? 0,
+      transaction.platform ?? "web",
     ],
   );
   return (result.rowCount ?? 0) > 0;
@@ -254,7 +257,15 @@ export type ServiceSales = {
 };
 export type DailySales = { day: string; sold: number; revenue: number; profit: number };
 export type TopItem = { title: string; sold: number; revenue: number };
-export type SalesReport = { services: ServiceSales[]; days: DailySales[]; top: TopItem[] };
+export type PlatformSales = {
+  platform: TransactionPlatform;
+  transactions: number;
+  sold: number;
+  pending: number;
+  failed: number;
+  revenue: number;
+};
+export type SalesReport = { services: ServiceSales[]; days: DailySales[]; top: TopItem[]; platforms: PlatformSales[] };
 
 const SALES_WHERE = `where t.direction = 'debit'
     and t.created_at >= ($1::date)::timestamp at time zone 'Africa/Lagos'
@@ -264,7 +275,7 @@ const SALES_WHERE = `where t.direction = 'debit'
 export async function getSalesReport(from: string, to: string): Promise<SalesReport> {
   const pool = getPool();
   const params = [from, to];
-  const [services, days, top] = await Promise.all([
+  const [services, days, top, platforms] = await Promise.all([
     pool.query<{
       service: TxService;
       sold: string;
@@ -309,6 +320,26 @@ export async function getSalesReport(from: string, to: string): Promise<SalesRep
        limit 10`,
       params,
     ),
+    pool.query<{
+      platform: TransactionPlatform;
+      transactions: string;
+      sold: string;
+      pending: string;
+      failed: string;
+      revenue: string;
+    }>(
+      `select t.platform,
+              count(*) as transactions,
+              count(*) filter (where t.status = 'success') as sold,
+              count(*) filter (where t.status = 'pending') as pending,
+              count(*) filter (where t.status = 'failed') as failed,
+              coalesce(sum(t.amount) filter (where t.status = 'success'), 0) as revenue
+       from transactions t
+       ${SALES_WHERE}
+       group by t.platform
+       order by transactions desc, t.platform`,
+      params,
+    ),
   ]);
 
   return {
@@ -329,6 +360,14 @@ export async function getSalesReport(from: string, to: string): Promise<SalesRep
       profit: Number(row.profit),
     })),
     top: top.rows.map((row) => ({ title: row.title, sold: Number(row.sold), revenue: Number(row.revenue) })),
+    platforms: platforms.rows.map((row) => ({
+      platform: row.platform,
+      transactions: Number(row.transactions),
+      sold: Number(row.sold),
+      pending: Number(row.pending),
+      failed: Number(row.failed),
+      revenue: Number(row.revenue),
+    })),
   };
 }
 

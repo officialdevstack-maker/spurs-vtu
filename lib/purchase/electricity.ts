@@ -2,6 +2,7 @@ import "server-only";
 import { getElectricityQuote, pickElectricityProvider } from "@/lib/db/electricity";
 import { METER_PATTERN, METER_TYPES, electricityPrice } from "@/lib/electricity-purchase";
 import type { PurchaseResult } from "@/lib/data-purchase";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { formatNumber } from "@/lib/format";
 import { lookupMeter } from "@/lib/meter-lookup";
 import { PHONE_PATTERN } from "@/lib/phone";
@@ -27,7 +28,7 @@ function findToken(data: unknown, depth = 0): string | null {
 export async function runElectricityPurchase(
   user: PurchaseUser,
   input: unknown,
-  options: { skipPin?: boolean } = {},
+  options: { skipPin?: boolean; platform?: TransactionPlatform } = {},
 ): Promise<PurchaseResult> {
   if (!input || typeof input !== "object") return purchaseFail(INVALID_PURCHASE);
   const { discoId, meterType, meter, amount, phone, reference, useCashback, promoCode, pin } = input as Record<string, unknown>;
@@ -52,7 +53,7 @@ export async function runElectricityPurchase(
   if (check.status === "invalid") return purchaseFail("We couldn't find that meter number. Check it and try again.");
   const holder = check.status === "found" ? check.name : null;
   return executePurchase({
-    service: "electricity", reference, user, useCashback: useCashback === true, price, cost,
+    service: "electricity", platform: options.platform ?? "web", reference, user, useCashback: useCashback === true, price, cost,
     title: `₦${formatNumber(amount)} ${quote.name} ${type.label.toLowerCase()} electricity`,
     detail: holder ? `Meter ${meter} · ${holder}` : `Meter ${meter}`,
     networkId: null, planId: null, providerId, phone, recipient: meter,

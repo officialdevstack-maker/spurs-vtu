@@ -3,6 +3,7 @@ import { getCablePlanPriceForPackage, getPurchasableCablePlan, pickCableProvider
 import { SMARTCARD_PATTERN } from "@/lib/cable-purchase";
 import { lookupSmartcard } from "@/lib/cable-lookup";
 import type { PurchaseResult } from "@/lib/data-purchase";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { PHONE_PATTERN } from "@/lib/phone";
 import { planAlternates } from "@/lib/db/failover";
 import type { PurchaseUser } from "@/lib/purchase/data";
@@ -11,7 +12,7 @@ import { BAD_PHONE, executePurchase, INVALID_PURCHASE, openPurchase, purchaseFai
 export async function runCablePurchase(
   user: PurchaseUser,
   input: unknown,
-  options: { skipPin?: boolean } = {},
+  options: { skipPin?: boolean; platform?: TransactionPlatform } = {},
 ): Promise<PurchaseResult> {
   if (!input || typeof input !== "object") return purchaseFail(INVALID_PURCHASE);
   const { planId, smartcard, phone, reference, useCashback, promoCode, pin } = input as Record<string, unknown>;
@@ -41,7 +42,7 @@ export async function runCablePurchase(
   const providerVars = { smartcard, operator: plan.operatorId, plan: plan.providerPlanId, amount: plan.cost, phone, reference };
   const alternates = await planAlternates("cable", plan.id, providerId, providerVars);
   return executePurchase({
-    service: "cable", reference, user, useCashback: useCashback === true, price, cost: plan.cost,
+    service: "cable", platform: options.platform ?? "web", reference, user, useCashback: useCashback === true, price, cost: plan.cost,
     title, detail: holder ? `Decoder ${smartcard} · ${holder}` : `Decoder ${smartcard}`,
     networkId: null, planId: plan.id, providerId, phone, recipient: smartcard,
     providerService: "cable", providerVars, alternates,

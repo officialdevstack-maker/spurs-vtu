@@ -162,6 +162,12 @@ Run `npm run db:migrate`. Customers on the API package create keys at
 `/dashboard/api`. Signed-in mobile users call the same `/api/v1` routes with a
 Spurs bearer token and must send their transaction PIN with purchases.
 
+Purchase transactions record their source platform: website purchases are
+`web`, mobile bearer-token purchases are `app`, and API-key purchases are
+`api`. Bot integrations using an API key can send `X-Spurs-Platform: bot` to
+attribute their purchases to `bot`. The sales calculator shows transaction
+counts and revenue by platform. Run `npm run db:migrate` to add this tracking.
+
 Set `SPURS_MOBILE_CLIENT_IDS` to the comma-separated OIDC client IDs used by
 mobile apps. Configure a scheduled HTTP GET to `/api/cron/deliver-webhooks`
 using the cron-job.org settings above. This sends queued reseller webhooks and

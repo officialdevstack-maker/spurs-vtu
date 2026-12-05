@@ -2,6 +2,7 @@ import "server-only";
 import type { ApiContext } from "@/lib/api/auth";
 import { apiError, apiOk } from "@/lib/api/response";
 import type { PurchaseResult } from "@/lib/data-purchase";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 
 export function purchaseResponse(reference: string, result: PurchaseResult): Response {
   if (result.ok) return apiOk({ reference, status: result.status, message: result.message });
@@ -9,10 +10,12 @@ export function purchaseResponse(reference: string, result: PurchaseResult): Res
   return apiError("purchase_failed", result.error, 422);
 }
 
-export function purchaseOptions(ctx: ApiContext, body: Record<string, unknown>) {
-  if (ctx.kind === "key") return { options: { skipPin: true }, extra: {} };
+export function purchaseOptions(ctx: ApiContext, body: Record<string, unknown>, request: Request) {
+  const platform: TransactionPlatform =
+    ctx.kind === "user" ? "app" : request.headers.get("x-spurs-platform")?.trim().toLowerCase() === "bot" ? "bot" : "api";
+  if (ctx.kind === "key") return { options: { skipPin: true, platform }, extra: {} };
   return {
-    options: {},
+    options: { platform },
     extra: {
       pin: body.pin,
       useCashback: body.useCashback === true,

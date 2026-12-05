@@ -2,6 +2,7 @@ import "server-only";
 import { getPlanPriceForPackage } from "@/lib/db/airtime-data";
 import { getPurchasablePlan, pickDataProvider } from "@/lib/db/data-purchase";
 import type { PurchaseResult } from "@/lib/data-purchase";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { networkMismatchMessage } from "@/lib/network-prefix";
 import { PHONE_PATTERN, groupPhone } from "@/lib/phone";
 import { planAlternates } from "@/lib/db/failover";
@@ -20,7 +21,7 @@ export type PurchaseUser = { sub: string; name?: string | null };
 export async function runDataPurchase(
   user: PurchaseUser,
   input: unknown,
-  options: { skipPin?: boolean } = {},
+  options: { skipPin?: boolean; platform?: TransactionPlatform } = {},
 ): Promise<PurchaseResult> {
   if (!input || typeof input !== "object") return purchaseFail(INVALID_PURCHASE);
   const { planId, phone, reference, skipNetworkCheck, useCashback, promoCode, pin } = input as Record<string, unknown>;
@@ -46,6 +47,7 @@ export async function runDataPurchase(
   const alternates = await planAlternates("data", plan.id, providerId, providerVars);
   return executePurchase({
     service: "data",
+    platform: options.platform ?? "web",
     reference,
     user,
     useCashback: useCashback === true,

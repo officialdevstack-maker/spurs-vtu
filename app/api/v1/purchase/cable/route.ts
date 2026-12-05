@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   if (typeof reference !== "string" || typeof planId !== "string" || typeof smartcard !== "string" || typeof phone !== "string") {
     return apiError("invalid_request", "planId, smartcard, phone and reference (a UUID) are required.", 400);
   }
-  const { options, extra } = purchaseOptions(auth.ctx, body);
+  const { options, extra } = purchaseOptions(auth.ctx, body, request);
   try {
     const result = await runCablePurchase(
       { sub: auth.ctx.customerId, name: auth.ctx.customerName },

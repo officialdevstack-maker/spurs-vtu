@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatNaira, formatNumber } from "@/lib/format";
 import type { SalesReport } from "@/lib/db/transactions";
 import { SERVICE_OPTIONS } from "@/lib/transactions-history";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { formatDay, presetRanges, reportHref, type ReportRange } from "@/lib/sales-report";
 
 const th = "px-3 py-3 text-left text-sm font-medium text-gray-600 dark:text-[#9FB3B7] sm:px-5";
@@ -14,6 +15,12 @@ const fieldClass =
   "h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]";
 
 const serviceLabel = (id: string) => SERVICE_OPTIONS.find((option) => option.id === id)?.label ?? id;
+const platformLabel: Record<TransactionPlatform, string> = {
+  app: "App",
+  api: "API",
+  bot: "Bot",
+  web: "Web",
+};
 
 /** Written out so it never relies on colour alone. */
 const profitText = (value: number) =>
@@ -164,6 +171,36 @@ export function SalesReportView({ report }: { report: SalesReport }) {
                   <td className={`${td} text-right font-medium tabular-nums ${row.profit < 0 ? "text-[#C8432B]" : ""}`}>
                     {profitText(row.profit)}
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="sales-by-platform">
+        <Heading id="sales-by-platform">By platform</Heading>
+        <div className={tableWrap}>
+          <table className="w-full min-w-[36rem] text-sm">
+            <thead className="border-b border-gray-200 dark:border-white/10">
+              <tr>
+                <th scope="col" className={th}>Platform</th>
+                <th scope="col" className={`${th} text-right`}>Transactions</th>
+                <th scope="col" className={`${th} text-right`}>Sold</th>
+                <th scope="col" className={`${th} text-right`}>Pending</th>
+                <th scope="col" className={`${th} text-right`}>Failed</th>
+                <th scope="col" className={`${th} text-right`}>Revenue</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200 dark:divide-white/10">
+              {report.platforms.map((row) => (
+                <tr key={row.platform}>
+                  <td className={`${td} font-medium`}>{platformLabel[row.platform]}</td>
+                  <td className={`${td} text-right tabular-nums`}>{formatNumber(row.transactions)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{formatNumber(row.sold)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{formatNumber(row.pending)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{formatNumber(row.failed)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{formatNaira(row.revenue)}</td>
                 </tr>
               ))}
             </tbody>
