@@ -37,7 +37,15 @@ function putFile(url: string, file: File, onProgress: (percent: number) => void)
   });
 }
 
-export function DownloadsManager({ releases, videos }: { releases: Release[]; videos: DownloadVideo[] }) {
+export function DownloadsManager({
+  releases,
+  videos,
+  totalDownloads,
+}: {
+  releases: Release[];
+  videos: DownloadVideo[];
+  totalDownloads: number;
+}) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [version, setVersion] = useState("");
@@ -120,6 +128,12 @@ export function DownloadsManager({ releases, videos }: { releases: Release[]; vi
   return (
     <div className="space-y-6">
       {error && <p role="alert" className="text-sm text-[#C8432B]">{error}</p>}
+
+      <section className={card} aria-label="Total app downloads">
+        <p className={`text-sm ${muted}`}>Total APK downloads</p>
+        <p className="mt-1 text-3xl font-bold tabular-nums">{totalDownloads.toLocaleString()}</p>
+        <p className={`mt-1 text-sm ${muted}`}>Download requests, not confirmed installs.</p>
+      </section>
 
       <section className={card}>
         <h2 className="font-semibold">Upload a new version</h2>

@@ -45,7 +45,7 @@ export default async function DownloadPage() {
               </div>
             </div>
             <a
-              href="/downloads/spur-vtu.apk"
+              href="/download/apk/current"
               download="spur-vtu.apk"
               className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F2B632] px-6 text-base font-semibold text-[#12343B] outline-none transition-colors hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B] sm:w-auto"
             >

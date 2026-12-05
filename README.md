@@ -54,7 +54,10 @@ created lazily on first use.
 
 For now, the public download page serves the APK placed at
 `public/downloads/spur-vtu.apk`. Add the file there before deploying; the public
-link is `/downloads/spur-vtu.apk`.
+download button tracks requests through `/download/apk/current` before serving
+the APK. The **Admin → App downloads** page shows the total tracked APK
+downloads across the public APK and S3 releases. This measures download
+requests, not completed installs.
 
 The S3 release manager is retained for future use. To enable it, run
 `npm run db:migrate` and configure `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
