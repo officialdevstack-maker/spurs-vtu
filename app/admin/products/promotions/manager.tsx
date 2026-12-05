@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Modal, btnDanger, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
+import { Sheet, btnDanger, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
 import { PROMO_SERVICES, type Promo, type PromoKind, type PromoService } from "@/lib/admin/promotions";
 import { formatNaira, formatWhen } from "@/lib/format";
 import { createPromo, removePromo, setPromoActive, updatePromo, type PromoActionResult } from "./actions";
@@ -153,7 +153,7 @@ export function PromotionsManager({ promos, canManage }: { promos: Promo[]; canM
         )}
       </section>
       {editing && (
-        <Modal title={editing.id ? "Edit promo code" : "New promo code"} onClose={close}>
+        <Sheet title={editing.id ? "Edit promo code" : "New promo code"} onClose={close}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Code" hint="4 to 20 letters or numbers."><input className={inputClass()} value={editing.draft.code} onChange={(e) => set("code", e.target.value.toUpperCase())} maxLength={20} /></Field>
             <Field label="Description"><input className={inputClass()} value={editing.draft.description} onChange={(e) => set("description", e.target.value)} maxLength={160} /></Field>
@@ -170,14 +170,14 @@ export function PromotionsManager({ promos, canManage }: { promos: Promo[]; canM
           <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.draft.active} onChange={(e) => set("active", e.target.checked)} /> Code is on</label>
           {error && <p role="alert" className="mt-4 text-sm text-[#C8432B]">{error}</p>}
           <div className="mt-6 flex justify-end gap-3"><button type="button" className={btnGhost} disabled={pending} onClick={close}>Cancel</button><button type="button" className={btnPrimary} disabled={pending} onClick={() => run(() => (editing.id ? updatePromo(editing.id, toInput(editing.draft)) : createPromo(toInput(editing.draft))), () => setEditing(null))}>{pending ? "Saving..." : "Save"}</button></div>
-        </Modal>
+        </Sheet>
       )}
       {deleting && (
-        <Modal title="Delete promo code?" onClose={close}>
+        <Sheet title="Delete promo code?" onClose={close}>
           <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">Delete {deleting.code}? A code that has been used can&apos;t be deleted. Turn it off instead.</p>
           {error && <p role="alert" className="mt-4 text-sm text-[#C8432B]">{error}</p>}
           <div className="mt-6 flex justify-end gap-3"><button type="button" className={btnGhost} disabled={pending} onClick={close}>Cancel</button><button type="button" className={btnDanger} disabled={pending} onClick={() => run(() => removePromo(deleting.id), () => setDeleting(null))}>{pending ? "Deleting..." : "Delete"}</button></div>
-        </Modal>
+        </Sheet>
       )}
     </>
   );

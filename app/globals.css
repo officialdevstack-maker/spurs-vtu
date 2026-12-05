@@ -24,6 +24,12 @@ body {
   color: var(--foreground);
 }
 
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
+select,
+textarea {
+  background-color: transparent;
+}
+
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
