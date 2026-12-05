@@ -4,6 +4,7 @@ import { listPendingIds } from "@/lib/db/settlement";
 import { getTransactionProviderId, openReconciliation } from "@/lib/db/reconciliation";
 import { requeryOrder } from "@/lib/reconcile";
 import { settleFromWebhook } from "@/lib/settlement";
+import { recordActivity } from "@/lib/db/activity";
 
 const MIN_AGE_MIN = 10;
 const STUCK_AFTER_MIN = 60;
@@ -49,9 +50,16 @@ export async function GET(request: NextRequest) {
         report.queued += 1;
       }
     }
+    await recordActivity({
+      category: "system",
+      event: "cron.reconcile",
+      summary: "Completed transaction reconciliation",
+      meta: report,
+    });
     return NextResponse.json(report, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[cron] Reconcile failed", error);
+    await recordActivity({ category: "system", event: "cron.reconcile.failed", summary: "Transaction reconciliation failed" });
     return NextResponse.json({ error: "Could not reconcile" }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db";
+import { recordActivity } from "@/lib/db/activity";
 import type { DashboardData, Transaction, TxService, TxStatus } from "@/lib/dashboard-data";
 import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { SERVICE_OPTIONS } from "@/lib/transactions-history";
@@ -88,7 +89,17 @@ export async function startTransaction(transaction: NewTransaction): Promise<boo
       transaction.platform ?? "web",
     ],
   );
-  return (result.rowCount ?? 0) > 0;
+  const inserted = (result.rowCount ?? 0) > 0;
+  if (inserted) {
+    void recordActivity({
+      category: "customer",
+      customerId: transaction.customerId,
+      event: "purchase.started",
+      summary: `Started ${transaction.service} purchase`,
+      meta: { platform: transaction.platform ?? "web" },
+    });
+  }
+  return inserted;
 }
 
 export async function findTransaction(id: string, customerId: string) {
@@ -128,12 +139,22 @@ export async function finishTransaction(
   status: TxStatus,
   details: { reason?: string; response?: string } = {},
 ): Promise<void> {
-  await getPool().query(
+  const result = await getPool().query<{ customer_id: string; service: TxService }>(
     `update transactions
      set status = $2, failure_reason = $3, provider_response = $4, updated_at = now()
-     where id = $1 and status = 'pending'`,
+     where id = $1 and status = 'pending'
+     returning customer_id, service`,
     [id, status, details.reason ?? null, details.response?.slice(0, 2000) ?? null],
   );
+  const transaction = result.rows[0];
+  if (transaction) {
+    void recordActivity({
+      category: "customer",
+      customerId: transaction.customer_id,
+      event: status === "success" ? "purchase.succeeded" : "purchase.failed",
+      summary: `${transaction.service} purchase ${status}`,
+    });
+  }
 }
 
 type TransactionRow = {

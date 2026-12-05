@@ -134,6 +134,9 @@ environment.
   failed deliveries.
 - `/api/cron/send-broadcasts` — continues large broadcasts and starts
   broadcasts at their scheduled time.
+- `/api/cron/prune-data` — run this job **once daily** to apply enabled retention
+  rules from **Admin → Site settings → Data pruning**. All categories start
+  disabled, and transactions plus the append-only audit log are not pruned.
 
 ## Bilalsadasub provider
 

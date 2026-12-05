@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveSiteSettings } from "@/app/admin/settings/actions";
 import { Tabs, type TabItem } from "@/components/admin/tabs";
+import { DataPruningSettingsPanel } from "@/components/admin/data-pruning-settings";
 import { FundingPromoStackingSettings } from "@/components/admin/funding-promo-stacking-settings";
+import type { DataPruningSettings } from "@/lib/admin/data-pruning";
 import type { FundingPromotionSettings } from "@/lib/admin/funding-promotions";
 import { SITE_CONTACT_LIMITS, type SiteSettings } from "@/lib/admin/site-settings";
 
@@ -14,9 +16,11 @@ const field =
 export function SiteSettingsManager({
   settings,
   promotionSettings,
+  dataPruningSettings,
 }: {
   settings: SiteSettings;
   promotionSettings: FundingPromotionSettings;
+  dataPruningSettings: DataPruningSettings;
 }) {
   const [address, setAddress] = useState(settings.address);
   const [email, setEmail] = useState(settings.email);
@@ -30,6 +34,7 @@ export function SiteSettingsManager({
   const tabs: TabItem[] = [
     { id: "general", label: "General" },
     { id: "funding-reward-settings", label: "Funding reward settings" },
+    { id: "data-pruning", label: "Data pruning" },
   ];
 
   function save() {
@@ -125,8 +130,10 @@ export function SiteSettingsManager({
         {pending ? "Saving..." : "Save"}
       </button>
       </section>
-      ) : (
+      ) : tab === "funding-reward-settings" ? (
         <FundingPromoStackingSettings settings={promotionSettings} />
+      ) : (
+        <DataPruningSettingsPanel initialSettings={dataPruningSettings} />
       )}
     </Tabs>
   );

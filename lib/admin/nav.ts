@@ -79,7 +79,15 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: "Support", href: "/admin/support", icon: LifeBuoy, permission: "support.manage" },
       { label: "Reconciliation", href: "/admin/transactions/reconciliation", icon: Scale, permission: "settings.manage" },
       { label: "Calculator", href: "/admin/transactions/calculator", icon: Calculator, permission: "transactions.view" },
-      { label: "Audit log", href: "/admin/audit", icon: ScrollText, permission: "audit.view" },
+      {
+        label: "Logs",
+        href: "/admin/audit",
+        icon: ScrollText,
+        children: [
+          { label: "Audit log", href: "/admin/audit", permission: "audit.view" },
+          { label: "Activity log", href: "/admin/activity", permission: "audit.view" },
+        ],
+      },
     ],
   },
 ];

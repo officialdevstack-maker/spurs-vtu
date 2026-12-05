@@ -1,5 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db";
+import { recordActivity } from "@/lib/db/activity";
 import { DEFAULT_SETTINGS, type ProfileSettings, type Theme } from "@/lib/profile";
 
 type Row = {
@@ -72,6 +73,12 @@ export async function saveProfile(customerId: string, phone: string | null, sett
       ],
     );
     await client.query("commit");
+    void recordActivity({
+      category: "customer",
+      customerId,
+      event: "profile.updated",
+      summary: "Updated profile and notification preferences",
+    });
   } catch (error) {
     await client.query("rollback");
     throw error;

@@ -4,6 +4,7 @@ import { API_KEY_PATTERN, RATE_LIMIT, RATE_WINDOW_SECONDS, type ApiScope } from 
 import { verifyBearerToken } from "@/lib/api/oidc";
 import { apiError } from "@/lib/api/response";
 import { findApiKeyByHash, hitRateLimit, touchApiKey } from "@/lib/db/api-keys";
+import { recordActivity } from "@/lib/db/activity";
 import { syncCustomer, syncCustomerPhone } from "@/lib/db/customers";
 import { getCustomerForPurchase } from "@/lib/db/data-purchase";
 
@@ -75,6 +76,14 @@ export async function authenticateApi(
       }));
     }
     if (keyId) void touchApiKey(keyId).catch(() => undefined);
+    const path = new URL(request.url).pathname;
+    void recordActivity({
+      category: "api",
+      customerId: ctx.customerId,
+      event: "api.request",
+      summary: `${request.method.toUpperCase()} ${path}`,
+      meta: { method: request.method.toUpperCase(), path, scope, authType: ctx.kind },
+    });
     return { ok: true, ctx };
   } catch (error) {
     console.error("[api] Authentication failed", error);

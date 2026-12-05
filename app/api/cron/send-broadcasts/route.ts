@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { processBroadcast } from "@/lib/broadcast";
 import { activateDueBroadcasts, listSendingBroadcastIds } from "@/lib/db/announcements";
+import { recordActivity } from "@/lib/db/activity";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -20,9 +21,16 @@ export async function GET(request: NextRequest) {
     const sendingIds = await listSendingBroadcastIds();
     const ids = [...new Set([...scheduledIds, ...sendingIds])];
     for (const id of ids) await processBroadcast(id, 20_000);
+    await recordActivity({
+      category: "system",
+      event: "cron.broadcasts",
+      summary: "Processed scheduled broadcasts",
+      meta: { checked: ids.length },
+    });
     return NextResponse.json({ checked: ids.length }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[cron] Could not process broadcasts", error);
+    await recordActivity({ category: "system", event: "cron.broadcasts.failed", summary: "Broadcast processing failed" });
     return NextResponse.json({ error: "Could not process broadcasts" }, { status: 500 });
   }
 }

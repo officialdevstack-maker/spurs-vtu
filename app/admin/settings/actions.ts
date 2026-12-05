@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
+import { parseDataPruningSettings, type DataPruningSettings } from "@/lib/admin/data-pruning";
 import { SITE_CONTACT_LIMITS, type SiteSettingsInput } from "@/lib/admin/site-settings";
 import { recordAudit } from "@/lib/db/audit";
+import { saveDataPruningSettings as persistDataPruningSettings } from "@/lib/db/data-pruning";
 import { saveSiteSettings as persistSiteSettings } from "@/lib/db/site-settings";
 
 export type SiteSettingsResult = { ok: true } | { ok: false; error: string };
@@ -23,6 +25,31 @@ export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSe
 
   if (address.length > SITE_CONTACT_LIMITS.address) {
     return fail(`The address can be up to ${SITE_CONTACT_LIMITS.address} characters.`);
+  }
+
+  export async function saveDataPruningSettings(input: DataPruningSettings): Promise<SiteSettingsResult> {
+    const admin = await requirePermission("settings.manage");
+    const settings = parseDataPruningSettings(input);
+    if (!settings) return fail("Use a whole-number retention period from 7 to 3,650 days for each category.");
+
+    try {
+      await persistDataPruningSettings(settings);
+      await recordAudit(admin, {
+        action: "data_pruning.settings",
+        summary: "Updated scheduled data-pruning settings",
+        meta: {
+          enabledCategories: Object.entries(settings).filter(([, rule]) => rule.enabled).map(([category]) => category),
+        },
+      });
+      revalidatePath("/admin/settings");
+      return { ok: true };
+    } catch (error) {
+      console.error(
+        "[data-pruning] Could not save settings",
+        error instanceof Error ? error.name : "Unknown error",
+      );
+      return fail("Something went wrong saving the pruning settings. Try again.");
+    }
   }
   if (email.length > SITE_CONTACT_LIMITS.email) {
     return fail(`The email can be up to ${SITE_CONTACT_LIMITS.email} characters.`);

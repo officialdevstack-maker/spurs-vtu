@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { deliverDue } from "@/lib/api/webhooks";
+import { recordActivity } from "@/lib/db/activity";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -12,9 +13,16 @@ export async function GET(request: NextRequest) {
   }
   try {
     const report = await deliverDue(25_000);
+    await recordActivity({
+      category: "system",
+      event: "cron.webhooks",
+      summary: "Processed outbound webhook deliveries",
+      meta: report,
+    });
     return NextResponse.json(report, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[cron] Webhook delivery failed", error);
+    await recordActivity({ category: "system", event: "cron.webhooks.failed", summary: "Outbound webhook processing failed" });
     return NextResponse.json({ error: "Could not deliver webhooks" }, { status: 500 });
   }
 }
