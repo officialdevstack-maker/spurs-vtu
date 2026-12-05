@@ -4,8 +4,8 @@ import { apiError, apiOk } from "@/lib/api/response";
 import type { PurchaseResult } from "@/lib/data-purchase";
 import type { TransactionPlatform } from "@/lib/transaction-platform";
 
-export function purchaseResponse(reference: string, result: PurchaseResult): Response {
-  if (result.ok) return apiOk({ reference, status: result.status, message: result.message });
+export function purchaseResponse(reference: string, result: PurchaseResult, platform: TransactionPlatform): Response {
+  if (result.ok) return apiOk({ reference, status: result.status, message: result.message, platform });
   if (result.pin) return apiError("pin_required", result.error, 403);
   return apiError("purchase_failed", result.error, 422);
 }

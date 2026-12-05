@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       { planId, phone: normalizePhone(phone), reference, ...extra },
       options,
     );
-    return purchaseResponse(reference, result);
+    return purchaseResponse(reference, result, options.platform);
   } catch (error) {
     console.error("[api] data purchase", reference, error);
     return apiError("server_error", "Something went wrong. Check the order status before retrying.", 500);

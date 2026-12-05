@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     return apiOk({
       page, pageSize: HISTORY_PAGE_SIZE, total,
       items: items.map((item) => ({
-        reference: item.id, service: item.service, title: item.title, amount: item.amount,
+        reference: item.id, service: item.service, platform: item.platform, title: item.title, amount: item.amount,
         detail: item.detail, direction: item.direction, status: item.status, at: item.at,
         failureReason: item.failureReason, refunded: item.refunded, cashbackUsed: item.cashbackUsed,
       })),

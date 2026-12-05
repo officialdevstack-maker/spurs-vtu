@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       { sub: auth.ctx.customerId, name: auth.ctx.customerName },
       { planId, smartcard, phone: normalizePhone(phone), reference, ...extra }, options,
     );
-    return purchaseResponse(reference, result);
+    return purchaseResponse(reference, result, options.platform);
   } catch (error) {
     console.error("[api] cable purchase", reference, error);
     return apiError("server_error", "Something went wrong. Check the order status before retrying.", 500);

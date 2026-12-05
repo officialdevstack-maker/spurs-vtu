@@ -16,6 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ refe
     return apiOk({
       reference,
       status: tx.status,
+      platform: tx.platform,
       title: tx.title,
       failureReason: tx.status === "failed" ? tx.failureReason : null,
     });

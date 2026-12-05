@@ -37,6 +37,7 @@ export type AdminDetail = {
 };
 
 export type HistoryItem = Transaction & {
+  platform: TransactionPlatform;
   failureReason: string | null;
   debited: boolean;
   refunded: boolean;
@@ -47,6 +48,7 @@ export type HistoryItem = Transaction & {
 type HistoryRow = {
   id: string;
   service: TxService;
+  platform: TransactionPlatform;
   title: string;
   detail: string;
   amount: string;
@@ -94,9 +96,10 @@ export async function findTransaction(id: string, customerId: string) {
     status: TxStatus;
     title: string;
     failure_reason: string | null;
-  }>("select status, title, failure_reason from transactions where id = $1 and customer_id = $2", [id, customerId]);
+    platform: TransactionPlatform;
+  }>("select status, title, failure_reason, platform from transactions where id = $1 and customer_id = $2", [id, customerId]);
   const row = rows[0];
-  return row ? { status: row.status, title: row.title, failureReason: row.failure_reason } : null;
+  return row ? { status: row.status, title: row.title, failureReason: row.failure_reason, platform: row.platform } : null;
 }
 
 export async function markDebited(id: string): Promise<void> {
@@ -173,7 +176,7 @@ async function queryHistory(filters: HistoryFilters, customerId: string | null) 
   const { rows } = await pool.query<HistoryRow>(
     `select t.id, t.service, t.title, t.detail, t.amount, t.direction, t.status, t.created_at,
             t.failure_reason, t.debited, t.refunded, t.cashback_used, t.cost, t.customer_id,
-            c.username, c.name as customer_name, p.name as provider_name
+            t.platform, c.username, c.name as customer_name, p.name as provider_name
      ${from}
      order by t.created_at desc, t.id
      limit $5 offset $6`,
@@ -186,6 +189,7 @@ function toHistoryItem(row: HistoryRow, admin: boolean): HistoryItem {
   return {
     id: row.id,
     service: row.service,
+    platform: row.platform,
     title: row.title,
     detail: row.detail,
     amount: Number(row.amount),
