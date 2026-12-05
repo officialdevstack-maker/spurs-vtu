@@ -138,6 +138,10 @@ environment.
   rules from **Admin → Site settings → Data pruning**. All categories start
   disabled, and transactions plus the append-only audit log are not pruned.
 
+Run `npm run db:migrate` to create the activity log. Find it and the audit log
+under **Admin → Transactions → Logs**. The activity log records purchase and
+profile events, authenticated API requests, and scheduled job runs.
+
 ## Bilalsadasub provider
 
 Run `npm run db:migrate` to add the disabled Bilalsadasub provider preset for

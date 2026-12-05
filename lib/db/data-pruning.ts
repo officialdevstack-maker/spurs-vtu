@@ -36,32 +36,38 @@ export async function saveDataPruningSettings(settings: DataPruningSettings): Pr
   );
 }
 
-const PRUNE_SQL: Record<PruneCategory, string> = {
-  notifications: `delete from vtu_notifications where id in (
+const PRUNE_SQL: Record<PruneCategory, string[]> = {
+  notifications: [`delete from vtu_notifications where id in (
     select id from vtu_notifications where read_at is not null and read_at < $1
     order by created_at limit $2
-  )`,
-  webhookDeliveries: `delete from api_webhook_deliveries where id in (
+  )`],
+  webhookDeliveries: [
+    `delete from api_webhook_deliveries where id in (
     select id from api_webhook_deliveries where status in ('delivered', 'failed') and created_at < $1
     order by created_at limit $2
   )`,
-  broadcasts: `delete from broadcasts where id in (
+    `delete from provider_webhook_events where id in (
+    select id from provider_webhook_events where created_at < $1
+    order by created_at limit $2
+  )`,
+  ],
+  broadcasts: [`delete from broadcasts where id in (
     select id from broadcasts
     where status in ('sent', 'failed', 'cancelled') and finished_at is not null and finished_at < $1
     order by finished_at limit $2
-  )`,
-  deviceTokens: `delete from device_tokens where id in (
+  )`],
+  deviceTokens: [`delete from device_tokens where id in (
     select id from device_tokens where coalesce(last_used_at, created_at) < $1
     order by coalesce(last_used_at, created_at) limit $2
-  )`,
-  supportTickets: `delete from support_tickets where id in (
+  )`],
+  supportTickets: [`delete from support_tickets where id in (
     select id from support_tickets where status = 'closed' and last_message_at < $1
     order by last_message_at limit $2
-  )`,
-  activityEvents: `delete from activity_events where id in (
+  )`],
+  activityEvents: [`delete from activity_events where id in (
     select id from activity_events where created_at < $1
     order by created_at limit $2
-  )`,
+  )`],
 };
 
 export async function pruneExpiredData(settings: DataPruningSettings) {
@@ -74,11 +80,13 @@ export async function pruneExpiredData(settings: DataPruningSettings) {
     if (!rule.enabled) continue;
 
     const cutoff = new Date(Date.now() - rule.retentionDays * 86_400_000);
-    for (let batch = 0; batch < MAX_BATCHES_PER_CATEGORY; batch++) {
-      const result = await pool.query(PRUNE_SQL[category], [cutoff, BATCH_SIZE]);
-      const count = result.rowCount ?? 0;
-      deleted[category] += count;
-      if (count < BATCH_SIZE) break;
+    for (const sql of PRUNE_SQL[category]) {
+      for (let batch = 0; batch < MAX_BATCHES_PER_CATEGORY; batch++) {
+        const result = await pool.query(sql, [cutoff, BATCH_SIZE]);
+        const count = result.rowCount ?? 0;
+        deleted[category] += count;
+        if (count < BATCH_SIZE) break;
+      }
     }
   }
 

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export const inputClass = (invalid = false) =>
-  `h-12 w-full rounded-xl border bg-white px-4 text-base text-[#12343B] outline-none transition-colors placeholder:text-[#7C9195] focus-visible:border-[#12343B] focus-visible:ring-2 focus-visible:ring-[#12343B]/25 ${
+  `h-12 w-full rounded-xl border bg-transparent px-4 text-base text-[#12343B] outline-none transition-colors placeholder:text-[#7C9195] focus-visible:border-[#12343B] focus-visible:ring-2 focus-visible:ring-[#12343B]/25 dark:text-[#EEF3F4] dark:placeholder:text-[#9FB3B7] dark:focus-visible:border-[#F2B632] dark:focus-visible:ring-[#F2B632]/25 ${
     invalid ? "border-[#C8432B]" : "border-[#BFCFD2]"
   }`;
 
