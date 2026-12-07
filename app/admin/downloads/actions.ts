@@ -22,8 +22,40 @@ function clean(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
+function parseScheduledTimestamp(value: unknown): string | null | undefined {
+  if (value === null || value === "") return null;
+  if (typeof value !== "string" || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return undefined;
+  const timestamp = new Date(value);
+  return Number.isNaN(timestamp.getTime()) ? undefined : timestamp.toISOString();
+}
+
+function parseDataOverrides(value: unknown): { networkId: string; planId: string }[] | null {
+  if (!Array.isArray(value) || value.length > 100) return null;
+  const overrides: { networkId: string; planId: string }[] = [];
+  const networks = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const candidate = item as Record<string, unknown>;
+    if (
+      typeof candidate.networkId !== "string" ||
+      !candidate.networkId.trim() ||
+      candidate.networkId.length > 100 ||
+      typeof candidate.planId !== "string" ||
+      !candidate.planId.trim() ||
+      candidate.planId.length > 100 ||
+      networks.has(candidate.networkId)
+    ) {
+      return null;
+    }
+    networks.add(candidate.networkId);
+    overrides.push({ networkId: candidate.networkId, planId: candidate.planId });
+  }
+  return overrides;
+}
+
 function refreshDownloads(): void {
   revalidatePath("/admin/downloads");
+  revalidatePath("/admin/products/app-download-reward");
   revalidatePath("/download");
 }
 
@@ -35,8 +67,15 @@ export async function saveDownloadRewardCampaign(input: {
   rewardValue: unknown;
   rewardPercentage: unknown;
   dataSizeMb: unknown;
+  minimumPurchase: unknown;
+  scheduledStartsAt: unknown;
+  scheduledEndsAt: unknown;
+  dataOverrides: unknown;
 }): Promise<DownloadsResult> {
   const admin = await requirePermission("settings.manage");
+  const scheduledStartsAt = parseScheduledTimestamp(input?.scheduledStartsAt);
+  const scheduledEndsAt = parseScheduledTimestamp(input?.scheduledEndsAt);
+  const dataOverrides = parseDataOverrides(input?.dataOverrides);
   if (
     typeof input?.enabled !== "boolean" ||
     typeof input?.claimCap !== "number" ||
@@ -59,9 +98,20 @@ export async function saveDownloadRewardCampaign(input: {
     typeof input?.dataSizeMb !== "number" ||
     !Number.isSafeInteger(input.dataSizeMb) ||
     input.dataSizeMb < 1 ||
-    input.dataSizeMb > 1_048_576
+    input.dataSizeMb > 1_048_576 ||
+    typeof input?.minimumPurchase !== "number" ||
+    !Number.isFinite(input.minimumPurchase) ||
+    input.minimumPurchase < 0 ||
+    input.minimumPurchase > 1_000_000 ||
+    Math.round(input.minimumPurchase * 100) !== input.minimumPurchase * 100 ||
+    scheduledStartsAt === undefined ||
+    scheduledEndsAt === undefined ||
+    (scheduledEndsAt !== null &&
+      new Date(scheduledEndsAt).getTime() <=
+        (scheduledStartsAt === null ? Date.now() : new Date(scheduledStartsAt).getTime())) ||
+    dataOverrides === null
   ) {
-    return fail("Check the reward type, amount, data size, claim limit and campaign duration.");
+    return fail("Check the reward, purchase minimum, schedule, data plan overrides and campaign limits.");
   }
 
   try {
@@ -73,6 +123,10 @@ export async function saveDownloadRewardCampaign(input: {
       rewardValue: input.rewardValue,
       rewardPercentage: input.rewardPercentage,
       dataSizeMb: input.dataSizeMb,
+      minimumPurchase: input.minimumPurchase,
+      scheduledStartsAt,
+      scheduledEndsAt,
+      dataOverrides,
     });
     await recordAudit(admin, {
       action: "app_download_reward.update",
@@ -86,6 +140,10 @@ export async function saveDownloadRewardCampaign(input: {
         rewardValue: input.rewardValue,
         rewardPercentage: input.rewardPercentage,
         dataSizeMb: input.dataSizeMb,
+        minimumPurchase: input.minimumPurchase,
+        scheduledStartsAt,
+        scheduledEndsAt,
+        dataPlanOverrideCount: dataOverrides.length,
       },
     });
     refreshDownloads();

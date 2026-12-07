@@ -37,6 +37,7 @@ export async function GET(request: Request) {
         percentage: campaign.rewardPercentage,
         dataSizeMb: campaign.dataSizeMb,
       },
+      minimumPurchase: campaign.minimumPurchase,
       claimedCount,
       claimCap: campaign.claimCap,
       installVerified: verifiedForCampaign,

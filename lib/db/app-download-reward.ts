@@ -14,11 +14,21 @@ export type AppDownloadRewardSettings = {
   rewardValue: number;
   rewardPercentage: boolean;
   dataSizeMb: number;
+  minimumPurchase: number;
+  scheduledStartsAt: string | null;
+  scheduledEndsAt: string | null;
   startsAt: string | null;
   endsAt: string | null;
 };
 
-export type AppDownloadRewardNetwork = { id: string; name: string };
+export type AppDownloadRewardNetwork = { id: string; name: string; rewardLabel?: string };
+export type AppDownloadRewardDataPlanOption = {
+  networkId: string;
+  networkName: string;
+  planId: string;
+  label: string;
+};
+export type AppDownloadRewardDataOverride = { networkId: string; planId: string };
 
 export type AppDownloadRewardPlan = {
   id: string;
@@ -59,12 +69,20 @@ export async function getAppDownloadRewardSettings(): Promise<AppDownloadRewardS
     reward_value: string;
     reward_percentage: boolean;
     data_size_mb: number;
+    minimum_purchase: string;
+    scheduled_starts_at: Date | null;
+    scheduled_ends_at: Date | null;
     starts_at: Date | null;
     ends_at: Date | null;
   }>(
     `select enabled, claim_cap, duration_days, reward_type, reward_value::text,
-            reward_percentage, data_size_mb, starts_at,
-            starts_at + make_interval(days => duration_days) as ends_at
+            reward_percentage, data_size_mb, minimum_purchase::text,
+            scheduled_starts_at, scheduled_ends_at,
+            coalesce(scheduled_starts_at, starts_at) as starts_at,
+            coalesce(
+              scheduled_ends_at,
+              coalesce(scheduled_starts_at, starts_at) + make_interval(days => duration_days)
+            ) as ends_at
        from app_download_reward_settings
       where id = 'main'`,
   );
@@ -78,6 +96,9 @@ export async function getAppDownloadRewardSettings(): Promise<AppDownloadRewardS
     rewardValue: Number(row.reward_value),
     rewardPercentage: row.reward_percentage,
     dataSizeMb: row.data_size_mb,
+    minimumPurchase: Number(row.minimum_purchase),
+    scheduledStartsAt: row.scheduled_starts_at?.toISOString() ?? null,
+    scheduledEndsAt: row.scheduled_ends_at?.toISOString() ?? null,
     startsAt: row.starts_at?.toISOString() ?? null,
     endsAt: row.ends_at?.toISOString() ?? null,
   };
@@ -116,21 +137,64 @@ export async function getAppDownloadRewardNetworks(): Promise<AppDownloadRewardN
     return rows;
   }
   if (campaign.rewardType !== "data") return [];
-  const { rows } = await getPool().query<{ id: string; name: string }>(
-    `select distinct n.id, n.name
+  const { rows } = await getPool().query<{ id: string; name: string; size: string }>(
+    `select distinct on (n.id) n.id, n.name, p.size
        from networks n
        join data_plans p on p.network_id = n.id and p.active
        join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
        join data_types dt on dt.id = p.type_id and dt.service = 'data'
       where n.enabled
-        and (case when p.unit = 'gb' then p.volume * 1024 else p.volume end) = $1
+        and (
+          p.id = (select plan_id from app_download_reward_data_overrides where network_id = n.id)
+          or (
+            not exists (select 1 from app_download_reward_data_overrides where network_id = n.id)
+            and (case when p.unit = 'gb' then p.volume * 1024 else p.volume end) = $1
+          )
+        )
         and exists (
           select 1
             from providers pr
             join provider_endpoints e on e.provider_id = pr.id and e.service = 'data' and e.active
            where pr.enabled and (p.provider_id is null or pr.id = p.provider_id))
-      order by n.name`,
+      order by n.id, p.cost`,
     [campaign.dataSizeMb],
+  );
+  return rows.map((row) => ({ id: row.id, name: row.name, rewardLabel: row.size }));
+}
+
+export async function getAppDownloadRewardDataPlanOptions(): Promise<AppDownloadRewardDataPlanOption[]> {
+  const { rows } = await getPool().query<{
+    network_id: string;
+    network_name: string;
+    plan_id: string;
+    size: string;
+    validity: string;
+    type_label: string;
+  }>(
+    `select n.id as network_id, n.name as network_name, p.id as plan_id,
+            p.size, p.validity, dt.label as type_label
+       from data_plans p
+       join networks n on n.id = p.network_id and n.enabled
+       join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
+       join data_types dt on dt.id = p.type_id and dt.service = 'data'
+      where p.active
+        and exists (
+          select 1 from providers pr
+          join provider_endpoints e on e.provider_id = pr.id and e.service = 'data' and e.active
+          where pr.enabled and (p.provider_id is null or pr.id = p.provider_id))
+      order by n.name, case when p.unit = 'gb' then p.volume * 1024 else p.volume end, p.price`,
+  );
+  return rows.map((row) => ({
+    networkId: row.network_id,
+    networkName: row.network_name,
+    planId: row.plan_id,
+    label: `${row.size} · ${row.validity} · ${row.type_label}`,
+  }));
+}
+
+export async function getAppDownloadRewardDataOverrides(): Promise<AppDownloadRewardDataOverride[]> {
+  const { rows } = await getPool().query<AppDownloadRewardDataOverride>(
+    "select network_id as \"networkId\", plan_id as \"planId\" from app_download_reward_data_overrides order by network_id",
   );
   return rows;
 }
@@ -156,7 +220,13 @@ export async function getAppDownloadRewardPlan(
        join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
        join data_types dt on dt.id = p.type_id and dt.service = 'data'
       where p.network_id = $1 and p.active
-        and (case when p.unit = 'gb' then p.volume * 1024 else p.volume end) = $2
+        and (
+          p.id = (select plan_id from app_download_reward_data_overrides where network_id = $1)
+          or (
+            not exists (select 1 from app_download_reward_data_overrides where network_id = $1)
+            and (case when p.unit = 'gb' then p.volume * 1024 else p.volume end) = $2
+          )
+        )
         and exists (
           select 1
             from providers pr
@@ -247,6 +317,7 @@ export async function getAppDownloadRewardEligibility(customerId: string): Promi
           and t.service in ('airtime', 'data', 'cable', 'electricity')
           and t.status = 'success'
           and t.created_at > i.verified_at
+          and t.amount >= (select minimum_purchase from app_download_reward_settings where id = 'main')
         order by t.created_at
         limit 1`,
       [customerId],
@@ -334,20 +405,32 @@ export async function reserveAppDownloadRewardClaim(input: {
       enabled: boolean;
       claim_cap: number;
       starts_at: Date | null;
+      scheduled_starts_at: Date | null;
+      scheduled_ends_at: Date | null;
       duration_days: number;
       reward_type: AppDownloadRewardSettings["rewardType"];
+      minimum_purchase: string;
     }>(
-      `select enabled, claim_cap, starts_at, duration_days, reward_type
+      `select enabled, claim_cap, starts_at, scheduled_starts_at, scheduled_ends_at,
+              duration_days, reward_type, minimum_purchase::text
          from app_download_reward_settings
         where id = 'main'
         for update`,
     );
     const campaign = settings.rows[0];
+    const campaignStartsAt = campaign?.scheduled_starts_at ?? campaign?.starts_at ?? null;
+    const campaignEndsAt =
+      campaign?.scheduled_ends_at ??
+      (campaignStartsAt
+        ? new Date(campaignStartsAt.getTime() + campaign.duration_days * 86_400_000)
+        : null);
     if (
       !campaign?.enabled ||
-      !campaign.starts_at ||
+      !campaignStartsAt ||
+      !campaignEndsAt ||
       campaign.reward_type !== input.service ||
-      Date.now() >= campaign.starts_at.getTime() + campaign.duration_days * 86_400_000
+      Date.now() < campaignStartsAt.getTime() ||
+      Date.now() >= campaignEndsAt.getTime()
     ) {
       await client.query("rollback");
       return { kind: "inactive" };
@@ -364,8 +447,9 @@ export async function reserveAppDownloadRewardClaim(input: {
             and t.service in ('airtime', 'data', 'cable', 'electricity')
             and t.status = 'success'
             and t.created_at > i.verified_at
+            and t.amount >= $3
        ) as eligible`,
-      [input.customerId, campaign.starts_at],
+      [input.customerId, campaignStartsAt, campaign.minimum_purchase],
     );
     if (!eligibility.rows[0]?.eligible) {
       await client.query("rollback");
@@ -479,22 +563,34 @@ export async function claimAppDownloadCashReward(customerId: string): Promise<
       enabled: boolean;
       claim_cap: number;
       starts_at: Date | null;
+      scheduled_starts_at: Date | null;
+      scheduled_ends_at: Date | null;
       duration_days: number;
       reward_type: string;
       reward_value: string;
       reward_percentage: boolean;
+      minimum_purchase: string;
     }>(
-      `select enabled, claim_cap, starts_at, duration_days, reward_type,
-              reward_value::text, reward_percentage
+      `select enabled, claim_cap, starts_at, scheduled_starts_at, scheduled_ends_at,
+              duration_days, reward_type, reward_value::text, reward_percentage,
+              minimum_purchase::text
          from app_download_reward_settings
         where id = 'main'
         for update`,
     );
     const campaign = settings.rows[0];
+    const campaignStartsAt = campaign?.scheduled_starts_at ?? campaign?.starts_at ?? null;
+    const campaignEndsAt =
+      campaign?.scheduled_ends_at ??
+      (campaignStartsAt
+        ? new Date(campaignStartsAt.getTime() + campaign.duration_days * 86_400_000)
+        : null);
     if (
       !campaign?.enabled ||
-      !campaign.starts_at ||
-      Date.now() >= campaign.starts_at.getTime() + campaign.duration_days * 86_400_000
+      !campaignStartsAt ||
+      !campaignEndsAt ||
+      Date.now() < campaignStartsAt.getTime() ||
+      Date.now() >= campaignEndsAt.getTime()
     ) {
       await client.query("rollback");
       return { kind: "inactive" };
@@ -513,8 +609,9 @@ export async function claimAppDownloadCashReward(customerId: string): Promise<
           and t.platform = 'app'
           and t.service in ('airtime', 'data', 'cable', 'electricity')
           and t.status = 'success' and t.created_at > i.verified_at
+          and t.amount >= $3
         order by t.created_at limit 1`,
-      [customerId, campaign.starts_at],
+      [customerId, campaignStartsAt, campaign.minimum_purchase],
     );
     if (!eligible.rows[0]) {
       await client.query("rollback");
@@ -656,29 +753,81 @@ export async function saveAppDownloadRewardSettings(input: {
   rewardValue: number;
   rewardPercentage: boolean;
   dataSizeMb: number;
+  minimumPurchase: number;
+  scheduledStartsAt: string | null;
+  scheduledEndsAt: string | null;
+  dataOverrides: AppDownloadRewardDataOverride[];
 }): Promise<void> {
-  await getPool().query(
-    `update app_download_reward_settings
-        set enabled = $1,
-            claim_cap = $2,
-            duration_days = $3,
-            reward_type = $4,
-            reward_value = $5,
-            reward_percentage = $6,
-            data_size_mb = $7,
-            starts_at = case when $1 and not enabled then now() else starts_at end,
-            updated_at = now()
-      where id = 'main'`,
-    [
-      input.enabled,
-      input.claimCap,
-      input.durationDays,
-      input.rewardType,
-      input.rewardValue,
-      input.rewardPercentage,
-      input.dataSizeMb,
-    ],
-  );
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    await client.query(
+      `update app_download_reward_settings
+          set enabled = $1,
+              claim_cap = $2,
+              duration_days = $3,
+              reward_type = $4,
+              reward_value = $5,
+              reward_percentage = $6,
+              data_size_mb = $7,
+              scheduled_starts_at = $8::timestamptz,
+              scheduled_ends_at = $9::timestamptz,
+              minimum_purchase = $10,
+              starts_at = case
+                when $1 and not enabled then coalesce($8::timestamptz, now())
+                else starts_at
+              end,
+              updated_at = now()
+        where id = 'main'`,
+      [
+        input.enabled,
+        input.claimCap,
+        input.durationDays,
+        input.rewardType,
+        input.rewardValue,
+        input.rewardPercentage,
+        input.dataSizeMb,
+        input.scheduledStartsAt,
+        input.scheduledEndsAt,
+        input.minimumPurchase,
+      ],
+    );
+    await client.query("delete from app_download_reward_data_overrides");
+    if (input.rewardType === "data") {
+      for (const override of input.dataOverrides) {
+        const valid = await client.query<{ id: string }>(
+          `select p.id
+             from data_plans p
+             join networks n on n.id = p.network_id and n.enabled
+             join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
+             join data_types dt on dt.id = p.type_id and dt.service = 'data'
+            where p.id = $1 and p.network_id = $2 and p.active
+              and exists (
+                select 1 from providers pr
+                join provider_endpoints e on e.provider_id = pr.id and e.service = 'data' and e.active
+                where pr.enabled and (p.provider_id is null or pr.id = p.provider_id))
+            limit 1`,
+          [override.planId, override.networkId],
+        );
+        if (!valid.rows[0]) {
+          throw new Error("An app reward data override must refer to an active plan for the selected network.");
+        }
+        await client.query(
+          `insert into app_download_reward_data_overrides (network_id, plan_id)
+           values ($1, $2)`,
+          [override.networkId, override.planId],
+        );
+      }
+    }
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch((rollbackError: unknown) => {
+      console.error("[app-download-reward] Could not roll back campaign settings", rollbackError);
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export function newAppDownloadRewardTransactionId(): string {

@@ -3,16 +3,24 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { btnPrimary, inputClass } from "@/components/admin/modal";
-import type { AppDownloadRewardSettings } from "@/lib/db/app-download-reward";
+import type {
+  AppDownloadRewardDataOverride,
+  AppDownloadRewardDataPlanOption,
+  AppDownloadRewardSettings,
+} from "@/lib/db/app-download-reward";
 import { formatWhen } from "@/lib/format";
 import { saveDownloadRewardCampaign } from "../../downloads/actions";
 
 export function AppDownloadRewardManager({
   settings,
   stats,
+  dataPlanOptions,
+  dataOverrides,
 }: {
   settings: AppDownloadRewardSettings;
   stats: { verified: number; claimed: number };
+  dataPlanOptions: AppDownloadRewardDataPlanOption[];
+  dataOverrides: AppDownloadRewardDataOverride[];
 }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(settings.enabled);
@@ -22,6 +30,12 @@ export function AppDownloadRewardManager({
   const [rewardValue, setRewardValue] = useState(String(settings.rewardValue));
   const [rewardPercentage, setRewardPercentage] = useState(settings.rewardPercentage);
   const [dataSizeMb, setDataSizeMb] = useState(String(settings.dataSizeMb));
+  const [minimumPurchase, setMinimumPurchase] = useState(String(settings.minimumPurchase));
+  const [scheduledStartsAt, setScheduledStartsAt] = useState(toLocalDateTime(settings.scheduledStartsAt));
+  const [scheduledEndsAt, setScheduledEndsAt] = useState(toLocalDateTime(settings.scheduledEndsAt));
+  const [dataPlanByNetwork, setDataPlanByNetwork] = useState<Record<string, string>>(
+    Object.fromEntries(dataOverrides.map((override) => [override.networkId, override.planId])),
+  );
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -36,6 +50,12 @@ export function AppDownloadRewardManager({
         rewardValue: Number(rewardValue),
         rewardPercentage,
         dataSizeMb: Number(dataSizeMb),
+        minimumPurchase: Number(minimumPurchase),
+        scheduledStartsAt: toTimestamp(scheduledStartsAt),
+        scheduledEndsAt: toTimestamp(scheduledEndsAt),
+        dataOverrides: Object.entries(dataPlanByNetwork)
+          .filter(([, planId]) => planId)
+          .map(([networkId, planId]) => ({ networkId, planId })),
       });
       if (!result.ok) {
         setError(result.error);
@@ -48,6 +68,12 @@ export function AppDownloadRewardManager({
 
   const card = "rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/5";
   const muted = "text-gray-600 dark:text-[#9FB3B7]";
+  const plansByNetwork = new Map<string, { name: string; plans: AppDownloadRewardDataPlanOption[] }>();
+  for (const option of dataPlanOptions) {
+    const network = plansByNetwork.get(option.networkId) ?? { name: option.networkName, plans: [] };
+    network.plans.push(option);
+    plansByNetwork.set(option.networkId, network);
+  }
 
   return (
     <div className="space-y-6">
@@ -137,6 +163,37 @@ export function AppDownloadRewardManager({
             </label>
           )}
         </div>
+        {rewardType === "data" && (
+          <div className="mt-4">
+            <h3 className="text-sm font-medium">Per-network data plan overrides</h3>
+            <p className={`mt-1 text-xs ${muted}`}>
+              Leave a network on the campaign data size, or select a specific active data plan for that network.
+            </p>
+            {plansByNetwork.size ? (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {[...plansByNetwork.entries()].map(([networkId, network]) => (
+                  <label key={networkId} className="block">
+                    <span className="mb-1 block text-sm">{network.name}</span>
+                    <select
+                      className={inputClass()}
+                      value={dataPlanByNetwork[networkId] ?? ""}
+                      onChange={(event) =>
+                        setDataPlanByNetwork((current) => ({ ...current, [networkId]: event.target.value }))
+                      }
+                    >
+                      <option value="">Use campaign data size ({dataSizeMb} MB)</option>
+                      {network.plans.map((plan) => (
+                        <option key={plan.planId} value={plan.planId}>{plan.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className={`mt-2 text-sm ${muted}`}>No active data plans are available to configure.</p>
+            )}
+          </div>
+        )}
         {(rewardType === "cashback" || rewardType === "wallet") && (
           <label className="mt-4 flex items-center gap-2 text-sm">
             <input
@@ -179,6 +236,48 @@ export function AppDownloadRewardManager({
               onChange={(event) => setDurationDays(event.target.value)}
             />
           </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Minimum qualifying purchase (naira)</span>
+            <input
+              className={inputClass()}
+              type="number"
+              min={0}
+              max={1_000_000}
+              step={0.01}
+              required
+              value={minimumPurchase}
+              onChange={(event) => setMinimumPurchase(event.target.value)}
+            />
+            <span className={`mt-1 block text-xs ${muted}`}>
+              A zero amount allows any successful in-app purchase to qualify.
+            </span>
+          </label>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Scheduled start (optional)</span>
+            <input
+              className={inputClass()}
+              type="datetime-local"
+              value={scheduledStartsAt}
+              onChange={(event) => setScheduledStartsAt(event.target.value)}
+            />
+            <span className={`mt-1 block text-xs ${muted}`}>
+              Leave blank to start when the campaign is enabled.
+            </span>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Scheduled end (optional)</span>
+            <input
+              className={inputClass()}
+              type="datetime-local"
+              value={scheduledEndsAt}
+              onChange={(event) => setScheduledEndsAt(event.target.value)}
+            />
+            <span className={`mt-1 block text-xs ${muted}`}>
+              Leave blank to end after the campaign duration. If both schedule fields are set, the end time overrides the duration.
+            </span>
+          </label>
         </div>
         <label className="mt-4 flex items-center gap-2 text-sm">
           <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
@@ -201,4 +300,14 @@ export function AppDownloadRewardManager({
       </section>
     </div>
   );
+}
+
+function toLocalDateTime(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function toTimestamp(value: string): string | null {
+  return value ? new Date(value).toISOString() : null;
 }

@@ -21,7 +21,10 @@ import { callProviderEndpoint, NotSentError } from "@/lib/providers/call";
 import { interpretProviderResponse, type Outcome } from "@/lib/providers/result";
 import type { Vars } from "@/lib/providers/fill";
 
-const REWARD_INELIGIBLE = "Complete an in-app purchase and verify this app before claiming your reward.";
+const rewardIneligibleMessage = (minimumPurchase: number) =>
+  minimumPurchase > 0
+    ? `Verify this app and complete an in-app purchase of at least ₦${formatNumber(minimumPurchase)} before claiming your reward.`
+    : "Complete an in-app purchase and verify this app before claiming your reward.";
 const unavailable = (message: string) => apiError("plan_unavailable", message, 409);
 
 export async function POST(request: Request) {
@@ -42,6 +45,7 @@ export async function POST(request: Request) {
   try {
     const eligibility = await getAppDownloadRewardEligibility(auth.ctx.customerId);
     const campaign = eligibility.campaign;
+    const rewardIneligible = rewardIneligibleMessage(campaign.minimumPurchase);
     const startsAt = campaign.startsAt ? new Date(campaign.startsAt).getTime() : null;
     const endsAt = campaign.endsAt ? new Date(campaign.endsAt).getTime() : null;
     const now = Date.now();
@@ -57,14 +61,14 @@ export async function POST(request: Request) {
       startsAt !== null &&
       new Date(eligibility.installVerifiedAt).getTime() >= startsAt;
     if (!active || !verifiedForCampaign || !eligibility.hasQualifyingPurchase) {
-      return apiError("reward_ineligible", REWARD_INELIGIBLE, 409);
+      return apiError("reward_ineligible", rewardIneligible, 409);
     }
 
     if (campaign.rewardType === "cashback" || campaign.rewardType === "wallet") {
       const result = await claimAppDownloadCashReward(auth.ctx.customerId);
       if (result.kind === "inactive") return apiError("campaign_inactive", "The app reward is not active.", 409);
       if (result.kind === "cap_reached") return apiError("campaign_full", "All rewards in this campaign have been claimed.", 409);
-      if (result.kind === "ineligible") return apiError("reward_ineligible", REWARD_INELIGIBLE, 409);
+      if (result.kind === "ineligible") return apiError("reward_ineligible", rewardIneligible, 409);
       if (result.kind === "wrong_reward") return apiError("campaign_changed", "The reward settings changed. Refresh and try again.", 409);
       if (result.kind === "already_claimed") return apiError("already_claimed", "You have already claimed this app reward.", 409);
       const rewardLabel = result.rewardType === "wallet" ? "wallet credit" : "cashback";
@@ -159,7 +163,7 @@ export async function POST(request: Request) {
       return apiError("campaign_full", "All rewards in this campaign have been claimed.", 409);
     }
     if (reservation.kind === "already_claimed") {
-      return apiError("reward_ineligible", REWARD_INELIGIBLE, 409);
+      return apiError("reward_ineligible", rewardIneligible, 409);
     }
     if (reservation.kind === "existing") {
       return apiOk({
