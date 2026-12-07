@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
 import { Download, ShieldCheck, Smartphone } from "lucide-react";
 import { listVideos } from "@/lib/db/downloads";
+import { formatBytes } from "@/lib/downloads";
 
 export const metadata: Metadata = {
   title: "Download the app | Spur VTU",
@@ -18,7 +21,15 @@ const INSTALL_STEPS = [
 
 export default async function DownloadPage() {
   await connection();
-  const videos = await listVideos(true);
+  const [videos, apkSize] = await Promise.all([
+    listVideos(true),
+    stat(join(process.cwd(), "public", "downloads", "spur-vtu.apk"))
+      .then((file) => file.size)
+      .catch((error: unknown) => {
+        console.error("[download] Could not read public APK size", error);
+        return null;
+      }),
+  ]);
 
   return (
     <main className="min-h-dvh bg-white text-[#12343B] dark:bg-[#0B1B1F] dark:text-[#EEF3F4]">
@@ -41,7 +52,10 @@ export default async function DownloadPage() {
               </span>
               <div>
                 <p className="font-[family-name:var(--font-display)] text-xl font-bold">Spur VTU for Android</p>
-                <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">Download the latest app for your device.</p>
+                <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">
+                  Download the latest app for your device.
+                  {apkSize !== null ? ` APK size: ${formatBytes(apkSize)}.` : " APK size is currently unavailable."}
+                </p>
               </div>
             </div>
             <a
