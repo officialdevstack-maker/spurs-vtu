@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
-import { requirePermission } from "@/lib/admin/auth";
+import { getAdminAccess, requirePermission } from "@/lib/admin/auth";
 import { getAdminTransaction } from "@/lib/db/transactions";
 import { formatNaira, formatWhen } from "@/lib/format";
 
@@ -13,7 +14,7 @@ const card = "rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/
 const muted = "text-gray-600 dark:text-[#9FB3B7]";
 const h2 = "font-[family-name:var(--font-display)] text-lg font-bold";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className={`text-sm ${muted}`}>{label}</dt>
@@ -25,6 +26,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export default async function AdminTransactionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   await requirePermission("transactions.view");
+  const { permissions } = await getAdminAccess();
   const { id } = await params;
   const transaction = await getAdminTransaction(id);
   if (!transaction) notFound();
@@ -98,9 +100,16 @@ export default async function AdminTransactionDetailPage({ params }: { params: P
           <h2 className={h2}>Customer</h2>
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Name">
-              <Link href={`/admin/users/${encodeURIComponent(transaction.customerId)}`} className="underline-offset-4 hover:underline">
-                {customerLabel}
-              </Link>
+              {permissions.has("customers.view") ? (
+                <Link
+                  href={`/admin/users/${encodeURIComponent(transaction.customerId)}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {customerLabel}
+                </Link>
+              ) : (
+                customerLabel
+              )}
             </Field>
             <Field label="Username">{transaction.username ? `@${transaction.username}` : "None recorded"}</Field>
             <Field label="Email">{transaction.email || "None recorded"}</Field>

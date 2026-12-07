@@ -334,7 +334,7 @@ export function PlanForm({
                   <label htmlFor={inputId} className="mb-2 block text-sm font-medium">
                     {item.name}
                   </label>
-                  <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
                     <select
                       aria-label={`How to price ${item.name}`}
                       value={draft.mode}
@@ -393,9 +393,9 @@ export function PlanForm({
         Show this plan to customers
       </label>
 
-      <div className="flex justify-end gap-3 pt-2">
-        <Link href={back} className={`${btnGhost} inline-flex items-center`}>Cancel</Link>
-        <button type="submit" disabled={pending} className={btnPrimary}>
+      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+        <Link href={back} className={`${btnGhost} inline-flex w-full items-center justify-center sm:w-auto`}>Cancel</Link>
+        <button type="submit" disabled={pending} className={`${btnPrimary} w-full sm:w-auto`}>
           {pending ? "Saving…" : plan ? "Save plan" : "Add plan"}
         </button>
       </div>
