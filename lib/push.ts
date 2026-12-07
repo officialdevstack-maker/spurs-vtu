@@ -1,7 +1,7 @@
 import "server-only";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import { sendNotification, setVapidDetails } from "web-push";
+import { getFirebaseAdminApp, isFirebaseAdminConfigured } from "@/lib/firebase-admin";
 import {
   deleteByEndpoint,
   deleteFcmToken,
@@ -11,79 +11,21 @@ import {
   touchFcmToken,
 } from "@/lib/db/push";
 
-type FirebaseServiceAccount = {
-  projectId: string;
-  clientEmail: string;
-  privateKey: string;
-};
-
-let cachedServiceAccount: { raw: string; account: FirebaseServiceAccount | null } | null = null;
 let messagingClient: Messaging | null = null;
-
-function getFirebaseServiceAccount(): FirebaseServiceAccount | null {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-  if (!raw) {
-    cachedServiceAccount = null;
-    return null;
-  }
-  if (cachedServiceAccount?.raw === raw) return cachedServiceAccount.account;
-
-  let account: FirebaseServiceAccount | null = null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("Invalid service account.");
-    }
-    const value = parsed as Record<string, unknown>;
-    if (
-      typeof value.project_id !== "string" ||
-      typeof value.client_email !== "string" ||
-      typeof value.private_key !== "string"
-    ) {
-      throw new Error("Invalid service account.");
-    }
-    account = {
-      projectId: value.project_id,
-      clientEmail: value.client_email,
-      privateKey: value.private_key,
-    };
-  } catch (error) {
-    console.error(
-      "[push] Firebase service account configuration is invalid",
-      error instanceof Error ? error.name : "Unknown error",
-    );
-  }
-
-  cachedServiceAccount = { raw, account };
-  return account;
-}
 
 function webPushConfigured(): boolean {
   return !!process.env.VAPID_PUBLIC_KEY && !!process.env.VAPID_PRIVATE_KEY && !!process.env.VAPID_SUBJECT;
 }
 
 function getFirebaseMessaging(): Messaging | null {
-  const account = getFirebaseServiceAccount();
-  if (!account) return null;
   if (messagingClient) return messagingClient;
-
-  const app =
-    getApps().find((candidate) => candidate.name === "spur-vtu-push") ??
-    initializeApp(
-      {
-        credential: cert({
-          projectId: account.projectId,
-          clientEmail: account.clientEmail,
-          privateKey: account.privateKey,
-        }),
-      },
-      "spur-vtu-push",
-    );
+  const app = getFirebaseAdminApp("spur-vtu-push");
+  if (!app) return null;
   messagingClient = getMessaging(app);
   return messagingClient;
 }
 
-export const pushConfigured = () => webPushConfigured() || !!getFirebaseServiceAccount();
+export const pushConfigured = () => webPushConfigured() || isFirebaseAdminConfigured();
 
 let ready = false;
 function init() {
