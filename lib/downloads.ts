@@ -25,6 +25,16 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+export function nextAppReleaseVersion(latestVersion: string | null): string {
+  if (!latestVersion) return "1.0.01";
+  const match = latestVersion.match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (!match) return "";
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]) + 1;
+  return `${major}.${minor}.${String(patch).padStart(2, "0")}`;
+}
+
 export function extractYoutubeId(input: string): string | null {
   const value = input.trim();
   if (/^[\w-]{11}$/.test(value)) return value;

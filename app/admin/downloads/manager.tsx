@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { btnDanger, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
-import { APK_MIME, formatBytes, MAX_APK_BYTES, type DownloadVideo, type Release } from "@/lib/downloads";
+import { APK_MIME, formatBytes, MAX_APK_BYTES, nextAppReleaseVersion, type DownloadVideo, type Release } from "@/lib/downloads";
 import type { AppDownloadRewardSettings } from "@/lib/db/app-download-reward";
 import { formatWhen } from "@/lib/format";
 import {
@@ -54,7 +54,7 @@ export function DownloadsManager({
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [version, setVersion] = useState("");
+  const [version, setVersion] = useState(() => nextAppReleaseVersion(releases[0]?.version ?? null));
   const [notes, setNotes] = useState("");
   const [activate, setActivate] = useState(true);
   const [progress, setProgress] = useState<number | null>(null);
@@ -235,62 +235,6 @@ export function DownloadsManager({
         </form>
       </section>
 
-      <section className={card}>
-        <h2 className="font-semibold">Upload a new version</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">APK file</span>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".apk,application/vnd.android.package-archive"
-              disabled={uploading}
-              className={inputClass()}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Version</span>
-            <input
-              className={inputClass()}
-              value={version}
-              maxLength={30}
-              placeholder="1.2.0"
-              onChange={(event) => setVersion(event.target.value)}
-            />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-sm font-medium">What&apos;s new</span>
-            <textarea
-              className={inputClass()}
-              rows={3}
-              maxLength={2000}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </label>
-        </div>
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={activate} onChange={(event) => setActivate(event.target.checked)} />
-          Mark this S3 release as active
-        </label>
-        {uploading && (
-          <div className="mt-4" role="status" aria-live="polite">
-            <div className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
-              <div className="h-full bg-[#F2B632] transition-all" style={{ width: `${progress}%` }} />
-            </div>
-            <p className={`mt-1 text-xs ${muted}`}>
-              {progress === 100 ? "Saving..." : `Uploading ${progress}%`}
-            </p>
-          </div>
-        )}
-        {uploadError && <p role="alert" className="mt-4 text-sm text-[#C8432B]">{uploadError}</p>}
-        <div className="mt-4">
-          <button type="button" className={btnPrimary} disabled={uploading} onClick={upload}>
-            {uploading ? "Uploading..." : "Upload APK"}
-          </button>
-        </div>
-      </section>
-
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
         {releases.length === 0 ? (
           <p className={`p-6 text-sm ${muted}`}>No versions uploaded yet.</p>
@@ -345,6 +289,62 @@ export function DownloadsManager({
             </table>
           </div>
         )}
+      </section>
+
+      <section className={card}>
+        <h2 className="font-semibold">Upload a new version</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">APK file</span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".apk,application/vnd.android.package-archive"
+              disabled={uploading}
+              className={inputClass()}
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Version</span>
+            <input
+              className={inputClass()}
+              value={version}
+              maxLength={30}
+              placeholder="1.0.01"
+              onChange={(event) => setVersion(event.target.value)}
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-sm font-medium">What&apos;s new</span>
+            <textarea
+              className={inputClass()}
+              rows={3}
+              maxLength={2000}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+            />
+          </label>
+        </div>
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={activate} onChange={(event) => setActivate(event.target.checked)} />
+          Mark this S3 release as active
+        </label>
+        {uploading && (
+          <div className="mt-4" role="status" aria-live="polite">
+            <div className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
+              <div className="h-full bg-[#F2B632] transition-all" style={{ width: `${progress}%` }} />
+            </div>
+            <p className={`mt-1 text-xs ${muted}`}>
+              {progress === 100 ? "Saving..." : `Uploading ${progress}%`}
+            </p>
+          </div>
+        )}
+        {uploadError && <p role="alert" className="mt-4 text-sm text-[#C8432B]">{uploadError}</p>}
+        <div className="mt-4">
+          <button type="button" className={btnPrimary} disabled={uploading} onClick={upload}>
+            {uploading ? "Uploading..." : "Upload APK"}
+          </button>
+        </div>
       </section>
 
       <section className={card}>
