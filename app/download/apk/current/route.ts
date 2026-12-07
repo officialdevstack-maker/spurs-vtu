@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import { connection } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { countPublicApkDownload } from "@/lib/db/downloads";
 
 function isLikelyBrowserRequest(request: Request): boolean {
