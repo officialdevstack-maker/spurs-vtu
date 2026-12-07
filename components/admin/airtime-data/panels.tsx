@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Pencil, Plus, Receipt, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs } from "@/components/admin/tabs";
-import { btnIcon, btnPrimary } from "@/components/admin/modal";
-import { formatNaira } from "@/lib/format";
+import { btnIcon, btnPrimary, inputClass } from "@/components/admin/modal";
+import { formatNaira, formatNumber } from "@/lib/format";
 import {
   SERVICES,
   editDiscountUrl,
@@ -89,6 +89,9 @@ const th = "px-3 py-3 text-left text-sm font-medium text-gray-600 dark:text-[#9F
 const td = "px-3 py-4 sm:px-5";
 const tableWrap = "overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10";
 const tableBody = "divide-y divide-gray-200 dark:divide-white/10";
+const DATA_PLAN_PAGE_SIZE = 10;
+const pageButton =
+  "inline-flex h-11 items-center justify-center rounded-xl border border-gray-300 px-3 text-sm font-medium hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10";
 
 type TypeDialogState =
   | { kind: "add" }
@@ -348,10 +351,28 @@ export function DiscountsPanel({ network, types, commit }: PanelProps) {
 export function DataPlansPanel({ network, types: allTypes, commit }: PanelProps) {
   const types = allTypes.filter((type) => type.service === "data");
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<DataPlan | null>(null);
   const [syncing, startSync] = useTransition();
   const activeFilter = filter === "all" || types.some((type) => type.id === filter) ? filter : "all";
-  const visible = activeFilter === "all" ? network.plans : network.plans.filter((plan) => plan.type === activeFilter);
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredPlans = network.plans.filter((plan) => {
+    if (activeFilter !== "all" && plan.type !== activeFilter) return false;
+    if (!normalizedSearch) return true;
+    return [
+      plan.size,
+      plan.validity,
+      plan.providerName ?? "",
+      plan.providerPlanId ?? "",
+      typeLabel(types, plan.type),
+    ].some((value) => value.toLowerCase().includes(normalizedSearch));
+  });
+  const pageCount = Math.max(1, Math.ceil(filteredPlans.length / DATA_PLAN_PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visible = filteredPlans.slice((currentPage - 1) * DATA_PLAN_PAGE_SIZE, currentPage * DATA_PLAN_PAGE_SIZE);
+  const firstResult = filteredPlans.length === 0 ? 0 : (currentPage - 1) * DATA_PLAN_PAGE_SIZE + 1;
+  const lastResult = Math.min(currentPage * DATA_PLAN_PAGE_SIZE, filteredPlans.length);
 
   const tabs = [
     { id: "all", label: `All (${network.plans.length})` },
@@ -418,11 +439,39 @@ export function DataPlansPanel({ network, types: allTypes, commit }: PanelProps)
         </p>
       )}
 
-      <Tabs label="Filter plans by network type" tabs={tabs} value={activeFilter} onChange={setFilter} variant="pill">
-        {visible.length === 0 ? (
+      <div className="mb-4 max-w-xl">
+        <label className="sr-only" htmlFor="data-plan-search">Search data plans</label>
+        <input
+          id="data-plan-search"
+          type="search"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+          placeholder="Search plans, types, providers or IDs"
+          className={inputClass()}
+        />
+      </div>
+
+      <Tabs
+        label="Filter plans by network type"
+        tabs={tabs}
+        value={activeFilter}
+        onChange={(value) => {
+          setFilter(value);
+          setPage(1);
+        }}
+        variant="pill"
+      >
+        {filteredPlans.length === 0 ? (
           <Empty
-            title="No plans here"
-            text={`There are no ${activeFilter === "all" ? "" : `${typeLabel(types, activeFilter)} `}plans yet.`}
+            title={normalizedSearch ? "No matching plans" : "No plans here"}
+            text={
+              normalizedSearch
+                ? "Try another search or choose a different network type."
+                : `There are no ${activeFilter === "all" ? "" : `${typeLabel(types, activeFilter)} `}plans yet.`
+            }
           />
         ) : (
           <>
@@ -585,6 +634,34 @@ export function DataPlansPanel({ network, types: allTypes, commit }: PanelProps)
                 })}
               </tbody>
               </table>
+            </div>
+            <div className="mt-4 flex flex-col gap-3 text-sm text-gray-600 dark:text-[#9FB3B7] sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                Showing {formatNumber(firstResult)}–{formatNumber(lastResult)} of {formatNumber(filteredPlans.length)} plans
+              </p>
+              {pageCount > 1 && (
+                <nav aria-label="Data plan pages" className="flex items-center justify-between gap-2 sm:justify-end">
+                  <button
+                    type="button"
+                    disabled={currentPage === 1}
+                    onClick={() => setPage(currentPage - 1)}
+                    className={pageButton}
+                  >
+                    Previous
+                  </button>
+                  <span aria-current="page" className="min-w-20 text-center">
+                    Page {currentPage} of {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={currentPage === pageCount}
+                    onClick={() => setPage(currentPage + 1)}
+                    className={pageButton}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
             </div>
           </>
         )}
