@@ -36,7 +36,7 @@ const rewards = [
   {
     title: "App download reward",
     description: "Control the 1GB campaign for Android app users.",
-    href: "/admin/downloads",
+    href: "/admin/products/app-download-reward",
   },
 ];
 
