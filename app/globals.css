@@ -47,6 +47,59 @@ textarea {
   color: #EEF3F4;
 }
 
+.welcome-message-content > :first-child {
+  margin-top: 0;
+}
+
+.welcome-message-content p + p,
+.welcome-message-content ul,
+.welcome-message-content ol,
+.welcome-message-content blockquote,
+.welcome-message-content h2,
+.welcome-message-content h3,
+.welcome-message-content h4 {
+  margin-top: 0.75rem;
+}
+
+.welcome-message-content h2,
+.welcome-message-content h3,
+.welcome-message-content h4,
+.welcome-message-content strong,
+.welcome-message-content b {
+  font-weight: 700;
+}
+
+.welcome-message-content ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.welcome-message-content ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+.welcome-message-content a {
+  color: #087f8c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.welcome-message-content img,
+.welcome-message-content iframe {
+  display: block;
+  max-width: 100%;
+  border-radius: 0.75rem;
+}
+
+.welcome-message-content img {
+  height: auto;
+}
+
+.welcome-message-content iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;

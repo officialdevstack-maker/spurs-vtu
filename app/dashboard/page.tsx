@@ -16,6 +16,7 @@ import { getSpursUser } from "@/lib/spurs";
 import { DashboardSkeleton } from "@/components/ui/skeletons";
 import { WelcomeModal } from "@/components/dashboard/welcome-modal";
 import { renderTemplate } from "@/lib/admin/announcements";
+import { renderWelcomeBody } from "@/lib/admin/welcome-content";
 import { getUnseenWelcome } from "@/lib/db/announcements";
 import { getCashbackBalance } from "@/lib/cashback";
 import { cookies } from "next/headers";
@@ -55,7 +56,7 @@ async function DashboardContent() {
           key={welcome.version}
           version={welcome.version}
           title={renderTemplate(welcome.title, { name: user?.name ?? null, username: username ?? null })}
-          body={renderTemplate(welcome.body, { name: user?.name ?? null, username: username ?? null })}
+          body={renderWelcomeBody(welcome.body, { name: user?.name ?? null, username: username ?? null })}
           ctaLabel={welcome.ctaLabel}
           ctaHref={welcome.ctaHref}
         />
