@@ -94,7 +94,9 @@ export async function saveRelease(input: {
   const version = clean(input?.version);
   const notes = typeof input?.notes === "string" ? input.notes.trim() : "";
   if (!UPLOAD_KEY.test(key)) return fail("That upload isn't valid. Try uploading again.");
-  if (!version || version.length > 30) return fail("Enter a version, like 1.2.0.");
+  if (!/^\d+\.\d+\.\d+$/.test(version) || version.length > 30) {
+    return fail("Enter a version such as 1.0.01.");
+  }
   if (notes.length > 2000) return fail("Release notes can be up to 2,000 characters.");
   if (typeof input?.activate !== "boolean") return fail("Choose whether to publish this version.");
 
