@@ -210,7 +210,9 @@ export async function recordAppDownloadRewardInstallation(
 export type RewardClaimReservation =
   | { kind: "reserved"; transactionId: string }
   | { kind: "existing"; transactionId: string; status: TxStatus }
-  | { kind: "inactive" | "cap_reached" | "already_claimed" };
+  | { kind: "inactive" }
+  | { kind: "cap_reached" }
+  | { kind: "already_claimed" };
 
 export async function reserveAppDownloadRewardClaim(input: {
   customerId: string;

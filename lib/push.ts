@@ -129,7 +129,7 @@ export async function pushToCustomer(
 ): Promise<"sent" | "failed" | "skipped"> {
   const deliveries: Promise<"sent" | "failed" | "skipped">[] = [];
   if (webPushConfigured()) deliveries.push(sendWebPush(customerId, message));
-  if (getFirebaseServiceAccount()) deliveries.push(sendFcmPush(customerId, message));
+  if (isFirebaseAdminConfigured()) deliveries.push(sendFcmPush(customerId, message));
   if (deliveries.length === 0) return "skipped";
 
   const results = await Promise.allSettled(deliveries);
