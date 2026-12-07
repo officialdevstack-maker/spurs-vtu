@@ -37,7 +37,16 @@ export const ADMIN_NAV: NavGroup[] = [
         label: "Rewards",
         href: "/admin/rewards",
         icon: Gift,
-        permission: "products.view",
+        children: [
+          { label: "Cashback", href: "/admin/products/cashback", permission: "products.view" },
+          { label: "Cashback activity", href: "/admin/products/cashback/activity", permission: "products.view" },
+          { label: "Referrals", href: "/admin/products/referrals", permission: "products.view" },
+          { label: "Referral activity", href: "/admin/products/referrals/activity", permission: "products.view" },
+          { label: "Promo codes", href: "/admin/products/promotions", permission: "products.view" },
+          { label: "Discount events", href: "/admin/products/discount-events", permission: "products.view" },
+          { label: "Funding promotion", href: "/admin/products/funding-promotions", permission: "settings.manage" },
+          { label: "App download reward", href: "/admin/products/app-download-reward", permission: "settings.manage" },
+        ],
       },
       {
         label: "Announcement",

@@ -4,14 +4,12 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { btnDanger, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
 import { APK_MIME, formatBytes, MAX_APK_BYTES, nextAppReleaseVersion, type DownloadVideo, type Release } from "@/lib/downloads";
-import type { AppDownloadRewardSettings } from "@/lib/db/app-download-reward";
 import { formatWhen } from "@/lib/format";
 import {
   addVideo,
   prepareApkUpload,
   removeRelease,
   removeVideo,
-  saveDownloadRewardCampaign,
   saveRelease,
   setReleaseActive,
   setVideoActive,
@@ -43,14 +41,10 @@ export function DownloadsManager({
   releases,
   videos,
   downloadTotals,
-  rewardSettings,
-  rewardStats,
 }: {
   releases: Release[];
   videos: DownloadVideo[];
   downloadTotals: { all: number; active: number };
-  rewardSettings: AppDownloadRewardSettings;
-  rewardStats: { verified: number; claimed: number };
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -65,9 +59,6 @@ export function DownloadsManager({
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const [rewardEnabled, setRewardEnabled] = useState(rewardSettings.enabled);
-  const [rewardClaimCap, setRewardClaimCap] = useState(String(rewardSettings.claimCap));
-  const [rewardDuration, setRewardDuration] = useState(String(rewardSettings.durationDays));
   const uploading = progress !== null;
 
   async function upload() {
@@ -148,91 +139,6 @@ export function DownloadsManager({
           <p className="mt-1 text-3xl font-bold tabular-nums">{downloadTotals.all.toLocaleString()}</p>
         </div>
         <p className={`text-sm ${muted} sm:col-span-2`}>Counts are download requests for the VTU Android app, not confirmed installs. Per-release counts and status are listed below.</p>
-      </section>
-
-      <section className={card}>
-        <h2 className="font-semibold">1GB app download reward</h2>
-        <p className={`mt-1 text-sm ${muted}`}>
-          Customers verify the official app, complete a successful in-app purchase, then claim one 1GB data bundle
-          for their registered phone.
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-gray-200 p-4 dark:border-white/10">
-            <p className={`text-sm ${muted}`}>Verified app users</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{rewardStats.verified.toLocaleString()}</p>
-          </div>
-          <div className="rounded-xl border border-gray-200 p-4 dark:border-white/10">
-            <p className={`text-sm ${muted}`}>Rewards reserved or delivered</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">
-              {rewardStats.claimed.toLocaleString()} / {rewardSettings.claimCap.toLocaleString()}
-            </p>
-          </div>
-        </div>
-        <form
-          className="mt-4 space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            run(() =>
-              saveDownloadRewardCampaign({
-                enabled: rewardEnabled,
-                claimCap: Number(rewardClaimCap),
-                durationDays: Number(rewardDuration),
-              }),
-            );
-          }}
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-sm font-medium">Maximum reward claims</span>
-              <input
-                className={inputClass()}
-                type="number"
-                min={1}
-                max={1_000_000}
-                step={1}
-                required
-                value={rewardClaimCap}
-                onChange={(event) => setRewardClaimCap(event.target.value)}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-sm font-medium">Campaign duration (days)</span>
-              <input
-                className={inputClass()}
-                type="number"
-                min={1}
-                max={365}
-                step={1}
-                required
-                value={rewardDuration}
-                onChange={(event) => setRewardDuration(event.target.value)}
-              />
-            </label>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={rewardEnabled}
-              onChange={(event) => setRewardEnabled(event.target.checked)}
-            />
-            Enable the campaign
-          </label>
-          {rewardSettings.endsAt && (
-            <p className={`text-sm ${muted}`}>
-              Current campaign window ends {formatWhen(rewardSettings.endsAt)}. Disable and re-enable to start a new
-              window; customers can still claim only once.
-            </p>
-          )}
-          <p className={`text-sm ${muted}`}>
-            App verification also needs Firebase App Check configured on the server with
-            <code className="mx-1">FIREBASE_SERVICE_ACCOUNT_JSON</code> and
-            <code className="mx-1">FIREBASE_APP_CHECK_APP_ID</code>. Set up App Check for the app in Firebase Console
-            before enabling.
-          </p>
-          <button type="submit" className={btnPrimary} disabled={pending}>
-            {pending ? "Saving..." : "Save reward campaign"}
-          </button>
-        </form>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
