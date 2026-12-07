@@ -37,8 +37,8 @@ export function SiteSettingsManager({
   const [tab, setTab] = useState("general");
   const tabs: TabItem[] = [
     { id: "general", label: "General" },
-    { id: "vtu-app", label: "VTU app" },
-    { id: "funding-reward-settings", label: "Funding reward settings" },
+    { id: "vtu-app", label: "App" },
+    { id: "funding-reward-settings", label: "Funding reward" },
     { id: "data-pruning", label: "Data pruning" },
   ];
 
