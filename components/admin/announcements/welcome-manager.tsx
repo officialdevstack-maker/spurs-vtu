@@ -82,7 +82,7 @@ function sanitizePreview(html: string): string {
     for (const attribute of Array.from(element.attributes)) {
       const name = attribute.name.toLowerCase();
       const allowed = tag === "a"
-        ? ["href", "target", "rel"].includes(name)
+        ? name === "href"
         : tag === "img"
           ? ["src", "alt", "width", "height"].includes(name)
           : tag === "iframe"

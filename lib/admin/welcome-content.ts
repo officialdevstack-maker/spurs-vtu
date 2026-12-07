@@ -9,7 +9,7 @@ const welcomeHtmlOptions: sanitizeHtml.IOptions = {
     "i", "iframe", "img", "li", "ol", "p", "span", "strong", "u", "ul",
   ],
   allowedAttributes: {
-    a: ["href", "target", "rel"],
+    a: ["href"],
     font: ["color"],
     iframe: ["allow", "allowfullscreen", "frameborder", "loading", "src", "title"],
     img: ["alt", "height", "src", "width"],

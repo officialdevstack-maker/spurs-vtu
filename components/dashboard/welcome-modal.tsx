@@ -52,7 +52,7 @@ export function WelcomeModal({ title, body, ctaLabel, ctaHref, version }: { titl
       onCancel={(event) => { event.preventDefault(); void dismiss(); }}
       onClick={(event) => { if (event.target === event.currentTarget) void dismiss(); }}
       aria-labelledby="welcome-title"
-      className="relative m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-[#12343B] shadow-2xl backdrop:bg-black/50 dark:bg-[#10262B] dark:text-[#EEF3F4]"
+      className="welcome-modal relative m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-[#12343B] shadow-2xl backdrop:bg-black/50 dark:bg-[#10262B] dark:text-[#EEF3F4]"
     >
       <div className="flex items-start justify-between gap-4">
         <Image src="/logo.png" alt="" width={44} height={44} className="rounded-xl" />
