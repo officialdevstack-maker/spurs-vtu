@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
 import { AIRTIME_DATA_PATH, SERVICES, slugify, type DataUnit, type PackagePrice, type Service } from "@/lib/admin/airtime-data";
+import { DATA_PATH } from "@/lib/data-purchase";
 import * as db from "@/lib/db/airtime-data";
 import type { DiscountFields, PlanFields } from "@/lib/db/airtime-data";
 import { recordAudit } from "@/lib/db/audit";
@@ -40,6 +41,7 @@ async function run(
     if (!(await fn())) return NOT_FOUND;
     await options.log?.();
     revalidatePath(AIRTIME_DATA_PATH);
+    revalidatePath(DATA_PATH);
     return { ok: true, id: options.id };
   } catch (error) {
     return dbError(error, options.fk ?? "That is still in use, so it can't be changed.");
@@ -295,6 +297,7 @@ export async function syncDataPlanCatalogs(network: string): Promise<ActionResul
       },
     });
     revalidatePath(AIRTIME_DATA_PATH);
+    revalidatePath(DATA_PATH);
     return { ok: true, message };
   } catch (error) {
     console.error(
