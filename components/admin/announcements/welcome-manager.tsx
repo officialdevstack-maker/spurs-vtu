@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveWelcome } from "@/app/admin/announcements/welcome/actions";
 import { Switch } from "@/components/admin/airtime-data/panels";
@@ -133,22 +133,20 @@ function sanitizePreview(html: string): string {
 
 function RichTextEditor({ initialValue, onChange }: { initialValue: string; onChange: (html: string, textLength: number) => void }) {
   const editorRef = useRef<HTMLDivElement>(null);
-  const onChangeRef = useRef(onChange);
   const [toolbarError, setToolbarError] = useState("");
-  onChangeRef.current = onChange;
 
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
     const safeHtml = sanitizePreview(initialValue);
     editor.innerHTML = safeHtml;
-    onChangeRef.current(safeHtml, editor.innerText.length);
-  }, [initialValue]);
+    onChange(safeHtml, editor.innerText.length);
+  }, [initialValue, onChange]);
 
   function publish() {
     const editor = editorRef.current;
     if (!editor) return;
-    onChangeRef.current(editor.innerHTML, editor.innerText.length);
+    onChange(editor.innerHTML, editor.innerText.length);
   }
 
   function execute(command: string, value?: string) {
@@ -235,11 +233,11 @@ export function WelcomeManager({ popup }: { popup: WelcomePopup }) {
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
-  function updateBody(html: string, textLength: number) {
+  const updateBody = useCallback((html: string, textLength: number) => {
     setBody(html);
     setBodyLength(textLength);
     setPreviewBody(sanitizePreview(html));
-  }
+  }, []);
 
   function save() {
     setError("");

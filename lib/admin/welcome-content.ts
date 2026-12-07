@@ -31,9 +31,12 @@ const welcomeHtmlOptions: sanitizeHtml.IOptions = {
   transformTags: {
     font: (_tagName, attributes) => {
       const color = attributes.color ?? "";
+      const safeAttributes: sanitizeHtml.Attributes = /^#[\da-f]{3,8}$/i.test(color)
+        ? { style: `color: ${color}` }
+        : {};
       return {
         tagName: "span",
-        attribs: /^#[\da-f]{3,8}$/i.test(color) ? { style: `color: ${color}` } : {},
+        attribs: safeAttributes,
       };
     },
   },
