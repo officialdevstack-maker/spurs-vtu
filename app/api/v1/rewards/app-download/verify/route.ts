@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const endsAt = settings.endsAt ? new Date(settings.endsAt).getTime() : null;
     const now = Date.now();
     if (!settings.enabled || startsAt === null || now < startsAt || endsAt === null || now >= endsAt) {
-      return apiError("campaign_inactive", "The 1GB app reward is not active right now.", 409);
+      return apiError("campaign_inactive", "The app reward is not active right now.", 409);
     }
 
     await recordAppDownloadRewardInstallation(auth.ctx.customerId, verification.appId, settings.startsAt!);

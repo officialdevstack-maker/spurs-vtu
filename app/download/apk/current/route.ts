@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { connection } from "next/server";
 import { countPublicApkDownload } from "@/lib/db/downloads";
 
 function isLikelyBrowserRequest(request: Request): boolean {
@@ -9,6 +10,7 @@ function isLikelyBrowserRequest(request: Request): boolean {
 }
 
 export async function GET(request: Request) {
+  await connection();
   try {
     if (isLikelyBrowserRequest(request)) {
       await countPublicApkDownload();
