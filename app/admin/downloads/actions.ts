@@ -103,7 +103,7 @@ export async function saveDownloadRewardCampaign(input: {
     !Number.isFinite(input.minimumPurchase) ||
     input.minimumPurchase < 0 ||
     input.minimumPurchase > 1_000_000 ||
-    Math.round(input.minimumPurchase * 100) !== input.minimumPurchase * 100 ||
+    Math.abs(input.minimumPurchase * 100 - Math.round(input.minimumPurchase * 100)) > 1e-8 ||
     scheduledStartsAt === undefined ||
     scheduledEndsAt === undefined ||
     (scheduledEndsAt !== null &&
