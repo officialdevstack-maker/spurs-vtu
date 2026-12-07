@@ -31,6 +31,12 @@ export async function GET(request: Request) {
     return apiOk({
       active,
       endsAt: campaign.endsAt,
+      reward: {
+        type: campaign.rewardType,
+        value: campaign.rewardValue,
+        percentage: campaign.rewardPercentage,
+        dataSizeMb: campaign.dataSizeMb,
+      },
       claimedCount,
       claimCap: campaign.claimCap,
       installVerified: verifiedForCampaign,
@@ -42,9 +48,10 @@ export async function GET(request: Request) {
         active &&
         verifiedForCampaign &&
         hasQualifyingPurchase &&
-        !!registeredPhone &&
-        networks.length > 0 &&
-        (!claim || claim.status === "failed") &&
+        (campaign.rewardType === "cashback" || campaign.rewardType === "wallet" ||
+          (!!registeredPhone && networks.length > 0)) &&
+        (!claim || claim.status === "failed" ||
+          (claim.status === "pending" && (campaign.rewardType === "cashback" || campaign.rewardType === "wallet"))) &&
         claimedCount < campaign.claimCap,
     });
   } catch (error) {

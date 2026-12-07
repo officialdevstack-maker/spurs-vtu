@@ -26,7 +26,7 @@ export type CashbackEntry = {
   id: string;
   direction: "credit" | "debit";
   amount: number;
-  source: "earn" | "spend" | "restore" | "referral" | "adjust";
+  source: "earn" | "spend" | "restore" | "referral" | "adjust" | "app_reward";
   at: string;
 };
 

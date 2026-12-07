@@ -28,7 +28,7 @@ export async function changeCashbackBalance(input: {
   amountKobo: number;
   reference: string;
   direction: "credit" | "debit";
-  source: "earn" | "spend" | "restore" | "referral" | "adjust";
+  source: "earn" | "spend" | "restore" | "referral" | "adjust" | "app_reward";
   service?: string | null;
   note?: string | null;
   createdBy?: string | null;

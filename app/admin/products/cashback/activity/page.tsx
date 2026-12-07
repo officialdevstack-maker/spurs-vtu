@@ -7,7 +7,7 @@ import { formatNaira, formatWhen } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Cashback activity | Spur VTU" };
 
-const LABEL = { earn: "Earned", spend: "Spent", restore: "Restored", referral: "Referral", adjust: "Adjusted" } as const;
+const LABEL = { earn: "Earned", spend: "Spent", restore: "Restored", referral: "Referral", adjust: "Adjusted", app_reward: "App reward" } as const;
 
 export default async function CashbackActivityPage() {
   await connection();

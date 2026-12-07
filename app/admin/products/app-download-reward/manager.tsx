@@ -18,6 +18,10 @@ export function AppDownloadRewardManager({
   const [enabled, setEnabled] = useState(settings.enabled);
   const [claimCap, setClaimCap] = useState(String(settings.claimCap));
   const [durationDays, setDurationDays] = useState(String(settings.durationDays));
+  const [rewardType, setRewardType] = useState(settings.rewardType);
+  const [rewardValue, setRewardValue] = useState(String(settings.rewardValue));
+  const [rewardPercentage, setRewardPercentage] = useState(settings.rewardPercentage);
+  const [dataSizeMb, setDataSizeMb] = useState(String(settings.dataSizeMb));
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -28,6 +32,10 @@ export function AppDownloadRewardManager({
         enabled,
         claimCap: Number(claimCap),
         durationDays: Number(durationDays),
+        rewardType,
+        rewardValue: Number(rewardValue),
+        rewardPercentage,
+        dataSizeMb: Number(dataSizeMb),
       });
       if (!result.ok) {
         setError(result.error);
@@ -48,8 +56,8 @@ export function AppDownloadRewardManager({
       <section className={card}>
         <h2 className="font-semibold">Campaign overview</h2>
         <p className={`mt-1 text-sm ${muted}`}>
-          Customers verify the official app, complete a successful in-app purchase, then claim one 1GB data bundle
-          for their registered phone.
+          Customers verify the official app and complete a successful in-app purchase before claiming the configured
+          reward.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-gray-200 p-4 dark:border-white/10">
@@ -67,6 +75,83 @@ export function AppDownloadRewardManager({
 
       <section className={card}>
         <h2 className="font-semibold">Campaign settings</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Reward type</span>
+            <select
+              className={inputClass()}
+              value={rewardType}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (next === "cashback" || next === "wallet" || next === "airtime" || next === "data") {
+                  setRewardType(next);
+                  if (next !== "cashback" && next !== "wallet") setRewardPercentage(false);
+                }
+              }}
+            >
+              <option value="cashback">Cashback</option>
+              <option value="wallet">Main wallet credit</option>
+              <option value="airtime">Airtime</option>
+              <option value="data">Data</option>
+            </select>
+          </label>
+          {rewardType !== "data" ? (
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">
+                {rewardType === "airtime"
+                  ? "Airtime amount (naira)"
+                  : rewardPercentage
+                    ? "Reward percentage (%)"
+                    : "Reward amount (naira)"}
+              </span>
+              <input
+                className={inputClass()}
+                type="number"
+                min={0.01}
+                max={rewardPercentage ? 100 : 1_000_000}
+                step={0.01}
+                required
+                value={rewardValue}
+                onChange={(event) => setRewardValue(event.target.value)}
+              />
+              {(rewardType === "cashback" || rewardType === "wallet") && (
+                <span className={`mt-1 block text-xs ${muted}`}>
+                  {rewardPercentage ? "Enter a percentage from 0 to 100." : "Enter a fixed naira amount."}
+                </span>
+              )}
+            </label>
+          ) : (
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">Data size (MB)</span>
+              <input
+                className={inputClass()}
+                type="number"
+                min={1}
+                max={1_048_576}
+                step={1}
+                required
+                value={dataSizeMb}
+                onChange={(event) => setDataSizeMb(event.target.value)}
+              />
+              <span className={`mt-1 block text-xs ${muted}`}>Customers choose their network when claiming.</span>
+            </label>
+          )}
+        </div>
+        {(rewardType === "cashback" || rewardType === "wallet") && (
+          <label className="mt-4 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={rewardPercentage}
+              onChange={(event) => setRewardPercentage(event.target.checked)}
+            />
+            Set amount as a percentage of the qualifying purchase
+          </label>
+        )}
+        {(rewardType === "airtime" || rewardType === "data") && (
+          <p className={`mt-3 text-sm ${muted}`}>
+            Customers select their mobile network. Airtime is delivered to their registered phone number.
+          </p>
+        )}
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Maximum reward claims</span>

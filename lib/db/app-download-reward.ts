@@ -2,12 +2,18 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getPool } from "@/lib/db";
 import { recordActivity } from "@/lib/db/activity";
+import { changeCashbackBalance } from "@/lib/db/cashback";
+import { changeWalletBalance } from "@/lib/db/wallet";
 import type { TxStatus } from "@/lib/dashboard-data";
 
 export type AppDownloadRewardSettings = {
   enabled: boolean;
   claimCap: number;
   durationDays: number;
+  rewardType: "cashback" | "wallet" | "airtime" | "data";
+  rewardValue: number;
+  rewardPercentage: boolean;
+  dataSizeMb: number;
   startsAt: string | null;
   endsAt: string | null;
 };
@@ -26,8 +32,10 @@ export type AppDownloadRewardPlan = {
 };
 
 export type AppDownloadRewardClaim = {
-  transactionId: string;
-  networkId: string;
+  transactionId: string | null;
+  networkId: string | null;
+  rewardType: AppDownloadRewardSettings["rewardType"];
+  amount: number | null;
   status: TxStatus;
   createdAt: string;
 };
@@ -37,6 +45,7 @@ export type AppDownloadRewardEligibility = {
   claimedCount: number;
   installVerifiedAt: string | null;
   hasQualifyingPurchase: boolean;
+  qualifyingPurchaseAmount: number | null;
   registeredPhone: string | null;
   claim: AppDownloadRewardClaim | null;
 };
@@ -46,10 +55,15 @@ export async function getAppDownloadRewardSettings(): Promise<AppDownloadRewardS
     enabled: boolean;
     claim_cap: number;
     duration_days: number;
+    reward_type: AppDownloadRewardSettings["rewardType"];
+    reward_value: string;
+    reward_percentage: boolean;
+    data_size_mb: number;
     starts_at: Date | null;
     ends_at: Date | null;
   }>(
-    `select enabled, claim_cap, duration_days, starts_at,
+    `select enabled, claim_cap, duration_days, reward_type, reward_value::text,
+            reward_percentage, data_size_mb, starts_at,
             starts_at + make_interval(days => duration_days) as ends_at
        from app_download_reward_settings
       where id = 'main'`,
@@ -60,6 +74,10 @@ export async function getAppDownloadRewardSettings(): Promise<AppDownloadRewardS
     enabled: row.enabled,
     claimCap: row.claim_cap,
     durationDays: row.duration_days,
+    rewardType: row.reward_type,
+    rewardValue: Number(row.reward_value),
+    rewardPercentage: row.reward_percentage,
+    dataSizeMb: row.data_size_mb,
     startsAt: row.starts_at?.toISOString() ?? null,
     endsAt: row.ends_at?.toISOString() ?? null,
   };
@@ -71,13 +89,33 @@ export async function getAppDownloadRewardStats(): Promise<{ verified: number; c
        (select count(*) from app_download_reward_installs)::text as verified,
        (select count(*)
           from app_download_reward_claims c
-          join transactions t on t.id = c.transaction_id
-         where t.status in ('pending', 'success'))::text as claimed`,
+          left join transactions t on t.id = c.transaction_id
+         where coalesce(t.status, c.status) in ('pending', 'success'))::text as claimed`,
   );
   return { verified: Number(rows[0]?.verified ?? 0), claimed: Number(rows[0]?.claimed ?? 0) };
 }
 
 export async function getAppDownloadRewardNetworks(): Promise<AppDownloadRewardNetwork[]> {
+  const campaign = await getAppDownloadRewardSettings();
+  if (campaign.rewardType === "airtime") {
+    const { rows } = await getPool().query<AppDownloadRewardNetwork>(
+      `select distinct n.id, n.name
+         from networks n
+         join network_data_types nt on nt.network_id = n.id and nt.enabled
+         join data_types dt on dt.id = nt.type_id and dt.service = 'airtime'
+         join airtime_discounts d on d.network_id = n.id and d.type_id = dt.id and d.active
+                                   and d.min_amount <= $1 and d.max_amount >= $1
+        where n.enabled
+          and exists (
+            select 1 from providers pr
+            join provider_endpoints e on e.provider_id = pr.id and e.service = 'airtime' and e.active
+            where pr.enabled and (d.provider_id is null or pr.id = d.provider_id))
+        order by n.name`,
+      [campaign.rewardValue],
+    );
+    return rows;
+  }
+  if (campaign.rewardType !== "data") return [];
   const { rows } = await getPool().query<{ id: string; name: string }>(
     `select distinct n.id, n.name
        from networks n
@@ -85,18 +123,22 @@ export async function getAppDownloadRewardNetworks(): Promise<AppDownloadRewardN
        join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
        join data_types dt on dt.id = p.type_id and dt.service = 'data'
       where n.enabled
-        and ((p.unit = 'gb' and p.volume = 1) or (p.unit = 'mb' and p.volume = 1024))
+        and (case when p.unit = 'gb' then p.volume * 1024 else p.volume end) = $1
         and exists (
           select 1
             from providers pr
             join provider_endpoints e on e.provider_id = pr.id and e.service = 'data' and e.active
            where pr.enabled and (p.provider_id is null or pr.id = p.provider_id))
       order by n.name`,
+    [campaign.dataSizeMb],
   );
   return rows;
 }
 
-export async function getAppDownloadRewardPlan(networkId: string): Promise<AppDownloadRewardPlan | null> {
+export async function getAppDownloadRewardPlan(
+  networkId: string,
+  dataSizeMb = 1024,
+): Promise<AppDownloadRewardPlan | null> {
   const { rows } = await getPool().query<{
     id: string;
     network_id: string;
@@ -114,7 +156,7 @@ export async function getAppDownloadRewardPlan(networkId: string): Promise<AppDo
        join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
        join data_types dt on dt.id = p.type_id and dt.service = 'data'
       where p.network_id = $1 and p.active
-        and ((p.unit = 'gb' and p.volume = 1) or (p.unit = 'mb' and p.volume = 1024))
+        and (case when p.unit = 'gb' then p.volume * 1024 else p.volume end) = $2
         and exists (
           select 1
             from providers pr
@@ -122,7 +164,7 @@ export async function getAppDownloadRewardPlan(networkId: string): Promise<AppDo
            where pr.enabled and (p.provider_id is null or pr.id = p.provider_id))
       order by p.cost, p.price
       limit 1`,
-    [networkId],
+    [networkId, dataSizeMb],
   );
   const row = rows[0];
   return row
@@ -139,6 +181,53 @@ export async function getAppDownloadRewardPlan(networkId: string): Promise<AppDo
     : null;
 }
 
+export async function getAppDownloadRewardAirtime(networkId: string, amount: number): Promise<{
+  networkId: string;
+  networkName: string;
+  typeId: string;
+  typeLabel: string;
+  discount: number;
+  providerId: string | null;
+  providerDiscount: number | null;
+} | null> {
+  const { rows } = await getPool().query<{
+    network_name: string;
+    type_id: string;
+    type_label: string;
+    discount: string;
+    provider_id: string | null;
+    provider_discount: string | null;
+  }>(
+    `select n.name as network_name, dt.id as type_id, dt.label as type_label,
+            d.discount::text, d.provider_id, d.provider_discount::text
+       from networks n
+       join network_data_types nt on nt.network_id = n.id and nt.enabled
+       join data_types dt on dt.id = nt.type_id and dt.service = 'airtime'
+       join airtime_discounts d on d.network_id = n.id and d.type_id = dt.id and d.active
+                                  and d.min_amount <= $2 and d.max_amount >= $2
+      where n.id = $1 and n.enabled
+        and exists (
+          select 1 from providers pr
+          join provider_endpoints e on e.provider_id = pr.id and e.service = 'airtime' and e.active
+          where pr.enabled and (d.provider_id is null or pr.id = d.provider_id))
+      order by dt.created_at, d.discount desc
+      limit 1`,
+    [networkId, amount],
+  );
+  const row = rows[0];
+  return row
+    ? {
+        networkId,
+        networkName: row.network_name,
+        typeId: row.type_id,
+        typeLabel: row.type_label,
+        discount: Number(row.discount),
+        providerId: row.provider_id,
+        providerDiscount: row.provider_discount === null ? null : Number(row.provider_discount),
+      }
+    : null;
+}
+
 export async function getAppDownloadRewardEligibility(customerId: string): Promise<AppDownloadRewardEligibility> {
   const pool = getPool();
   const [campaign, stats, customer, installation, purchase, claim] = await Promise.all([
@@ -149,23 +238,31 @@ export async function getAppDownloadRewardEligibility(customerId: string): Promi
       "select verified_at from app_download_reward_installs where customer_id = $1",
       [customerId],
     ),
-    pool.query<{ eligible: boolean }>(
-      `select exists (
-         select 1
-           from transactions t
-           join app_download_reward_installs i on i.customer_id = t.customer_id
-          where t.customer_id = $1
-            and t.platform = 'app'
-            and t.service in ('airtime', 'data', 'cable', 'electricity')
-            and t.status = 'success'
-            and t.created_at > i.verified_at
-       ) as eligible`,
+    pool.query<{ amount: string }>(
+      `select t.amount::text
+         from transactions t
+         join app_download_reward_installs i on i.customer_id = t.customer_id
+        where t.customer_id = $1
+          and t.platform = 'app'
+          and t.service in ('airtime', 'data', 'cable', 'electricity')
+          and t.status = 'success'
+          and t.created_at > i.verified_at
+        order by t.created_at
+        limit 1`,
       [customerId],
     ),
-    pool.query<{ transaction_id: string; network_id: string; status: TxStatus; created_at: Date }>(
-      `select c.transaction_id, c.network_id, t.status, c.created_at
+    pool.query<{
+      transaction_id: string | null;
+      network_id: string | null;
+      reward_type: AppDownloadRewardSettings["rewardType"];
+      amount_kobo: string | null;
+      status: TxStatus;
+      created_at: Date;
+    }>(
+      `select c.transaction_id, c.network_id, c.reward_type, c.amount_kobo::text,
+              coalesce(t.status, c.status) as status, c.created_at
          from app_download_reward_claims c
-         join transactions t on t.id = c.transaction_id
+         left join transactions t on t.id = c.transaction_id
         where c.customer_id = $1`,
       [customerId],
     ),
@@ -176,12 +273,15 @@ export async function getAppDownloadRewardEligibility(customerId: string): Promi
     campaign,
     claimedCount: stats.claimed,
     installVerifiedAt: install?.verified_at.toISOString() ?? null,
-    hasQualifyingPurchase: purchase.rows[0]?.eligible ?? false,
+    hasQualifyingPurchase: !!purchase.rows[0],
+    qualifyingPurchaseAmount: purchase.rows[0] ? Number(purchase.rows[0].amount) : null,
     registeredPhone: customer.rows[0]?.phone ?? null,
     claim: row
       ? {
           transactionId: row.transaction_id,
           networkId: row.network_id,
+          rewardType: row.reward_type,
+          amount: row.amount_kobo === null ? null : Number(row.amount_kobo) / 100,
           status: row.status,
           createdAt: row.created_at.toISOString(),
         }
@@ -217,8 +317,12 @@ export type RewardClaimReservation =
 export async function reserveAppDownloadRewardClaim(input: {
   customerId: string;
   transactionId: string;
+  service: "airtime" | "data";
+  title: string;
+  cost: number | null;
   networkId: string;
-  plan: AppDownloadRewardPlan;
+  planId: string | null;
+  providerId: string | null;
   phone: string;
 }): Promise<RewardClaimReservation> {
   const pool = getPool();
@@ -231,8 +335,9 @@ export async function reserveAppDownloadRewardClaim(input: {
       claim_cap: number;
       starts_at: Date | null;
       duration_days: number;
+      reward_type: AppDownloadRewardSettings["rewardType"];
     }>(
-      `select enabled, claim_cap, starts_at, duration_days
+      `select enabled, claim_cap, starts_at, duration_days, reward_type
          from app_download_reward_settings
         where id = 'main'
         for update`,
@@ -241,6 +346,7 @@ export async function reserveAppDownloadRewardClaim(input: {
     if (
       !campaign?.enabled ||
       !campaign.starts_at ||
+      campaign.reward_type !== input.service ||
       Date.now() >= campaign.starts_at.getTime() + campaign.duration_days * 86_400_000
     ) {
       await client.query("rollback");
@@ -266,10 +372,10 @@ export async function reserveAppDownloadRewardClaim(input: {
       return { kind: "already_claimed" };
     }
 
-    const existing = await client.query<{ transaction_id: string; status: TxStatus }>(
-      `select c.transaction_id, t.status
+    const existing = await client.query<{ transaction_id: string | null; status: TxStatus }>(
+      `select c.transaction_id, coalesce(t.status, c.status) as status
          from app_download_reward_claims c
-         join transactions t on t.id = c.transaction_id
+         left join transactions t on t.id = c.transaction_id
         where c.customer_id = $1
         for update of c`,
       [input.customerId],
@@ -277,15 +383,19 @@ export async function reserveAppDownloadRewardClaim(input: {
     const prior = existing.rows[0];
     if (prior && prior.status !== "failed") {
       await client.query("commit");
-      return { kind: "existing", transactionId: prior.transaction_id, status: prior.status };
+      if (prior.transaction_id) {
+        return { kind: "existing", transactionId: prior.transaction_id, status: prior.status };
+      }
+      await client.query("rollback");
+      return { kind: "already_claimed" };
     }
 
     if (!prior) {
       const count = await client.query<{ count: string }>(
         `select count(*)::text as count
            from app_download_reward_claims c
-           join transactions t on t.id = c.transaction_id
-          where t.status in ('pending', 'success')`,
+           left join transactions t on t.id = c.transaction_id
+          where coalesce(t.status, c.status) in ('pending', 'success')`,
       );
       if (Number(count.rows[0]?.count ?? 0) >= campaign.claim_cap) {
         await client.query("rollback");
@@ -296,31 +406,34 @@ export async function reserveAppDownloadRewardClaim(input: {
     await client.query(
       `insert into transactions
          (id, customer_id, service, title, detail, amount, cost, network_id, plan_id, provider_id, phone, platform)
-       values ($1, $2, 'data', $3, $4, 0, $5, $6, $7, $8, $9, 'app')`,
+       values ($1, $2, $3, $4, $5, 0, $6, $7, $8, $9, $10, 'app')`,
       [
         input.transactionId,
         input.customerId,
-        `1GB ${input.plan.networkName} app download reward`,
+        input.service,
+        input.title,
         input.phone,
-        input.plan.cost,
-        input.plan.networkId,
-        input.plan.id,
-        input.plan.providerId,
+        input.cost,
+        input.networkId,
+        input.planId,
+        input.providerId,
         input.phone,
       ],
     );
     if (prior) {
       await client.query(
         `update app_download_reward_claims
-            set transaction_id = $2, network_id = $3, created_at = now()
+            set claim_reference = $2, transaction_id = $2, network_id = $3,
+                reward_type = $4, amount_kobo = null, status = 'pending', created_at = now()
           where customer_id = $1`,
-        [input.customerId, input.transactionId, input.networkId],
+        [input.customerId, input.transactionId, input.networkId, input.service],
       );
     } else {
       await client.query(
-        `insert into app_download_reward_claims (customer_id, transaction_id, network_id)
-         values ($1, $2, $3)`,
-        [input.customerId, input.transactionId, input.networkId],
+        `insert into app_download_reward_claims
+           (customer_id, claim_reference, transaction_id, network_id, reward_type, status)
+         values ($1, $2, $2, $3, $4, 'pending')`,
+        [input.customerId, input.transactionId, input.networkId, input.service],
       );
     }
     await client.query("commit");
@@ -339,27 +452,232 @@ export async function reserveAppDownloadRewardClaim(input: {
       category: "customer",
       customerId: input.customerId,
       event: "purchase.started",
-      summary: "Started 1GB app download reward delivery",
+      summary: `Started app ${input.service} reward delivery`,
       meta: { platform: "app" },
     });
   }
   return { kind: "reserved", transactionId: input.transactionId };
 }
 
+export async function claimAppDownloadCashReward(customerId: string): Promise<
+  | { kind: "claimed"; rewardType: "cashback" | "wallet"; amount: number; status: "success" }
+  | { kind: "existing"; rewardType: "cashback" | "wallet"; amount: number; status: TxStatus }
+  | { kind: "inactive" }
+  | { kind: "ineligible" }
+  | { kind: "cap_reached" }
+  | { kind: "wrong_reward" }
+  | { kind: "already_claimed" }
+> {
+  const client = await getPool().connect();
+  let claimReference: string;
+  let rewardType: "cashback" | "wallet";
+  let amountKobo: number;
+  let isExisting = false;
+  try {
+    await client.query("begin");
+    const settings = await client.query<{
+      enabled: boolean;
+      claim_cap: number;
+      starts_at: Date | null;
+      duration_days: number;
+      reward_type: string;
+      reward_value: string;
+      reward_percentage: boolean;
+    }>(
+      `select enabled, claim_cap, starts_at, duration_days, reward_type,
+              reward_value::text, reward_percentage
+         from app_download_reward_settings
+        where id = 'main'
+        for update`,
+    );
+    const campaign = settings.rows[0];
+    if (
+      !campaign?.enabled ||
+      !campaign.starts_at ||
+      Date.now() >= campaign.starts_at.getTime() + campaign.duration_days * 86_400_000
+    ) {
+      await client.query("rollback");
+      return { kind: "inactive" };
+    }
+    if (campaign.reward_type !== "cashback" && campaign.reward_type !== "wallet") {
+      await client.query("rollback");
+      return { kind: "wrong_reward" };
+    }
+    rewardType = campaign.reward_type;
+
+    const eligible = await client.query<{ amount: string }>(
+      `select t.amount::text
+         from transactions t
+         join app_download_reward_installs i on i.customer_id = t.customer_id
+        where t.customer_id = $1 and i.verified_at >= $2
+          and t.platform = 'app'
+          and t.service in ('airtime', 'data', 'cable', 'electricity')
+          and t.status = 'success' and t.created_at > i.verified_at
+        order by t.created_at limit 1`,
+      [customerId, campaign.starts_at],
+    );
+    if (!eligible.rows[0]) {
+      await client.query("rollback");
+      return { kind: "ineligible" };
+    }
+
+    const priorResult = await client.query<{
+      claim_reference: string;
+      amount_kobo: string | null;
+      reward_type: AppDownloadRewardSettings["rewardType"];
+      status: TxStatus;
+    }>(
+      `select c.claim_reference, c.amount_kobo::text, c.reward_type,
+              coalesce(t.status, c.status) as status
+         from app_download_reward_claims c
+         left join transactions t on t.id = c.transaction_id
+        where c.customer_id = $1
+        for update of c`,
+      [customerId],
+    );
+    const prior = priorResult.rows[0];
+    if (prior?.status === "success") {
+      await client.query("commit");
+      if (prior.reward_type !== "cashback" && prior.reward_type !== "wallet") {
+        return { kind: "already_claimed" };
+      }
+      return {
+        kind: "existing",
+        rewardType: prior.reward_type,
+        amount: Number(prior.amount_kobo ?? 0) / 100,
+        status: "success",
+      };
+    }
+    if (prior?.status === "pending" && prior.reward_type !== rewardType) {
+      await client.query("rollback");
+      return { kind: "already_claimed" };
+    }
+    isExisting = !!prior && prior.status === "pending";
+    if (isExisting) {
+      claimReference = prior.claim_reference;
+      amountKobo = Number(prior.amount_kobo);
+    } else {
+      const count = await client.query<{ count: string }>(
+        `select count(*)::text as count
+           from app_download_reward_claims c
+           left join transactions t on t.id = c.transaction_id
+          where coalesce(t.status, c.status) in ('pending', 'success')`,
+      );
+      if (Number(count.rows[0]?.count ?? 0) >= campaign.claim_cap) {
+        await client.query("rollback");
+        return { kind: "cap_reached" };
+      }
+      const baseKobo = Math.round(Number(eligible.rows[0].amount) * 100);
+      amountKobo = campaign.reward_percentage
+        ? Math.round((baseKobo * Number(campaign.reward_value)) / 100)
+        : Math.round(Number(campaign.reward_value) * 100);
+      if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
+        throw new Error("Calculated app reward is not a valid amount.");
+      }
+      claimReference = randomUUID();
+      await client.query(
+        `insert into app_download_reward_claims
+           (customer_id, claim_reference, reward_type, amount_kobo, status)
+         values ($1, $2, $3, $4, 'pending')
+         on conflict (customer_id) do update
+           set claim_reference = excluded.claim_reference,
+               transaction_id = null, network_id = null,
+               reward_type = excluded.reward_type,
+               amount_kobo = excluded.amount_kobo,
+               status = 'pending', created_at = now()`,
+        [customerId, claimReference, rewardType, amountKobo],
+      );
+    }
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch((rollbackError: unknown) => {
+      console.error("[app-download-reward] Could not roll back cash reward", rollbackError);
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  const amount = amountKobo / 100;
+  if (rewardType === "cashback") {
+    await changeCashbackBalance({
+      customerId,
+      amountKobo,
+      reference: `app_reward:${claimReference}`,
+      direction: "credit",
+      source: "app_reward",
+      note: "App reward campaign",
+    });
+  } else {
+    await changeWalletBalance({
+      customerId,
+      amountKobo,
+      reference: `app_reward:${claimReference}`,
+      direction: "credit",
+      source: "app_reward",
+    });
+    await getPool().query(
+      `insert into transactions
+         (id, customer_id, service, title, detail, amount, direction, status, platform)
+       values ($1, $2, 'wallet', 'App reward', 'Reward campaign wallet credit', $3, 'credit', 'success', 'app')
+       on conflict (id) do nothing`,
+      [claimReference, customerId, amount],
+    );
+    await getPool().query(
+      `update app_download_reward_claims
+          set transaction_id = $2
+        where customer_id = $1 and claim_reference = $2`,
+      [customerId, claimReference],
+    );
+  }
+  await getPool().query(
+    `update app_download_reward_claims
+        set status = 'success'
+      where customer_id = $1 and claim_reference = $2`,
+    [customerId, claimReference],
+  );
+  if (!isExisting) {
+    void recordActivity({
+      category: "customer",
+      customerId,
+      event: "reward.claimed",
+      summary: `Claimed app ${rewardType} reward`,
+      meta: { rewardType, amount },
+    });
+  }
+  return { kind: "claimed", rewardType, amount, status: "success" };
+}
+
 export async function saveAppDownloadRewardSettings(input: {
   enabled: boolean;
   claimCap: number;
   durationDays: number;
+  rewardType: AppDownloadRewardSettings["rewardType"];
+  rewardValue: number;
+  rewardPercentage: boolean;
+  dataSizeMb: number;
 }): Promise<void> {
   await getPool().query(
     `update app_download_reward_settings
         set enabled = $1,
             claim_cap = $2,
             duration_days = $3,
+            reward_type = $4,
+            reward_value = $5,
+            reward_percentage = $6,
+            data_size_mb = $7,
             starts_at = case when $1 and not enabled then now() else starts_at end,
             updated_at = now()
       where id = 'main'`,
-    [input.enabled, input.claimCap, input.durationDays],
+    [
+      input.enabled,
+      input.claimCap,
+      input.durationDays,
+      input.rewardType,
+      input.rewardValue,
+      input.rewardPercentage,
+      input.dataSizeMb,
+    ],
   );
 }
 

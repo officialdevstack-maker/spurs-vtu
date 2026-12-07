@@ -13,6 +13,8 @@ export type DownloadsResult = { ok: true; warning?: string } | { ok: false; erro
 export type PrepareResult = { ok: true; url: string; key: string } | { ok: false; error: string };
 
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
+const isAppRewardType = (value: unknown): value is "cashback" | "wallet" | "airtime" | "data" =>
+  value === "cashback" || value === "wallet" || value === "airtime" || value === "data";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UPLOAD_KEY = /^uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.apk$/i;
 
@@ -29,6 +31,10 @@ export async function saveDownloadRewardCampaign(input: {
   enabled: unknown;
   claimCap: unknown;
   durationDays: unknown;
+  rewardType: unknown;
+  rewardValue: unknown;
+  rewardPercentage: unknown;
+  dataSizeMb: unknown;
 }): Promise<DownloadsResult> {
   const admin = await requirePermission("settings.manage");
   if (
@@ -40,9 +46,22 @@ export async function saveDownloadRewardCampaign(input: {
     typeof input?.durationDays !== "number" ||
     !Number.isSafeInteger(input.durationDays) ||
     input.durationDays < 1 ||
-    input.durationDays > 365
+    input.durationDays > 365 ||
+    !isAppRewardType(input?.rewardType) ||
+    typeof input?.rewardValue !== "number" ||
+    !Number.isFinite(input.rewardValue) ||
+    input.rewardValue <= 0 ||
+    input.rewardValue > 1_000_000 ||
+    typeof input?.rewardPercentage !== "boolean" ||
+    (input.rewardPercentage && input.rewardValue > 100) ||
+    (input.rewardPercentage && input.rewardType !== "cashback" && input.rewardType !== "wallet") ||
+    (input.rewardType === "airtime" && !Number.isSafeInteger(input.rewardValue)) ||
+    typeof input?.dataSizeMb !== "number" ||
+    !Number.isSafeInteger(input.dataSizeMb) ||
+    input.dataSizeMb < 1 ||
+    input.dataSizeMb > 1_048_576
   ) {
-    return fail("Set a claim limit from 1 to 1,000,000 and a duration from 1 to 365 days.");
+    return fail("Check the reward type, amount, data size, claim limit and campaign duration.");
   }
 
   try {
@@ -50,12 +69,24 @@ export async function saveDownloadRewardCampaign(input: {
       enabled: input.enabled,
       claimCap: input.claimCap,
       durationDays: input.durationDays,
+      rewardType: input.rewardType,
+      rewardValue: input.rewardValue,
+      rewardPercentage: input.rewardPercentage,
+      dataSizeMb: input.dataSizeMb,
     });
     await recordAudit(admin, {
       action: "app_download_reward.update",
       target: "main",
-      summary: `${input.enabled ? "Enabled" : "Disabled"} the 1GB app download reward campaign`,
-      meta: { enabled: input.enabled, claimCap: input.claimCap, durationDays: input.durationDays },
+      summary: `${input.enabled ? "Enabled" : "Disabled"} the app reward campaign`,
+      meta: {
+        enabled: input.enabled,
+        claimCap: input.claimCap,
+        durationDays: input.durationDays,
+        rewardType: input.rewardType,
+        rewardValue: input.rewardValue,
+        rewardPercentage: input.rewardPercentage,
+        dataSizeMb: input.dataSizeMb,
+      },
     });
     refreshDownloads();
     return { ok: true };
