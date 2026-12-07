@@ -554,85 +554,85 @@ export function DataPlansPanel({ network, types: allTypes, commit }: PanelProps)
 
             <div className={`${tableWrap} hidden xl:block`}>
               <table className="w-full min-w-[48rem] text-sm">
-              <thead className="border-b border-gray-200 dark:border-white/10">
-                <tr>
-                  <th scope="col" className={th}>Plan</th>
-                  <th scope="col" className={th}>Type</th>
-                  <th scope="col" className={th}>Provider</th>
-                  <th scope="col" className={`${th} text-right`}>Cost</th>
-                  <th scope="col" className={`${th} text-right`}>Price</th>
-                  <th scope="col" className={`${th} text-right`}>Active</th>
-                  <th scope="col" className={`${th} text-right`}>
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className={tableBody}>
-                {visible.map((plan) => {
-                  const label = `${plan.size} ${typeLabel(types, plan.type)} plan`;
-                  return (
-                    <tr key={plan.id}>
-                      <td className={td}>
-                        <p className="font-medium">{plan.size}</p>
-                        <p className="text-gray-600 dark:text-[#9FB3B7]">{plan.validity}</p>
-                      </td>
-                      <td className={td}>
-                        <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold dark:bg-white/10">
-                          {typeLabel(types, plan.type)}
-                        </span>
-                      </td>
-                      <td className={td}>
-                        <p>{plan.providerName ?? "Any provider"}</p>
-                        {plan.providerPlanId && (
-                          <p className="font-[family-name:var(--font-geist-mono)] text-xs text-gray-600 dark:text-[#9FB3B7]">
-                            ID {plan.providerPlanId}
-                          </p>
-                        )}
-                      </td>
-                      <td className={`${td} text-right tabular-nums`}>{formatNaira(plan.cost)}</td>
-                      <td className={`${td} text-right`}>
-                        <p className="font-medium tabular-nums">{formatNaira(plan.price)}</p>
-                        {(plan.packagePrices?.length ?? 0) > 0 && (
-                          <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">
-                            +{plan.packagePrices.length} package {plan.packagePrices.length === 1 ? "price" : "prices"}
-                          </p>
-                        )}
-                      </td>
-                      <td className={td}>
-                        <div className="flex items-center justify-end gap-3">
-                          <OnOff on={plan.active} />
-                          <Switch
-                            checked={plan.active}
-                            label={`${plan.size} ${typeLabel(types, plan.type)} plan on ${network.name}`}
-                            onChange={(next) => setPlanActiveState(plan, next)}
-                          />
-                        </div>
-                      </td>
-                      <td className={td}>
-                        <div className="flex items-center justify-end gap-1">
-                          <Link
-                            href={editPlanUrl(plan.id)}
-                            aria-label={`Edit ${label}`}
-                            title="Edit"
-                            className={btnIcon}
-                          >
-                            <Pencil className="size-4" aria-hidden="true" />
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => setDeleting(plan)}
-                            aria-label={`Delete ${label}`}
-                            title="Delete"
-                            className={btnIcon}
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+                <thead className="border-b border-gray-200 dark:border-white/10">
+                  <tr>
+                    <th scope="col" className={th}>Plan</th>
+                    <th scope="col" className={th}>Type</th>
+                    <th scope="col" className={th}>Provider</th>
+                    <th scope="col" className={`${th} text-right`}>Cost</th>
+                    <th scope="col" className={`${th} text-right`}>Price</th>
+                    <th scope="col" className={`${th} text-right`}>Active</th>
+                    <th scope="col" className={`${th} text-right`}>
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className={tableBody}>
+                  {visible.map((plan) => {
+                    const label = `${plan.size} ${typeLabel(types, plan.type)} plan`;
+                    return (
+                      <tr key={plan.id}>
+                        <td className={td}>
+                          <p className="font-medium">{plan.size}</p>
+                          <p className="text-gray-600 dark:text-[#9FB3B7]">{plan.validity}</p>
+                        </td>
+                        <td className={td}>
+                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold dark:bg-white/10">
+                            {typeLabel(types, plan.type)}
+                          </span>
+                        </td>
+                        <td className={td}>
+                          <p>{plan.providerName ?? "Any provider"}</p>
+                          {plan.providerPlanId && (
+                            <p className="font-[family-name:var(--font-geist-mono)] text-xs text-gray-600 dark:text-[#9FB3B7]">
+                              ID {plan.providerPlanId}
+                            </p>
+                          )}
+                        </td>
+                        <td className={`${td} text-right tabular-nums`}>{formatNaira(plan.cost)}</td>
+                        <td className={`${td} text-right`}>
+                          <p className="font-medium tabular-nums">{formatNaira(plan.price)}</p>
+                          {(plan.packagePrices?.length ?? 0) > 0 && (
+                            <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">
+                              +{plan.packagePrices.length} package {plan.packagePrices.length === 1 ? "price" : "prices"}
+                            </p>
+                          )}
+                        </td>
+                        <td className={td}>
+                          <div className="flex items-center justify-end gap-3">
+                            <OnOff on={plan.active} />
+                            <Switch
+                              checked={plan.active}
+                              label={`${plan.size} ${typeLabel(types, plan.type)} plan on ${network.name}`}
+                              onChange={(next) => setPlanActiveState(plan, next)}
+                            />
+                          </div>
+                        </td>
+                        <td className={td}>
+                          <div className="flex items-center justify-end gap-1">
+                            <Link
+                              href={editPlanUrl(plan.id)}
+                              aria-label={`Edit ${label}`}
+                              title="Edit"
+                              className={btnIcon}
+                            >
+                              <Pencil className="size-4" aria-hidden="true" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => setDeleting(plan)}
+                              aria-label={`Delete ${label}`}
+                              title="Delete"
+                              className={btnIcon}
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
               </table>
             </div>
             <div className="mt-4 flex flex-col gap-3 text-sm text-gray-600 dark:text-[#9FB3B7] sm:flex-row sm:items-center sm:justify-between">
