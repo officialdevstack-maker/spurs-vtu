@@ -55,7 +55,8 @@ created lazily on first use.
 For now, the public download page serves the APK placed at
 `public/downloads/spur-vtu.apk`. Add the file there before deploying; the public
 download button tracks requests through `/download/apk/current` before serving
-the APK. The **Admin → App downloads** page shows the total tracked APK
+the APK. The download page reads and displays the size of that APK file. The
+**Admin → App downloads** page shows the total tracked APK
 downloads across the public APK and S3 releases. This measures download
 requests, not completed installs. Run `npm run db:migrate` to create the
 download counter table.
@@ -68,6 +69,17 @@ to a separate private key. Configure a lifecycle rule to expire abandoned
 `uploads/` objects after one day and CORS to allow `PUT` from your site with the
 `content-type` request header. Admins with **settings.manage** can manage S3
 releases and help videos under **Admin → App downloads**.
+
+The optional 1GB app download reward is managed on **Admin → App downloads**.
+It is disabled by default. Run `npm run db:migrate`, configure Firebase App
+Check for the Android app in Firebase Console with Play Integrity, and set
+`FIREBASE_SERVICE_ACCOUNT_JSON` plus `FIREBASE_APP_CHECK_APP_ID` on the VTU
+server. The app ID must match `mobilesdk_app_id` in
+`vtu-app/google-services.json`. Enable the campaign and set its claim cap and
+duration in the admin page. Customers must verify the official app, make a
+successful in-app purchase after verification, and confirm the network for
+their registered phone. The server delivers one available 1GB data plan to
+that registered number; it does not accept a replacement phone number.
 
 ## VTU wallet and payment gateway funding
 
