@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
 import { recordAudit } from "@/lib/db/audit";
+import { saveAppDownloadRewardSettings } from "@/lib/db/app-download-reward";
 import * as db from "@/lib/db/downloads";
 import { APK_MIME, MAX_APK_BYTES, extractYoutubeId } from "@/lib/downloads";
 import { inspectApkObject, presignApkUpload, promoteApkObject, removeObject } from "@/lib/storage";
@@ -22,6 +23,46 @@ function clean(value: unknown): string {
 function refreshDownloads(): void {
   revalidatePath("/admin/downloads");
   revalidatePath("/download");
+}
+
+export async function saveDownloadRewardCampaign(input: {
+  enabled: unknown;
+  claimCap: unknown;
+  durationDays: unknown;
+}): Promise<DownloadsResult> {
+  const admin = await requirePermission("settings.manage");
+  if (
+    typeof input?.enabled !== "boolean" ||
+    typeof input?.claimCap !== "number" ||
+    !Number.isSafeInteger(input.claimCap) ||
+    input.claimCap < 1 ||
+    input.claimCap > 1_000_000 ||
+    typeof input?.durationDays !== "number" ||
+    !Number.isSafeInteger(input.durationDays) ||
+    input.durationDays < 1 ||
+    input.durationDays > 365
+  ) {
+    return fail("Set a claim limit from 1 to 1,000,000 and a duration from 1 to 365 days.");
+  }
+
+  try {
+    await saveAppDownloadRewardSettings({
+      enabled: input.enabled,
+      claimCap: input.claimCap,
+      durationDays: input.durationDays,
+    });
+    await recordAudit(admin, {
+      action: "app_download_reward.update",
+      target: "main",
+      summary: `${input.enabled ? "Enabled" : "Disabled"} the 1GB app download reward campaign`,
+      meta: { enabled: input.enabled, claimCap: input.claimCap, durationDays: input.durationDays },
+    });
+    refreshDownloads();
+    return { ok: true };
+  } catch (error) {
+    console.error("[downloads] Could not update app reward campaign", error);
+    return fail("Could not save the reward campaign. Try again.");
+  }
 }
 
 export async function prepareApkUpload(input: { name: unknown; size: unknown }): Promise<PrepareResult> {

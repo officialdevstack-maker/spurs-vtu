@@ -354,7 +354,7 @@ export async function saveAppDownloadRewardSettings(input: {
         set enabled = $1,
             claim_cap = $2,
             duration_days = $3,
-            starts_at = case when $1 then coalesce(starts_at, now()) else starts_at end,
+            starts_at = case when $1 and not enabled then now() else starts_at end,
             updated_at = now()
       where id = 'main'`,
     [input.enabled, input.claimCap, input.durationDays],
