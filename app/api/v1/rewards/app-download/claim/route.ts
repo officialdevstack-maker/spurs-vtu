@@ -23,8 +23,8 @@ import type { Vars } from "@/lib/providers/fill";
 
 const rewardIneligibleMessage = (minimumPurchase: number) =>
   minimumPurchase > 0
-    ? `Verify this app and complete an in-app purchase of at least ₦${formatNumber(minimumPurchase)} before claiming your reward.`
-    : "Complete an in-app purchase and verify this app before claiming your reward.";
+    ? `Register this app installation and complete an in-app purchase of at least ₦${formatNumber(minimumPurchase)} before claiming your reward.`
+    : "Register this app installation and complete an in-app purchase before claiming your reward.";
 const unavailable = (message: string) => apiError("plan_unavailable", message, 409);
 
 export async function POST(request: Request) {
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     if (verification.reason === "unavailable") {
       return apiError("service_unavailable", "App verification is temporarily unavailable.", 503);
     }
-    return apiError("app_verification_failed", "Open the official VTU app and try again.", 403);
+    return apiError("app_verification_failed", "Register this app installation and try again.", 403);
   }
 
   const body = await readJson(request);

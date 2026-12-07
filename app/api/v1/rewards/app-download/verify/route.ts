@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (verification.reason === "unavailable") {
       return apiError("service_unavailable", "App verification is temporarily unavailable.", 503);
     }
-    return apiError("app_verification_failed", "Open the official VTU app and try again.", 403);
+    return apiError("app_verification_failed", "Register this app installation and try again.", 403);
   }
 
   try {
