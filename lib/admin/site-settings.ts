@@ -12,9 +12,17 @@ export type SiteContact = {
 
 export type SiteSettings = SiteContact & {
   fundingBvnConfigured: boolean;
+  minimumAppVersion: string;
+  maintenanceEnabled: boolean;
+  maintenanceMessage: string;
+  appDownloadUrl: string;
 };
 
 export type SiteSettingsInput = SiteContact & {
   fundingBvn: string;
   clearFundingBvn: boolean;
+  minimumAppVersion: string;
+  maintenanceEnabled: boolean;
+  maintenanceMessage: string;
+  appDownloadUrl: string;
 };

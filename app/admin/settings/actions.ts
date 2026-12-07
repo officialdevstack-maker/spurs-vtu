@@ -22,6 +22,10 @@ export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSe
   const phone = text(input.phone);
   const fundingBvn = text(input.fundingBvn);
   const clearFundingBvn = input.clearFundingBvn === true;
+  const minimumAppVersion = text(input.minimumAppVersion);
+  const maintenanceEnabled = input.maintenanceEnabled === true;
+  const maintenanceMessage = text(input.maintenanceMessage);
+  const appDownloadUrl = text(input.appDownloadUrl);
 
   if (address.length > SITE_CONTACT_LIMITS.address) {
     return fail(`The address can be up to ${SITE_CONTACT_LIMITS.address} characters.`);
@@ -36,12 +40,26 @@ export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSe
   if (phone.length > SITE_CONTACT_LIMITS.phone) {
     return fail(`The phone number can be up to ${SITE_CONTACT_LIMITS.phone} characters.`);
   }
+  if (minimumAppVersion && !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(minimumAppVersion)) {
+    return fail("Enter a valid app version such as 1.2.0.");
+  }
+  if (maintenanceMessage.length > 500) {
+    return fail("The maintenance message can be up to 500 characters.");
+  }
+  if (appDownloadUrl && !/^https?:\/\/\S+$/.test(appDownloadUrl)) {
+    return fail("Enter a valid HTTP or HTTPS app download URL.");
+  }
   if (fundingBvn && !clearFundingBvn && !/^\d{11}$/.test(fundingBvn)) {
     return fail("Enter a valid 11-digit funding BVN.");
   }
 
   try {
-    await persistSiteSettings({ address, email, phone }, fundingBvn, clearFundingBvn);
+    await persistSiteSettings(
+      { address, email, phone },
+      fundingBvn,
+      clearFundingBvn,
+      { minimumAppVersion, maintenanceEnabled, maintenanceMessage, appDownloadUrl },
+    );
     await recordAudit(admin, {
       action: "site_contact.save",
       summary: "Updated site contact and funding settings",
@@ -50,6 +68,9 @@ export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSe
         emailConfigured: !!email,
         phoneConfigured: !!phone,
         fundingBvnUpdated: !!fundingBvn || clearFundingBvn,
+        minimumAppVersionConfigured: !!minimumAppVersion,
+        maintenanceEnabled,
+        appDownloadUrlConfigured: !!appDownloadUrl,
       },
     });
     revalidatePath("/");
