@@ -71,15 +71,19 @@ to a separate private key. Configure a lifecycle rule to expire abandoned
 releases and help videos under **Admin → App downloads**.
 
 The optional 1GB app download reward is managed on **Admin → App downloads**.
-It is disabled by default. Run `npm run db:migrate`, configure Firebase App
-Check for the Android app in Firebase Console with Play Integrity, and set
-`FIREBASE_SERVICE_ACCOUNT_JSON` plus `FIREBASE_APP_CHECK_APP_ID` on the VTU
-server. The app ID must match `mobilesdk_app_id` in
-`vtu-app/google-services.json`. Enable the campaign and set its claim cap and
-duration in the admin page. Customers must verify the official app, make a
-successful in-app purchase after verification, and confirm the network for
-their registered phone. The server delivers one available 1GB data plan to
-that registered number; it does not accept a replacement phone number.
+It is disabled by default. Run `npm run db:migrate` before enabling it. For now,
+the Android client creates a random installation ID, stores it in SecureStore,
+and registers it after sign-in. The server stores only its hash, associates it
+with the signed-in customer, and checks it on reward verification and claims.
+This is temporary install tracking and rate-limit support, **not proof that the
+official APK is genuine**; a modified client can imitate the registration.
+No Firebase App Check configuration is used for this flow. Keep
+`FIREBASE_SERVICE_ACCOUNT_JSON` configured if the server needs Firebase for
+push notifications. Enable the campaign and set its claim cap and duration in
+the admin page. Customers must verify the app installation, make a successful
+in-app purchase after verification, and confirm the network for their
+registered phone. The server delivers one available 1GB data plan to that
+registered number; it does not accept a replacement phone number.
 
 ## VTU wallet and payment gateway funding
 

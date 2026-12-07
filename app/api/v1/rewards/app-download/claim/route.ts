@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { authenticateApi } from "@/lib/api/auth";
 import { apiError, apiOk, readJson } from "@/lib/api/response";
-import { verifyAppCheckRequest } from "@/lib/app-check";
+import { verifyAppInstallation } from "@/lib/app-check";
 import {
   claimAppDownloadCashReward,
   getAppDownloadRewardAirtime,
@@ -31,10 +31,10 @@ export async function POST(request: Request) {
   const auth = await authenticateApi(request, "purchase");
   if (!auth.ok) return auth.response;
 
-  const verification = await verifyAppCheckRequest(request);
+  const verification = await verifyAppInstallation(request, auth.ctx.customerId);
   if (!verification.ok) {
-    if (verification.reason === "not_configured") {
-      return apiError("service_unavailable", "App verification is not configured yet.", 503);
+    if (verification.reason === "unavailable") {
+      return apiError("service_unavailable", "App verification is temporarily unavailable.", 503);
     }
     return apiError("app_verification_failed", "Open the official VTU app and try again.", 403);
   }

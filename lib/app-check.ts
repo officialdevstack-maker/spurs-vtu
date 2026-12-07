@@ -1,28 +1,28 @@
 import "server-only";
-import { getAppCheck } from "firebase-admin/app-check";
-import { getFirebaseAdminApp } from "@/lib/firebase-admin";
+import { createHash } from "node:crypto";
+import { isRegisteredAppInstallation } from "@/lib/db/app-installations";
 
-type AppCheckResult =
+type AppInstallationResult =
   | { ok: true; appId: string }
-  | { ok: false; reason: "missing" | "not_configured" | "invalid" };
+  | { ok: false; reason: "missing" | "invalid" | "unavailable" };
 
-export async function verifyAppCheckRequest(request: Request): Promise<AppCheckResult> {
-  const token = request.headers.get("X-Firebase-AppCheck")?.trim();
-  if (!token) return { ok: false, reason: "missing" };
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-  const expectedAppId = process.env.FIREBASE_APP_CHECK_APP_ID?.trim();
-  const app = getFirebaseAdminApp("spur-vtu-app-check");
-  if (!expectedAppId || !app) return { ok: false, reason: "not_configured" };
+export async function verifyAppInstallation(
+  request: Request,
+  customerId: string,
+): Promise<AppInstallationResult> {
+  const installationId = request.headers.get("X-VTU-Install-ID")?.trim();
+  if (!installationId) return { ok: false, reason: "missing" };
+  if (!UUID_PATTERN.test(installationId)) return { ok: false, reason: "invalid" };
 
+  const installationIdHash = createHash("sha256").update(installationId.toLowerCase()).digest("hex");
   try {
-    const decoded = await getAppCheck(app).verifyToken(token);
-    if (decoded.appId !== expectedAppId) return { ok: false, reason: "invalid" };
-    return { ok: true, appId: decoded.appId };
+    const registered = await isRegisteredAppInstallation(installationIdHash, customerId);
+    if (!registered) return { ok: false, reason: "invalid" };
+    return { ok: true, appId: "temporary-install-registration" };
   } catch (error) {
-    console.warn(
-      "[app-download-reward] App Check token verification failed",
-      error instanceof Error ? error.name : "Unknown error",
-    );
-    return { ok: false, reason: "invalid" };
+    console.error("[app-installation] registration lookup failed", error);
+    return { ok: false, reason: "unavailable" };
   }
 }

@@ -290,9 +290,8 @@ export function AppDownloadRewardManager({
           </p>
         )}
         <p className={`mt-4 text-sm ${muted}`}>
-          App verification also needs Firebase App Check configured on the server with
-          <code className="mx-1">FIREBASE_SERVICE_ACCOUNT_JSON</code> and
-          <code className="mx-1">FIREBASE_APP_CHECK_APP_ID</code>.
+          Temporary app verification uses a signed-in installation ID. It helps track registrations but does not prove
+          the official APK is genuine; use Play Integrity or key attestation for that.
         </p>
         <button type="button" className={`${btnPrimary} mt-4`} disabled={pending} onClick={save}>
           {pending ? "Saving..." : "Save reward campaign"}
