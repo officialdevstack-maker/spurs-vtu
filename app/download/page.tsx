@@ -3,7 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { Download, ShieldCheck, Smartphone } from "lucide-react";
+import { ShieldCheck, Smartphone } from "lucide-react";
+import { ApkDownloadButton } from "@/components/download/apk-download-button";
 import { listVideos } from "@/lib/db/downloads";
 import { formatBytes } from "@/lib/downloads";
 
@@ -58,14 +59,7 @@ export default async function DownloadPage() {
                 </p>
               </div>
             </div>
-            <a
-              href="/download/apk/current"
-              download="spur-vtu.apk"
-              className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F2B632] px-6 text-base font-semibold text-[#12343B] outline-none transition-colors hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B] sm:w-auto"
-            >
-              <Download className="size-5" aria-hidden="true" />
-              Download APK
-            </a>
+            <ApkDownloadButton />
           </div>
         </section>
 
