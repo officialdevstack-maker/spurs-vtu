@@ -81,16 +81,6 @@ export function AccountBarView({
         )}
       </Link>
 
-      {/* Plain anchor on purpose: next/link prefetches /logout, which would end the session. */}
-      <a
-        href="/logout"
-        aria-label="Log out"
-        title="Log out"
-        className={`grid size-10 place-items-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 ${focus}`}
-      >
-        <LogOut className="size-5" aria-hidden="true" />
-      </a>
-
       <button
         type="button"
         onClick={() => setOpenForPathname((current) => (current === pathname ? null : pathname))}
@@ -167,6 +157,16 @@ export function AccountBarView({
                   </Link>
                 </li>
               ))}
+              <li>
+                {/* Plain anchor on purpose: next/link prefetches /logout, which would end the session. */}
+                <a
+                  href="/logout"
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10 ${focus}`}
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                  Log out
+                </a>
+              </li>
             </ul>
           </div>
         </>

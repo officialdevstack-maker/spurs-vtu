@@ -248,6 +248,104 @@ export async function listAdminTransactions(filters: HistoryFilters) {
   return { items: rows.map((row) => toHistoryItem(row, true)), total, page };
 }
 
+export type AdminTransactionDetail = {
+  id: string;
+  service: TxService;
+  platform: TransactionPlatform;
+  title: string;
+  detail: string;
+  amount: number;
+  direction: "debit" | "credit";
+  status: TxStatus;
+  at: string;
+  updatedAt: string;
+  failureReason: string | null;
+  providerResponse: string | null;
+  debited: boolean;
+  refunded: boolean;
+  cashbackUsed: number;
+  cost: number | null;
+  customerId: string;
+  customerName: string | null;
+  username: string | null;
+  email: string | null;
+  phone: string | null;
+  providerName: string | null;
+  networkName: string | null;
+  planName: string | null;
+};
+
+export async function getAdminTransaction(id: string): Promise<AdminTransactionDetail | null> {
+  const { rows } = await getPool().query<{
+    id: string;
+    service: TxService;
+    platform: TransactionPlatform;
+    title: string;
+    detail: string;
+    amount: string;
+    direction: "debit" | "credit";
+    status: TxStatus;
+    created_at: Date;
+    updated_at: Date;
+    failure_reason: string | null;
+    provider_response: string | null;
+    debited: boolean;
+    refunded: boolean;
+    cashback_used: string;
+    cost: string | null;
+    customer_id: string;
+    customer_name: string | null;
+    username: string | null;
+    email: string | null;
+    phone: string | null;
+    provider_name: string | null;
+    network_name: string | null;
+    plan_name: string | null;
+  }>(
+    `select t.id, t.service, t.platform, t.title, t.detail, t.amount, t.direction, t.status,
+            t.created_at, t.updated_at, t.failure_reason, t.provider_response, t.debited, t.refunded,
+            t.cashback_used, t.cost, t.customer_id, c.name as customer_name, c.username, c.email, t.phone,
+            p.name as provider_name, n.name as network_name,
+            concat_ws(' · ', dp.size, dp.validity) as plan_name
+     from transactions t
+     join customers c on c.id = t.customer_id
+     left join providers p on p.id = t.provider_id
+     left join networks n on n.id = t.network_id
+     left join data_plans dp on dp.id = t.plan_id
+     where t.id = $1`,
+    [id],
+  );
+  const row = rows[0];
+  return row
+    ? {
+        id: row.id,
+        service: row.service,
+        platform: row.platform,
+        title: row.title,
+        detail: row.detail,
+        amount: Number(row.amount),
+        direction: row.direction,
+        status: row.status,
+        at: row.created_at.toISOString(),
+        updatedAt: row.updated_at.toISOString(),
+        failureReason: row.failure_reason,
+        providerResponse: row.provider_response,
+        debited: row.debited,
+        refunded: row.refunded,
+        cashbackUsed: Number(row.cashback_used),
+        cost: row.cost === null ? null : Number(row.cost),
+        customerId: row.customer_id,
+        customerName: row.customer_name,
+        username: row.username,
+        email: row.email,
+        phone: row.phone,
+        providerName: row.provider_name,
+        networkName: row.network_name,
+        planName: row.plan_name,
+      }
+    : null;
+}
+
 export async function getRecentTransactions(customerId: string, limit = 5): Promise<Transaction[]> {
   const { rows } = await getPool().query<TransactionRow>(
     `select id, service, title, detail, amount, direction, status, created_at

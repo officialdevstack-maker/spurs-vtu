@@ -133,7 +133,12 @@ export function HistoryList({
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">
                 {admin ? (
-                  tx.title
+                  <Link
+                    href={`/admin/transactions/list/${encodeURIComponent(tx.id)}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {tx.title}
+                  </Link>
                 ) : (
                   <Link
                     href={`/dashboard/transactions/${encodeURIComponent(tx.id)}`}
