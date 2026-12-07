@@ -12,6 +12,7 @@ export function WelcomeModal({ title, body, ctaLabel, ctaHref, version }: { titl
   const dismissing = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [dismissed, setDismissed] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -24,6 +25,7 @@ export function WelcomeModal({ title, body, ctaLabel, ctaHref, version }: { titl
     dismissing.current = true;
     setPending(true);
     setError("");
+    let succeeded = false;
 
     try {
       if (!(await markWelcomeSeen(version))) {
@@ -31,16 +33,18 @@ export function WelcomeModal({ title, body, ctaLabel, ctaHref, version }: { titl
         return;
       }
       ref.current?.close();
-      if (destination) router.push(destination);
+      setDismissed(true);
+      succeeded = true;
     } catch {
       setError("We couldn't save that you dismissed this message. Please try again.");
     } finally {
-      if (ref.current?.open) {
-        dismissing.current = false;
-        setPending(false);
-      }
+      dismissing.current = false;
+      setPending(false);
     }
+    if (succeeded && destination) router.push(destination);
   }
+
+  if (dismissed) return null;
 
   return (
     <dialog
