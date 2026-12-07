@@ -25,11 +25,18 @@ body {
 }
 
 @keyframes welcome-modal-enter {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(0.75rem) scale(0.97);
+    transform: translateY(1.25rem) scale(0.94);
   }
-  to {
+  62% {
+    opacity: 1;
+    transform: translateY(-0.35rem) scale(1.015);
+  }
+  82% {
+    transform: translateY(0.1rem) scale(0.995);
+  }
+  100% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
@@ -41,7 +48,7 @@ body {
 }
 
 dialog[open].welcome-modal {
-  animation: welcome-modal-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: welcome-modal-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 dialog[open].welcome-modal::backdrop {
