@@ -345,21 +345,9 @@ export function Sidebar({
                         hidden={!expanded}
                         className={`ml-[1.625rem] mt-0.5 space-y-0.5 border-l border-gray-200 pl-3 dark:border-white/10 ${R_HIDE}`}
                       >
-                        {children.flatMap((child, index) => {
+                        {children.map((child) => {
                           const childActive = isActive(child.href, child.exact);
-                          const groupHeading =
-                            child.group && child.group !== children[index - 1]?.group
-                              ? [
-                                  <li
-                                    key={`group-${child.group}`}
-                                    className="px-2.5 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-400 first:pt-1 dark:text-gray-500"
-                                  >
-                                    {child.group}
-                                  </li>,
-                                ]
-                              : [];
-                          return [
-                            ...groupHeading,
+                          return (
                             <li key={child.href}>
                               <Link
                                 href={child.href}
@@ -374,8 +362,8 @@ export function Sidebar({
                                 {childActive && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1 rounded-r bg-[#F2B632]" />}
                                 <span className="truncate">{child.label}</span>
                               </Link>
-                            </li>,
-                          ];
+                            </li>
+                          );
                         })}
                       </ul>
                     </li>
