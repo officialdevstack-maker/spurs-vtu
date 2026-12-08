@@ -7,8 +7,7 @@ export const REWARD_PATHS = {
   cashbackActivity: `${REWARDS_PATH}/cashback/activity`,
   referrals: `${REWARDS_PATH}/referrals`,
   referralActivity: `${REWARDS_PATH}/referrals/activity`,
-  promotions: `${REWARDS_PATH}/promotions`,
-  discountEvents: `${REWARDS_PATH}/discount-events`,
+  discounts: `${REWARDS_PATH}/discounts`,
   fundingPromotions: `${REWARDS_PATH}/funding-promotions`,
   appDownloadReward: `${REWARDS_PATH}/app-download-reward`,
 } as const;
@@ -35,15 +34,9 @@ export const REWARD_GROUPS: RewardGroup[] = [
     summary: "Time-boxed offers with a start, an end and a cap. Customers enter a code or get them automatically.",
     entries: [
       {
-        title: "Promo codes",
-        description: "Codes customers enter at checkout for a discount.",
-        href: REWARD_PATHS.promotions,
-        permission: "products.view",
-      },
-      {
-        title: "Discount events",
-        description: "Scheduled discounts applied automatically to selected customers and services.",
-        href: REWARD_PATHS.discountEvents,
+        title: "Discounts",
+        description: "Promo codes customers enter, and automatic discounts for selected customers and services.",
+        href: REWARD_PATHS.discounts,
         permission: "products.view",
       },
       {

@@ -14,7 +14,6 @@ import { redirect } from "next/navigation";
 import { getAdminAccess } from "@/lib/admin/auth";
 import { firstAccessiblePath } from "@/lib/admin/nav";
 import type { Permission } from "@/lib/admin/permissions";
-import { parseOverviewRange, type OverviewRange } from "@/lib/admin/overview-range";
 import { Bone, OverviewSkeleton } from "@/components/ui/skeletons";
 
 export const metadata: Metadata = { title: "Admin overview | Spur VTU" };
@@ -28,14 +27,12 @@ async function Attention({ permissions }: { permissions: Permission[] }) {
 async function Overview({
   permissions,
   includeProviderBalance,
-  chartRange,
 }: {
   permissions: Permission[];
   includeProviderBalance: boolean;
-  chartRange: OverviewRange;
 }) {
   const [data, pulse] = await Promise.all([
-    getAdminOverview(includeProviderBalance, chartRange),
+    getAdminOverview(includeProviderBalance),
     getOverviewPulse(),
   ]);
 
@@ -46,7 +43,7 @@ async function Overview({
         <RevenueByService total={data.monthRevenue} byService={data.revenueByService} />
       </div>
       <PositionStrip data={data} />
-      <OverviewCharts data={data} range={chartRange} />
+      <OverviewCharts data={data} />
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <RecentActivity transactions={data.recent} />
         <AdminQuickLinks permissions={permissions} />
@@ -55,13 +52,9 @@ async function Overview({
   );
 }
 
-type OverviewSearchParams = { range?: string | string[] };
-const single = (value: string | string[] | undefined) => (Array.isArray(value) ? (value[0] ?? "") : (value ?? ""));
-
-async function AdminOverviewContent({ searchParams }: { searchParams: Promise<OverviewSearchParams> }) {
+async function AdminOverviewContent() {
   await connection();
   const { permissions } = await getAdminAccess();
-  const chartRange = parseOverviewRange(single((await searchParams).range));
   if (!permissions.has("transactions.view")) {
     const home = firstAccessiblePath((permission) => permissions.has(permission));
     if (home) redirect(home);
@@ -92,17 +85,16 @@ async function AdminOverviewContent({ searchParams }: { searchParams: Promise<Ov
         <Overview
           permissions={permissionList}
           includeProviderBalance={permissions.has("gateways.manage")}
-          chartRange={chartRange}
         />
       </Suspense>
     </div>
   );
 }
 
-export default function AdminOverviewPage({ searchParams }: { searchParams: Promise<OverviewSearchParams> }) {
+export default function AdminOverviewPage() {
   return (
     <Suspense fallback={<OverviewSkeleton />}>
-      <AdminOverviewContent searchParams={searchParams} />
+      <AdminOverviewContent />
     </Suspense>
   );
 }

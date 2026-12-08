@@ -1,12 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import type { AdminOverview } from "@/lib/admin/overview-data";
 import { OVERVIEW_RANGES, type OverviewRange } from "@/lib/admin/overview-range";
 
 type DailyPoint = { day: string; count: number };
+type PlatformPoint = { day: string; platform: keyof typeof PLATFORM_LABELS; count: number };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PLATFORM_LABELS = { app: "App", api: "API", bot: "Bot", web: "Web" } as const;
+const PLATFORMS = ["app", "api", "bot", "web"] as const;
 const RANGE_LABELS: Record<OverviewRange, string> = { 7: "7 days", 30: "30 days", 90: "90 days" };
 
 function dayLabel(day: string) {
@@ -131,12 +136,22 @@ function DailyTrendChart({
 
 export function OverviewCharts({
   data,
-  range,
 }: {
-  data: Pick<AdminOverview, "transactionsByDay" | "usersByDay" | "transactionsByPlatform">;
-  range: OverviewRange;
+  data: Pick<AdminOverview, "transactionsByDay" | "usersByDay" | "transactionsByPlatformByDay">;
 }) {
-  const maxPlatformCount = Math.max(1, ...data.transactionsByPlatform.map((item) => item.count));
+  const [range, setRange] = useState<OverviewRange>(30);
+  const transactions = data.transactionsByDay.slice(-range);
+  const users = data.usersByDay.slice(-range);
+  const rangeStart = transactions[0]?.day;
+  const platformPoints: PlatformPoint[] = data.transactionsByPlatformByDay;
+  const transactionsByPlatform = PLATFORMS.map((platform) => ({
+    platform,
+    count: platformPoints.reduce(
+      (total, point) => total + (point.platform === platform && (!rangeStart || point.day >= rangeStart) ? point.count : 0),
+      0,
+    ),
+  }));
+  const maxPlatformCount = Math.max(1, ...transactionsByPlatform.map((item) => item.count));
 
   return (
     <section aria-labelledby="activity-charts-heading" className="min-w-0 space-y-4">
@@ -151,9 +166,10 @@ export function OverviewCharts({
           <ul className="flex w-fit rounded-xl border border-gray-200 bg-white p-1 dark:border-white/10 dark:bg-white/5">
             {OVERVIEW_RANGES.map((days) => (
               <li key={days}>
-                <Link
-                  href={`/admin?range=${days}`}
-                  aria-current={range === days ? "page" : undefined}
+                <button
+                  type="button"
+                  aria-pressed={range === days}
+                  onClick={() => setRange(days)}
                   className={`block rounded-lg px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:focus-visible:ring-[#F2B632] ${
                     range === days
                       ? "bg-[#12343B] text-white"
@@ -161,15 +177,15 @@ export function OverviewCharts({
                   }`}
                 >
                   {RANGE_LABELS[days]}
-                </Link>
+                </button>
               </li>
             ))}
           </ul>
         </nav>
       </header>
       <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-        <DailyTrendChart title="Transactions" points={data.transactionsByDay} color="#1E8E4F" range={range} />
-        <DailyTrendChart title="New users" points={data.usersByDay} color="#F2B632" range={range} />
+        <DailyTrendChart title="Transactions" points={transactions} color="#1E8E4F" range={range} />
+        <DailyTrendChart title="New users" points={users} color="#F2B632" range={range} />
         <figure
           aria-labelledby="transactions-by-platform"
           className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-6 lg:col-span-2"
@@ -181,7 +197,7 @@ export function OverviewCharts({
             <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">Purchases in the last {range} days</p>
           </figcaption>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-            {data.transactionsByPlatform.map(({ platform, count }) => (
+            {transactionsByPlatform.map(({ platform, count }) => (
               <li key={platform}>
                 <Link
                   href={`/admin/transactions/list?direction=debit&platform=${platform}&days=${range}`}

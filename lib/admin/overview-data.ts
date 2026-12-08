@@ -25,6 +25,6 @@ export type AdminOverview = {
   monthRevenue: number;
   transactionsByDay: { day: string; count: number }[];
   usersByDay: { day: string; count: number }[];
-  transactionsByPlatform: { platform: TransactionPlatform; count: number }[];
+  transactionsByPlatformByDay: { day: string; platform: TransactionPlatform; count: number }[];
   recent: AdminTransaction[];
 };
