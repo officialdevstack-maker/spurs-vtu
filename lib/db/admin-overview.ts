@@ -2,6 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 import type { TxService, TxStatus } from "@/lib/dashboard-data";
 import type { AdminOverview, AdminTransaction } from "@/lib/admin/overview-data";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { SERVICE_OPTIONS } from "@/lib/transactions-history";
 
 const serviceLabel = (id: string) => SERVICE_OPTIONS.find((option) => option.id === id)?.label ?? id;
@@ -11,6 +12,10 @@ const BOUNDS = `cross join (
          date_trunc('month', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos' as month_start
 ) b`;
 
+const CHART_BOUNDS = `select
+  date_trunc('day', now() at time zone 'Africa/Lagos') - interval '29 days' as first_day,
+  date_trunc('day', now() at time zone 'Africa/Lagos') as last_day`;
+
 export async function getAdminOverview(includeProviderBalance: boolean): Promise<AdminOverview> {
   const pool = getPool();
   const providerBalanceQuery = includeProviderBalance
@@ -19,7 +24,18 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
          from provider_balance`,
       )
     : Promise.resolve(null);
-  const [customers, today, attention, month, recent, float, providerBalance] = await Promise.all([
+  const [
+    customers,
+    today,
+    attention,
+    month,
+    transactionDays,
+    userDays,
+    platformTransactions,
+    recent,
+    float,
+    providerBalance,
+  ] = await Promise.all([
     pool.query<{ total: string; new_this_week: string }>(
       `select count(*)::text as total,
               (count(*) filter (where created_at >= now() - interval '7 days'))::text as new_this_week
@@ -57,6 +73,51 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
        from transactions t ${BOUNDS}
        where t.direction = 'debit' and t.status = 'success' and t.created_at >= b.month_start
        group by t.service`,
+    ),
+    pool.query<{ day: string; count: string }>(
+      `with bounds as (${CHART_BOUNDS}),
+       days as (
+         select generate_series(first_day, last_day, interval '1 day') as day
+         from bounds
+       ),
+       daily as (
+         select (t.created_at at time zone 'Africa/Lagos')::date as day, count(*)::text as count
+         from transactions t cross join bounds b
+         where t.direction = 'debit'
+           and t.created_at >= b.first_day at time zone 'Africa/Lagos'
+           and t.created_at < (b.last_day + interval '1 day') at time zone 'Africa/Lagos'
+         group by 1
+       )
+       select days.day::date::text as day, coalesce(daily.count, '0') as count
+       from days left join daily on daily.day = days.day::date
+       order by days.day`,
+    ),
+    pool.query<{ day: string; count: string }>(
+      `with bounds as (${CHART_BOUNDS}),
+       days as (
+         select generate_series(first_day, last_day, interval '1 day') as day
+         from bounds
+       ),
+       daily as (
+         select (c.created_at at time zone 'Africa/Lagos')::date as day, count(*)::text as count
+         from customers c cross join bounds b
+         where c.created_at >= b.first_day at time zone 'Africa/Lagos'
+           and c.created_at < (b.last_day + interval '1 day') at time zone 'Africa/Lagos'
+         group by 1
+       )
+       select days.day::date::text as day, coalesce(daily.count, '0') as count
+       from days left join daily on daily.day = days.day::date
+       order by days.day`,
+    ),
+    pool.query<{ platform: TransactionPlatform; count: string }>(
+      `with bounds as (${CHART_BOUNDS})
+       select t.platform, count(*)::text as count
+       from transactions t cross join bounds b
+       where t.direction = 'debit'
+         and t.created_at >= b.first_day at time zone 'Africa/Lagos'
+         and t.created_at < (b.last_day + interval '1 day') at time zone 'Africa/Lagos'
+       group by t.platform
+       order by t.platform`,
     ),
     pool.query<{
       id: string;
@@ -129,6 +190,12 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
     },
     revenueByService,
     monthRevenue: revenueByService.reduce((sum, item) => sum + item.amount, 0),
+    transactionsByDay: transactionDays.rows.map((row) => ({ day: row.day, count: Number(row.count) })),
+    usersByDay: userDays.rows.map((row) => ({ day: row.day, count: Number(row.count) })),
+    transactionsByPlatform: (["app", "api", "bot", "web"] as const).map((platform) => ({
+      platform,
+      count: Number(platformTransactions.rows.find((row) => row.platform === platform)?.count ?? 0),
+    })),
     recent: transactions,
   };
 }

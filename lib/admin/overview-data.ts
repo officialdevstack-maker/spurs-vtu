@@ -1,4 +1,5 @@
 import type { TxService, TxStatus } from "@/lib/dashboard-data";
+import type { TransactionPlatform } from "@/lib/transaction-platform";
 
 export type AdminTransaction = {
   id: string;
@@ -24,5 +25,8 @@ export type AdminOverview = {
   attention: { pending: number; failed: number };
   revenueByService: { label: string; amount: number }[];
   monthRevenue: number;
+  transactionsByDay: { day: string; count: number }[];
+  usersByDay: { day: string; count: number }[];
+  transactionsByPlatform: { platform: TransactionPlatform; count: number }[];
   recent: AdminTransaction[];
 };

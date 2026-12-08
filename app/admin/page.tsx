@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { AdminQuickLinks } from "@/components/admin/admin-quick-links";
 import { RecentActivity } from "@/components/admin/recent-activity";
 import { RevenueByService } from "@/components/admin/revenue-by-service";
+import { OverviewCharts } from "@/components/admin/overview-charts";
 import { PositionStrip, StatCards } from "@/components/admin/stat-cards";
 import { getAdminOverview } from "@/lib/db/admin-overview";
 import { formatLongDate, greetingFor } from "@/lib/format";
@@ -72,6 +73,8 @@ async function AdminOverviewContent() {
       </div>
 
       <PositionStrip data={data} />
+
+      <OverviewCharts data={data} />
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <RecentActivity transactions={data.recent} />
