@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { saveCashback } from "@/app/admin/products/cashback/actions";
+import { saveCashback } from "@/app/admin/rewards/cashback/actions";
 import { CASHBACK_SERVICES, MAX_CASHBACK_PERCENT, type CashbackRule, type CashbackSettings } from "@/lib/admin/cashback";
 
 const input =

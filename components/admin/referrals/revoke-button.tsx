@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { revokeReferral } from "@/app/admin/products/referrals/activity/actions";
+import { revokeReferral } from "@/app/admin/rewards/referrals/activity/actions";
 
 export function RevokeReferralButton({ refereeId }: { refereeId: string }) {
   const router = useRouter();

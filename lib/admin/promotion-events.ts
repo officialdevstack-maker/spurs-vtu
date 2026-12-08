@@ -1,4 +1,5 @@
 import type { PromoKind, PromoService } from "@/lib/admin/promotions";
+import { REWARD_PATHS } from "@/lib/admin/rewards";
 
 export type PromotionAudience = "all" | "new" | "returning";
 
@@ -19,7 +20,7 @@ export type PromotionEvent = {
 
 export type PromotionEventFields = Omit<PromotionEvent, "id" | "used">;
 
-export const PROMOTION_EVENTS_PATH = "/admin/products/discount-events";
+export const PROMOTION_EVENTS_PATH = REWARD_PATHS.discountEvents;
 
 export const isPromotionAudience = (value: unknown): value is PromotionAudience =>
   value === "all" || value === "new" || value === "returning";

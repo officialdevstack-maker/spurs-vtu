@@ -1,3 +1,5 @@
+import { REWARD_PATHS } from "@/lib/admin/rewards";
+
 export type PromoKind = "percent" | "fixed";
 export type PromoService = "airtime" | "data" | "cable" | "electricity";
 
@@ -20,7 +22,7 @@ export type Promo = {
 
 export type PromoFields = Omit<Promo, "id" | "used">;
 
-export const PROMOTIONS_PATH = "/admin/products/promotions";
+export const PROMOTIONS_PATH = REWARD_PATHS.promotions;
 export const CODE_PATTERN = /^[A-Z0-9]{4,20}$/;
 export const MIN_PAYABLE = 1;
 

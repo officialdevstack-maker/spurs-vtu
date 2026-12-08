@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { saveReferrals } from "@/app/admin/products/referrals/actions";
+import { saveReferrals } from "@/app/admin/rewards/referrals/actions";
 import type { ReferralSettings } from "@/lib/admin/referrals";
 
 const input =

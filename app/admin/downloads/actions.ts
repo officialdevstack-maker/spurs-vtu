@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
+import { REWARD_PATHS } from "@/lib/admin/rewards";
 import { recordAudit } from "@/lib/db/audit";
 import { saveAppDownloadRewardSettings } from "@/lib/db/app-download-reward";
 import * as db from "@/lib/db/downloads";
@@ -55,7 +56,7 @@ function parseDataOverrides(value: unknown): { networkId: string; planId: string
 
 function refreshDownloads(): void {
   revalidatePath("/admin/downloads");
-  revalidatePath("/admin/products/app-download-reward");
+  revalidatePath(REWARD_PATHS.appDownloadReward);
   revalidatePath("/download");
 }
 

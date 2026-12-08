@@ -1,5 +1,6 @@
 import { Calculator, CreditCard, Download, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook } from "lucide-react";
 import type { Permission } from "@/lib/admin/permissions";
+import { REWARD_GROUPS, REWARDS_PATH } from "@/lib/admin/rewards";
 import type { NavGroup } from "@/lib/nav";
 
 export const ADMIN_NAV: NavGroup[] = [
@@ -35,18 +36,16 @@ export const ADMIN_NAV: NavGroup[] = [
       },
       {
         label: "Rewards",
-        href: "/admin/rewards",
+        href: REWARDS_PATH,
         icon: Gift,
-        children: [
-          { label: "Cashback", href: "/admin/products/cashback", permission: "products.view" },
-          { label: "Cashback activity", href: "/admin/products/cashback/activity", permission: "products.view" },
-          { label: "Referrals", href: "/admin/products/referrals", permission: "products.view" },
-          { label: "Referral activity", href: "/admin/products/referrals/activity", permission: "products.view" },
-          { label: "Promo codes", href: "/admin/products/promotions", permission: "products.view" },
-          { label: "Discount events", href: "/admin/products/discount-events", permission: "products.view" },
-          { label: "Funding promotion", href: "/admin/products/funding-promotions", permission: "settings.manage" },
-          { label: "App download reward", href: "/admin/products/app-download-reward", permission: "settings.manage" },
-        ],
+        children: REWARD_GROUPS.flatMap((group) =>
+          group.entries.flatMap((entry) => [
+            { label: entry.title, href: entry.href, permission: entry.permission },
+            ...(entry.activity
+              ? [{ label: entry.activity.label, href: entry.activity.href, permission: entry.activity.permission }]
+              : []),
+          ]),
+        ),
       },
       {
         label: "Announcement",

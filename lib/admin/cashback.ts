@@ -1,3 +1,5 @@
+import { REWARD_PATHS } from "@/lib/admin/rewards";
+
 export type CashbackService = "airtime" | "data" | "cable" | "electricity";
 
 export const CASHBACK_SERVICES: { id: CashbackService; label: string }[] = [
@@ -18,9 +20,9 @@ export type CashbackRule = {
 export type CashbackSettings = { enabled: boolean; rules: CashbackRule[] };
 
 export const MAX_CASHBACK_PERCENT = 10;
-export const CASHBACK_PATH = "/admin/products/cashback";
+export const CASHBACK_PATH = REWARD_PATHS.cashback;
 export const CUSTOMER_CASHBACK_PATH = "/dashboard/bonus";
-export const CASHBACK_ACTIVITY_PATH = "/admin/products/cashback/activity";
+export const CASHBACK_ACTIVITY_PATH = REWARD_PATHS.cashbackActivity;
 
 export type CashbackEntry = {
   id: string;

@@ -1,3 +1,5 @@
+import { REWARD_PATHS } from "@/lib/admin/rewards";
+
 export type ReferralSettings = {
   enabled: boolean;
   referrerReward: number;
@@ -23,7 +25,7 @@ export type AdminReferral = {
   rewardedAt: string | null;
 };
 
-export const REFERRALS_PATH = "/admin/products/referrals";
+export const REFERRALS_PATH = REWARD_PATHS.referrals;
 export const CUSTOMER_REFERRALS_PATH = "/dashboard/referrals";
 export const REFERRAL_CODE = /^[A-Z2-9]{8}$/;
-export const REFERRAL_ACTIVITY_PATH = "/admin/products/referrals/activity";
+export const REFERRAL_ACTIVITY_PATH = REWARD_PATHS.referralActivity;

@@ -7,6 +7,7 @@ import type {
   FundingPromotion,
   FundingPromotionInput,
 } from "@/lib/admin/funding-promotions";
+import { REWARD_PATHS } from "@/lib/admin/rewards";
 import { formatNaira, formatWhen } from "@/lib/format";
 import {
   deleteFundingPromo,
@@ -152,7 +153,7 @@ export function FundingPromotionsManager({
     }
     run(() => saveFundingPromo(editing.id, input), () => {
       setEditing(null);
-      if (createMode) router.push("/admin/products/funding-promotions");
+      if (createMode) router.push(REWARD_PATHS.fundingPromotions);
     });
   }
 
@@ -167,7 +168,7 @@ export function FundingPromotionsManager({
             </p>
           </div>
           {canManage && (
-            <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => router.push("/admin/products/funding-promotions/new")}>
+            <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => router.push(`${REWARD_PATHS.fundingPromotions}/new`)}>
               Add new
             </button>
           )}
@@ -246,7 +247,7 @@ export function FundingPromotionsManager({
                 onClick={() => {
                   setEditing(null);
                   setError("");
-                  if (createMode) router.push("/admin/products/funding-promotions");
+                  if (createMode) router.push(REWARD_PATHS.fundingPromotions);
                 }}
               >
                 Cancel

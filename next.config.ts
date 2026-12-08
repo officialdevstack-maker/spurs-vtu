@@ -24,6 +24,20 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      "cashback",
+      "referrals",
+      "promotions",
+      "discount-events",
+      "funding-promotions",
+      "app-download-reward",
+    ].map((slug) => ({
+      source: `/admin/products/${slug}/:path*`,
+      destination: `/admin/rewards/${slug}/:path*`,
+      permanent: true,
+    }));
+  },
   turbopack: {
     rules: {
       "*.css": {

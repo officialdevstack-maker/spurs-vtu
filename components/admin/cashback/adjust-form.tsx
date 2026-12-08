@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { adjustCashback } from "@/app/admin/products/cashback/activity/actions";
+import { adjustCashback } from "@/app/admin/rewards/cashback/activity/actions";
 
 const field =
   "h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]";
