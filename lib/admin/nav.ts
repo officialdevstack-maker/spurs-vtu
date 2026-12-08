@@ -40,9 +40,14 @@ export const ADMIN_NAV: NavGroup[] = [
         icon: Gift,
         children: REWARD_GROUPS.flatMap((group) =>
           group.entries.flatMap((entry) => [
-            { label: entry.title, href: entry.href, permission: entry.permission },
+            { label: entry.title, href: entry.href, permission: entry.permission, group: group.label },
             ...(entry.activity
-              ? [{ label: entry.activity.label, href: entry.activity.href, permission: entry.activity.permission }]
+              ? [{
+                  label: entry.activity.label,
+                  href: entry.activity.href,
+                  permission: entry.activity.permission,
+                  group: group.label,
+                }]
               : []),
           ]),
         ),
