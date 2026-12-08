@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AuthButton, AuthButtonFallback } from "@/components/landing/auth-button";
+import { MobileNav } from "@/components/landing/mobile-nav";
 import { getSiteContact } from "@/lib/db/site-settings";
 
 export const metadata: Metadata = {
@@ -205,10 +206,12 @@ export default async function Home() {
             ))}
           </nav>
 
+          <MobileNav items={NAV} />
+
           <div className="flex items-center gap-1">
             <Link
               href="/login"
-              className={`rounded-lg px-1.5 py-2 text-xs font-semibold underline-offset-4 hover:underline sm:px-3 sm:text-sm ${focusRing}`}
+              className={`hidden rounded-lg px-1.5 py-2 text-xs font-semibold underline-offset-4 hover:underline sm:inline-flex sm:px-3 sm:text-sm ${focusRing}`}
             >
               Log in
             </Link>
