@@ -2,6 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 import type { TxService, TxStatus } from "@/lib/dashboard-data";
 import type { AdminOverview, AdminTransaction } from "@/lib/admin/overview-data";
+import type { OverviewRange } from "@/lib/admin/overview-range";
 import type { TransactionPlatform } from "@/lib/transaction-platform";
 import { SERVICE_OPTIONS } from "@/lib/transactions-history";
 
@@ -13,10 +14,13 @@ const BOUNDS = `cross join (
 ) b`;
 
 const CHART_BOUNDS = `select
-  date_trunc('day', now() at time zone 'Africa/Lagos') - interval '29 days' as first_day,
+  date_trunc('day', now() at time zone 'Africa/Lagos') - ($1::int - 1) * interval '1 day' as first_day,
   date_trunc('day', now() at time zone 'Africa/Lagos') as last_day`;
 
-export async function getAdminOverview(includeProviderBalance: boolean): Promise<AdminOverview> {
+export async function getAdminOverview(
+  includeProviderBalance: boolean,
+  chartRange: OverviewRange = 30,
+): Promise<AdminOverview> {
   const pool = getPool();
   const providerBalanceQuery = includeProviderBalance
     ? pool.query<{ total: string | null; providers: string }>(
@@ -84,6 +88,7 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
        select days.day::date::text as day, coalesce(daily.count, '0') as count
        from days left join daily on daily.day = days.day::date
        order by days.day`,
+      [chartRange],
     ),
     pool.query<{ day: string; count: string }>(
       `with bounds as (${CHART_BOUNDS}),
@@ -101,6 +106,7 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
        select days.day::date::text as day, coalesce(daily.count, '0') as count
        from days left join daily on daily.day = days.day::date
        order by days.day`,
+      [chartRange],
     ),
     pool.query<{ platform: TransactionPlatform; count: string }>(
       `with bounds as (${CHART_BOUNDS})
@@ -111,6 +117,7 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
          and t.created_at < (b.last_day + interval '1 day') at time zone 'Africa/Lagos'
        group by t.platform
        order by t.platform`,
+      [chartRange],
     ),
     pool.query<{
       id: string;

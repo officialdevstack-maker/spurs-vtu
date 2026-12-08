@@ -1,17 +1,30 @@
+import Link from "next/link";
 import { formatNumber } from "@/lib/format";
 import type { AdminOverview } from "@/lib/admin/overview-data";
+import { OVERVIEW_RANGES, type OverviewRange } from "@/lib/admin/overview-range";
 
 type DailyPoint = { day: string; count: number };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PLATFORM_LABELS = { app: "App", api: "API", bot: "Bot", web: "Web" } as const;
+const RANGE_LABELS: Record<OverviewRange, string> = { 7: "7 days", 30: "30 days", 90: "90 days" };
 
 function dayLabel(day: string) {
   const month = Number(day.slice(5, 7));
   return `${Number(day.slice(8, 10))} ${MONTHS[month - 1]}`;
 }
 
-function DailyTrendChart({ title, points, color }: { title: string; points: DailyPoint[]; color: string }) {
+function DailyTrendChart({
+  title,
+  points,
+  color,
+  range,
+}: {
+  title: string;
+  points: DailyPoint[];
+  color: string;
+  range: OverviewRange;
+}) {
   const max = Math.max(3, ...points.map((point) => point.count));
   const lastIndex = Math.max(1, points.length - 1);
   const xs = points.map((_, index) => (index / lastIndex) * 100);
@@ -43,13 +56,13 @@ function DailyTrendChart({ title, points, color }: { title: string; points: Dail
       className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-6"
     >
       <figcaption id={headingId}>
-        <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">{title}</h2>
-        <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">Daily totals for the last 30 days</p>
+        <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">{title}</h3>
+        <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">Daily totals for the last {range} days</p>
       </figcaption>
 
       <div
         role="img"
-        aria-label={`${title}: ${formatNumber(total)} total over the last 30 days${peak ? `, peak ${formatNumber(peak.count)} on ${dayLabel(peak.day)}` : ""}`}
+        aria-label={`${title}: ${formatNumber(total)} total over the last ${range} days${peak ? `, peak ${formatNumber(peak.count)} on ${dayLabel(peak.day)}` : ""}`}
         className="mt-5 text-gray-500 dark:text-[#9FB3B7]"
       >
         <div className="relative ml-10 h-44">
@@ -104,53 +117,94 @@ function DailyTrendChart({ title, points, color }: { title: string; points: Dail
         {formatNumber(total)} total
         {peak ? `, peak ${formatNumber(peak.count)} on ${dayLabel(peak.day)}` : ""}
       </p>
+      {title === "Transactions" && (
+        <Link
+          href={`/admin/transactions/list?direction=debit&days=${range}`}
+          className="mt-3 inline-flex text-sm font-semibold text-[#1E8E4F] underline-offset-4 hover:underline dark:text-[#4CC38A]"
+        >
+          View these transactions
+        </Link>
+      )}
     </figure>
   );
 }
 
 export function OverviewCharts({
   data,
+  range,
 }: {
   data: Pick<AdminOverview, "transactionsByDay" | "usersByDay" | "transactionsByPlatform">;
+  range: OverviewRange;
 }) {
   const maxPlatformCount = Math.max(1, ...data.transactionsByPlatform.map((item) => item.count));
 
   return (
-    <section aria-label="Activity charts" className="grid min-w-0 gap-6 lg:grid-cols-2">
-      <DailyTrendChart title="Transactions" points={data.transactionsByDay} color="#1E8E4F" />
-      <DailyTrendChart title="New users" points={data.usersByDay} color="#F2B632" />
-      <figure
-        aria-labelledby="transactions-by-platform"
-        className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-6 lg:col-span-2"
-      >
-        <figcaption>
-          <h2 id="transactions-by-platform" className="font-[family-name:var(--font-display)] text-lg font-bold">
-            Transactions by platform
-          </h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">Purchases in the last 30 days</p>
-        </figcaption>
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2">
-          {data.transactionsByPlatform.map(({ platform, count }) => (
-            <li key={platform} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3">
-              <span className="text-sm font-medium">{PLATFORM_LABELS[platform]}</span>
-              <span
-                role="meter"
-                aria-label={`${PLATFORM_LABELS[platform]} transactions`}
-                aria-valuemin={0}
-                aria-valuemax={maxPlatformCount}
-                aria-valuenow={count}
-                className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10"
-              >
-                <span
-                  className="block h-full rounded-full bg-[#1E8E4F] dark:bg-[#4CC38A]"
-                  style={{ width: `${(count / maxPlatformCount) * 100}%` }}
-                />
-              </span>
-              <span className="min-w-10 text-right text-sm font-semibold tabular-nums">{formatNumber(count)}</span>
-            </li>
-          ))}
-        </ul>
-      </figure>
+    <section aria-labelledby="activity-charts-heading" className="min-w-0 space-y-4">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2
+          id="activity-charts-heading"
+          className="font-[family-name:var(--font-display)] text-xl font-bold"
+        >
+          Activity
+        </h2>
+        <nav aria-label="Activity chart date range">
+          <ul className="flex w-fit rounded-xl border border-gray-200 bg-white p-1 dark:border-white/10 dark:bg-white/5">
+            {OVERVIEW_RANGES.map((days) => (
+              <li key={days}>
+                <Link
+                  href={`/admin?range=${days}`}
+                  aria-current={range === days ? "page" : undefined}
+                  className={`block rounded-lg px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:focus-visible:ring-[#F2B632] ${
+                    range === days
+                      ? "bg-[#12343B] text-white"
+                      : "text-gray-600 hover:bg-gray-100 dark:text-[#9FB3B7] dark:hover:bg-white/10"
+                  }`}
+                >
+                  {RANGE_LABELS[days]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <DailyTrendChart title="Transactions" points={data.transactionsByDay} color="#1E8E4F" range={range} />
+        <DailyTrendChart title="New users" points={data.usersByDay} color="#F2B632" range={range} />
+        <figure
+          aria-labelledby="transactions-by-platform"
+          className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-6 lg:col-span-2"
+        >
+          <figcaption>
+            <h3 id="transactions-by-platform" className="font-[family-name:var(--font-display)] text-lg font-bold">
+              Transactions by platform
+            </h3>
+            <p className="mt-1 text-sm text-gray-600 dark:text-[#9FB3B7]">Purchases in the last {range} days</p>
+          </figcaption>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+            {data.transactionsByPlatform.map(({ platform, count }) => (
+              <li key={platform}>
+                <Link
+                  href={`/admin/transactions/list?direction=debit&platform=${platform}&days=${range}`}
+                  aria-label={`View ${formatNumber(count)} ${PLATFORM_LABELS[platform]} platform transactions`}
+                  className="group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl p-2 outline-none transition-colors hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-[#12343B] dark:hover:bg-white/5 dark:focus-visible:ring-[#F2B632]"
+                >
+                  <span className="text-sm font-medium">{PLATFORM_LABELS[platform]}</span>
+                  <span
+                    aria-hidden="true"
+                    className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-[#1E8E4F] dark:bg-[#4CC38A]"
+                      style={{ width: `${(count / maxPlatformCount) * 100}%` }}
+                    />
+                  </span>
+                  <span className="min-w-10 text-right text-sm font-semibold tabular-nums">{formatNumber(count)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </figure>
+      </div>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { getPool } from "@/lib/db";
 import type { Permission } from "@/lib/admin/permissions";
-import { ageLabel, type AttentionItem, type OverviewPulse } from "@/lib/admin/overview-pulse";
+import { type AttentionItem, type OverviewPulse } from "@/lib/admin/overview-pulse";
 
 const TZ = "Africa/Lagos";
 const REVENUE_WHERE = "status = 'success' and direction = 'debit'";
@@ -77,13 +77,21 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
   if (can("transactions.view")) {
     jobs.push(
       pool
-        .query<{ pending: string; oldest_pending: Date | null; failed: string }>(
+        .query<{
+          pending: string;
+          oldest_pending: Date | null;
+          failed: string;
+          oldest_failed: Date | null;
+        }>(
           `select
              (count(*) filter (where status = 'pending'))::text as pending,
              min(created_at) filter (where status = 'pending') as oldest_pending,
              (count(*) filter (
                where status = 'failed' and created_at >= now() - interval '24 hours'
-             ))::text as failed
+             ))::text as failed,
+             min(created_at) filter (
+               where status = 'failed' and created_at >= now() - interval '24 hours'
+             ) as oldest_failed
            from transactions
            where direction = 'debit'
              and (status = 'pending' or (status = 'failed' and created_at >= now() - interval '24 hours'))`,
@@ -99,7 +107,9 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
             items.push({
               id: "pending",
               label: "Pending purchases",
-              hint: row.oldest_pending ? `Oldest has waited ${ageLabel(row.oldest_pending)}` : "Waiting on providers",
+              hint: "Waiting on providers",
+              actionLabel: "Review pending purchases",
+              oldestAt: row.oldest_pending?.toISOString() ?? null,
               count: pending,
               href: "/admin/transactions/list?status=pending",
               tone: "urgent",
@@ -110,6 +120,8 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
               id: "failed",
               label: "Failed in the last 24 hours",
               hint: "Check the provider and refund status",
+              actionLabel: "Review failed purchases",
+              oldestAt: row.oldest_failed?.toISOString() ?? null,
               count: failed,
               href: "/admin/transactions/list?status=failed",
               tone: "urgent",
@@ -123,8 +135,12 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
   if (can("settings.manage")) {
     jobs.push(
       pool
-        .query<{ kind: "late_success" | "stuck_pending" | "wallet_funding"; count: string }>(
-          `select kind, count(*)::text as count
+        .query<{
+          kind: "late_success" | "stuck_pending" | "wallet_funding";
+          count: string;
+          oldest_at: Date;
+        }>(
+          `select kind, count(*)::text as count, min(created_at) as oldest_at
            from reconciliation_items
            where status = 'open'
            group by kind`,
@@ -134,25 +150,29 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
             late_success: {
               label: "Late provider successes",
               hint: "A provider confirmed an order previously marked failed",
+              actionLabel: "Resolve reconciliation",
               tone: "urgent",
             },
             stuck_pending: {
               label: "Stuck pending purchases",
               hint: "Reconcile purchases still awaiting a provider response",
+              actionLabel: "Check purchase status",
               tone: "urgent",
             },
             wallet_funding: {
               label: "Wallet deposits needing review",
               hint: "Verify the payment before crediting the wallet",
+              actionLabel: "Review wallet deposits",
               tone: "review",
             },
           } as const;
-          return rows.flatMap(({ kind, count }) => {
+          return rows.flatMap(({ kind, count, oldest_at }) => {
             const amount = Number(count);
             return amount > 0
               ? [{
                   id: kind,
                   ...config[kind],
+                  oldestAt: oldest_at.toISOString(),
                   count: amount,
                   href: "/admin/transactions/reconciliation",
                 }]
@@ -165,7 +185,9 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
   if (can("customers.view")) {
     jobs.push(
       pool
-        .query<{ count: string }>("select count(*)::text as count from fraud_flags where status = 'open'")
+        .query<{ count: string; oldest_at: Date }>(
+          "select count(*)::text as count, min(created_at) as oldest_at from fraud_flags where status = 'open'",
+        )
         .then(({ rows }) => {
           const row = rows[0];
           if (!row) throw new Error("Could not load open fraud flags.");
@@ -175,6 +197,8 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
                 id: "fraud",
                 label: "Open fraud flags",
                 hint: "Customers waiting on a decision",
+                actionLabel: "Review fraud flags",
+                oldestAt: row.oldest_at.toISOString(),
                 count,
                 href: "/admin/users/fraud",
                 tone: "review" as const,
@@ -187,7 +211,9 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
   if (can("support.manage")) {
     jobs.push(
       pool
-        .query<{ count: string }>("select count(*)::text as count from support_tickets where status = 'open'")
+        .query<{ count: string; oldest_at: Date }>(
+          "select count(*)::text as count, min(last_message_at) as oldest_at from support_tickets where status = 'open'",
+        )
         .then(({ rows }) => {
           const row = rows[0];
           if (!row) throw new Error("Could not load open support tickets.");
@@ -197,6 +223,8 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
                 id: "support",
                 label: "Tickets needing a reply",
                 hint: "Customers are waiting for support",
+                actionLabel: "Open support inbox",
+                oldestAt: row.oldest_at.toISOString(),
                 count,
                 href: "/admin/support",
                 tone: "review" as const,
@@ -207,5 +235,7 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
   }
 
   const items = (await Promise.all(jobs)).flat();
-  return items.sort((a, b) => Number(b.tone === "urgent") - Number(a.tone === "urgent"));
+  const urgency = (tone: AttentionItem["tone"]) => (tone === "urgent" ? 0 : 1);
+  const age = (item: AttentionItem) => (item.oldestAt ? Date.parse(item.oldestAt) : Number.MAX_SAFE_INTEGER);
+  return items.sort((a, b) => urgency(a.tone) - urgency(b.tone) || age(a) - age(b));
 }

@@ -3,7 +3,7 @@ import { getPool } from "@/lib/db";
 import { recordActivity } from "@/lib/db/activity";
 import type { DashboardData, Transaction, TxService, TxStatus } from "@/lib/dashboard-data";
 import type { TransactionPlatform } from "@/lib/transaction-platform";
-import { SERVICE_OPTIONS } from "@/lib/transactions-history";
+import { SERVICE_OPTIONS, type HistoryDays } from "@/lib/transactions-history";
 
 export type NewTransaction = {
   id: string;
@@ -25,6 +25,9 @@ export type HistoryFilters = {
   query: string;
   status: TxStatus | "all";
   service: TxService | "all";
+  platform: TransactionPlatform | "all";
+  direction: "all" | "debit" | "credit";
+  days: HistoryDays;
   page: number;
   pageSize: number;
 };
@@ -176,7 +179,10 @@ async function queryHistory(filters: HistoryFilters, customerId: string | null) 
     customerId,
     filters.status === "all" ? null : filters.status,
     filters.service === "all" ? null : filters.service,
+    filters.platform === "all" ? null : filters.platform,
+    filters.direction === "all" ? null : filters.direction,
     search,
+    filters.days === "all" ? null : Number(filters.days),
   ];
   const from = `from transactions t
     join customers c on c.id = t.customer_id
@@ -184,9 +190,15 @@ async function queryHistory(filters: HistoryFilters, customerId: string | null) 
     where ($1::text is null or t.customer_id = $1)
       and ($2::text is null or t.status = $2)
       and ($3::text is null or t.service = $3)
-      and ($4::text is null
-           or t.title ilike $4 escape '!' or t.detail ilike $4 escape '!' or t.id ilike $4 escape '!'
-           or c.username ilike $4 escape '!' or c.email ilike $4 escape '!')`;
+      and ($4::text is null or t.platform = $4)
+      and ($5::text is null or t.direction = $5)
+      and ($6::text is null
+           or t.title ilike $6 escape '!' or t.detail ilike $6 escape '!' or t.id ilike $6 escape '!'
+           or c.username ilike $6 escape '!' or c.email ilike $6 escape '!')
+      and ($7::int is null or t.created_at >= (
+           (date_trunc('day', now() at time zone 'Africa/Lagos')
+             - (($7::int - 1) * interval '1 day')) at time zone 'Africa/Lagos'
+         ))`;
 
   const count = await pool.query<{ count: string }>(`select count(*)::text as count ${from}`, params);
   const total = Number(count.rows[0]?.count ?? "0");
@@ -200,7 +212,7 @@ async function queryHistory(filters: HistoryFilters, customerId: string | null) 
             t.platform, c.username, c.name as customer_name, p.name as provider_name
      ${from}
      order by t.created_at desc, t.id
-     limit $5 offset $6`,
+     limit $8 offset $9`,
     [...params, pageSize, (page - 1) * pageSize],
   );
   return { rows, total, page };

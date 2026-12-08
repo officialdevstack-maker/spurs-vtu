@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/format";
-import type { AttentionItem } from "@/lib/admin/overview-pulse";
+import { ageLabel, type AttentionItem } from "@/lib/admin/overview-pulse";
 
 const TONE = {
   urgent: "bg-[#FFF1C2] text-[#5C4A12] dark:bg-[#F2B632]/15 dark:text-[#F2B632]",
@@ -42,8 +42,18 @@ export function AttentionQueue({ items }: { items: AttentionItem[] }) {
                 {formatNumber(item.count)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{item.label}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="truncate text-sm font-medium">{item.label}</span>
+                  {item.oldestAt && (
+                    <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-[#9FB3B7]">
+                      {ageLabel(new Date(item.oldestAt))} old
+                    </span>
+                  )}
+                </span>
                 <span className="block truncate text-sm text-gray-600 dark:text-[#9FB3B7]">{item.hint}</span>
+                <span className="mt-1 block truncate text-xs font-semibold text-[#1E8E4F] dark:text-[#4CC38A]">
+                  {item.actionLabel}
+                </span>
               </span>
               <ChevronRight
                 className="size-4 shrink-0 text-gray-400 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none dark:text-[#9FB3B7]"

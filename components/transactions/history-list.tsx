@@ -5,6 +5,9 @@ import type { TxService, TxStatus } from "@/lib/dashboard-data";
 import type { HistoryItem } from "@/lib/db/transactions";
 import {
   HISTORY_PAGE_SIZE,
+  DIRECTION_OPTIONS,
+  HISTORY_DAYS_OPTIONS,
+  PLATFORM_OPTIONS,
   SERVICE_OPTIONS,
   STATUS_OPTIONS,
   historyHref,
@@ -41,7 +44,15 @@ function noteFor(tx: HistoryItem, admin: boolean): string | null {
   return tx.failureReason;
 }
 
-export function HistoryFilters({ basePath, query }: { basePath: string; query: HistoryQuery }) {
+export function HistoryFilters({
+  basePath,
+  query,
+  admin = false,
+}: {
+  basePath: string;
+  query: HistoryQuery;
+  admin?: boolean;
+}) {
   return (
     <form
       method="get"
@@ -69,6 +80,40 @@ export function HistoryFilters({ basePath, query }: { basePath: string; query: H
           </option>
         ))}
       </select>
+      {admin && (
+        <>
+          <label className="sr-only" htmlFor="tx-platform">
+            Filter by platform
+          </label>
+          <select id="tx-platform" name="platform" defaultValue={query.platform} className={fieldClass}>
+            {PLATFORM_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="tx-direction">
+            Filter by transaction type
+          </label>
+          <select id="tx-direction" name="direction" defaultValue={query.direction} className={fieldClass}>
+            {DIRECTION_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="tx-days">
+            Filter by date
+          </label>
+          <select id="tx-days" name="days" defaultValue={query.days} className={fieldClass}>
+            {HISTORY_DAYS_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
       <label className="sr-only" htmlFor="tx-status">
         Filter by status
       </label>
@@ -151,6 +196,7 @@ export function HistoryList({
               <p className="truncate text-sm text-gray-600 dark:text-[#9FB3B7]">
                 {who ? `${who} · ` : ""}
                 {tx.detail ? `${tx.detail} · ` : ""}
+                {admin ? `${PLATFORM_OPTIONS.find((o) => o.id === tx.platform)?.label ?? tx.platform} · ` : ""}
                 {formatWhen(tx.at, now)}
               </p>
               {note && (

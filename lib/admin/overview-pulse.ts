@@ -13,6 +13,8 @@ export type AttentionItem = {
   id: string;
   label: string;
   hint: string;
+  actionLabel: string;
+  oldestAt: string | null;
   count: number;
   href: string;
   tone: AttentionTone;

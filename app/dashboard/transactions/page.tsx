@@ -15,7 +15,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const user = await requireSpursUser();
   const query = parseHistoryParams(await searchParams);
   const { items, total, page } = await listCustomerTransactions(user.sub, { ...query, pageSize: HISTORY_PAGE_SIZE });
-  const filtered = !!query.query || query.status !== "all" || query.service !== "all";
+  const filtered =
+    !!query.query ||
+    query.status !== "all" ||
+    query.service !== "all" ||
+    query.platform !== "all" ||
+    query.direction !== "all" ||
+    query.days !== "all";
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
