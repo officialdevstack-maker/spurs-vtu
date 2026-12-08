@@ -2,6 +2,8 @@ export const PRUNE_MIN_DAYS = 7;
 export const PRUNE_MAX_DAYS = 3650;
 
 export const PRUNE_CATEGORIES = [
+  { id: "accounts", label: "Inactive customer accounts", description: "Inactive customer accounts and their local data; staff, accounts with balances, active funding accounts, and unresolved activity stay." },
+  { id: "transactions", label: "Transaction history", description: "Old successful or failed transactions; pending, unresolved, and ledger-linked records stay." },
   { id: "notifications", label: "Read notifications", description: "Only read notifications are removed; unread notifications stay." },
   { id: "webhookDeliveries", label: "Webhook logs", description: "Old provider events and completed or failed outbound deliveries; pending deliveries stay." },
   { id: "broadcasts", label: "Broadcast history", description: "Finished, failed, or cancelled broadcasts; scheduled and in-progress broadcasts stay." },
@@ -15,6 +17,8 @@ export type RetentionRule = { enabled: boolean; retentionDays: number };
 export type DataPruningSettings = Record<PruneCategory, RetentionRule>;
 
 export const DEFAULT_DATA_PRUNING_SETTINGS: DataPruningSettings = {
+  accounts: { enabled: false, retentionDays: 365 },
+  transactions: { enabled: false, retentionDays: 365 },
   notifications: { enabled: false, retentionDays: 90 },
   webhookDeliveries: { enabled: false, retentionDays: 90 },
   broadcasts: { enabled: false, retentionDays: 90 },
@@ -30,6 +34,10 @@ export function parseDataPruningSettings(value: unknown): DataPruningSettings | 
 
   for (const { id } of PRUNE_CATEGORIES) {
     const rule = input[id];
+    if (rule === undefined && (id === "accounts" || id === "transactions")) {
+      settings[id] = DEFAULT_DATA_PRUNING_SETTINGS[id];
+      continue;
+    }
     if (!rule || typeof rule !== "object" || Array.isArray(rule)) return null;
     const candidate = rule as Record<string, unknown>;
     if (

@@ -1,5 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db";
+import { pruneInactiveVtuCustomers } from "@/lib/db/account-deletion";
 import {
   DEFAULT_DATA_PRUNING_SETTINGS,
   parseDataPruningSettings,
@@ -10,6 +11,7 @@ import {
 const SETTINGS_KEY = "data_pruning";
 const BATCH_SIZE = 1000;
 const MAX_BATCHES_PER_CATEGORY = 5;
+const SQL_PRUNE_CATEGORIES = ["transactions", "notifications", "webhookDeliveries", "broadcasts", "deviceTokens", "supportTickets", "activityEvents"] as const;
 
 export async function getDataPruningSettings(): Promise<DataPruningSettings> {
   const { rows } = await getPool().query<{ value: string }>(
@@ -36,7 +38,26 @@ export async function saveDataPruningSettings(settings: DataPruningSettings): Pr
   );
 }
 
-const PRUNE_SQL: Record<PruneCategory, string[]> = {
+const PRUNE_SQL: Record<(typeof SQL_PRUNE_CATEGORIES)[number], string[]> = {
+  transactions: [`delete from transactions t where t.id in (
+    select t.id from transactions t
+    where t.status in ('success', 'failed') and t.created_at < $1
+      and not exists (
+        select 1 from reconciliation_items r where r.transaction_id = t.id and r.status = 'open'
+      )
+      and not exists (select 1 from app_download_reward_claims c where c.transaction_id = t.id)
+      and not exists (select 1 from vtu_wallet_ledger l where l.reference = t.id)
+      and not exists (
+        select 1 from cashback_ledger l
+        where l.reference = t.id or left(l.reference, length(t.id) + 1) = t.id || ':'
+      )
+      and not exists (select 1 from flutterwave_payments p where p.transaction_id = t.id)
+      and not exists (select 1 from paymentpoint_payments p where p.transaction_id = t.id)
+      and not exists (
+        select 1 from api_webhook_deliveries d where d.transaction_id = t.id and d.status = 'pending'
+      )
+    order by t.created_at, t.id limit $2
+  )`],
   notifications: [`delete from vtu_notifications where id in (
     select id from vtu_notifications where read_at is not null and read_at < $1
     order by created_at limit $2
@@ -85,13 +106,22 @@ export async function pruneExpiredData(settings: DataPruningSettings) {
   const pool = getPool();
   const deleted = {} as Record<PruneCategory, number>;
 
-  for (const category of Object.keys(PRUNE_SQL) as PruneCategory[]) {
+  for (const category of Object.keys(settings) as PruneCategory[]) {
     const rule = settings[category];
     deleted[category] = 0;
     if (!rule.enabled) continue;
 
     const cutoff = new Date(Date.now() - rule.retentionDays * 86_400_000);
-    for (const sql of PRUNE_SQL[category]) {
+    if (category === "accounts") {
+      for (let batch = 0; batch < MAX_BATCHES_PER_CATEGORY; batch++) {
+        const count = await pruneInactiveVtuCustomers(cutoff, BATCH_SIZE);
+        deleted[category] += count;
+        if (count < BATCH_SIZE) break;
+      }
+      continue;
+    }
+
+    for (const sql of PRUNE_SQL[category as (typeof SQL_PRUNE_CATEGORIES)[number]]) {
       for (let batch = 0; batch < MAX_BATCHES_PER_CATEGORY; batch++) {
         const result = await pool.query(sql, [cutoff, BATCH_SIZE]);
         const count = result.rowCount ?? 0;

@@ -8,6 +8,7 @@ import {
   type FundingPromotionInput,
   type FundingPromoStacking,
 } from "@/lib/admin/funding-promotions";
+import { PROMOTIONS_PAGE } from "@/lib/admin/rewards";
 import { recordAudit } from "@/lib/db/audit";
 import * as db from "@/lib/db/funding-promotions";
 
@@ -89,6 +90,7 @@ async function run(
     if (!(await action())) return fail("That promotion no longer exists. Refresh the page.");
     await audit();
     revalidatePath("/admin/settings");
+    revalidatePath(PROMOTIONS_PAGE);
     revalidatePath("/fund-wallet");
     return { ok: true };
   } catch (error) {

@@ -82,9 +82,10 @@ export function DataPruningSettingsPanel({ initialSettings }: { initialSettings:
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm dark:border-white/10 dark:bg-white/5">
         <p className="font-medium">Protected data</p>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
-          Transactions and the append-only audit log are not eligible for pruning. Login sessions are managed outside VTU;
-          only stale push-device tokens can be cleaned up here. Unread notifications, active broadcasts, pending webhook
-          deliveries, and open or answered support tickets are retained.
+          Account pruning skips staff, accounts with positive wallet or cashback balances, active funding accounts, and
+          accounts with pending or unresolved activity. Transaction pruning only removes old successful or failed
+          transactions that have no wallet/cashback ledger, payment, reward-claim, pending-webhook, or unresolved
+          reconciliation links. The append-only audit log is never pruned. Login sessions are managed outside VTU.
         </p>
       </div>
 

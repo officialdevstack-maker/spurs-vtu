@@ -156,7 +156,11 @@ environment.
   broadcasts at their scheduled time.
 - `/api/cron/prune-data` — run this job **once daily** to apply enabled retention
   rules from **Admin → Site settings → Data pruning**. All categories start
-  disabled, and transactions plus the append-only audit log are not pruned.
+  disabled. Account pruning skips staff, positive wallet/cashback balances,
+  active funding accounts, and pending or unresolved activity. Transaction
+  pruning only removes old successful or failed transactions with no ledger,
+  payment, reward, pending-webhook, or unresolved-reconciliation links. The
+  append-only audit log is never pruned.
 
 Run `npm run db:migrate` to create the activity log. Find it and the audit log
 under **Admin → Transactions → Logs**. The activity log records purchase and
