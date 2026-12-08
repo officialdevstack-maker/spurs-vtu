@@ -25,19 +25,18 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    const moved = ["cashback", "referrals", "funding-promotions", "app-download-reward"].map((slug) => ({
+    return [
+      "cashback",
+      "referrals",
+      "promotions",
+      "discount-events",
+      "funding-promotions",
+      "app-download-reward",
+    ].map((slug) => ({
       source: `/admin/products/${slug}/:path*`,
       destination: `/admin/rewards/${slug}/:path*`,
       permanent: true,
     }));
-    const discounts = ["promotions", "discount-events"].flatMap((slug) =>
-      ["products", "rewards"].map((area) => ({
-        source: `/admin/${area}/${slug}`,
-        destination: "/admin/rewards/discounts",
-        permanent: true,
-      })),
-    );
-    return [...moved, ...discounts];
   },
   turbopack: {
     rules: {
