@@ -27,7 +27,6 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
   const [
     customers,
     today,
-    attention,
     month,
     transactionDays,
     userDays,
@@ -61,12 +60,6 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
        ) data_size on true
        ${BOUNDS}
        where t.direction = 'debit' and t.created_at >= b.day_start`,
-    ),
-    pool.query<{ pending: string; failed: string }>(
-      `select (count(*) filter (where status = 'pending'))::text as pending,
-              (count(*) filter (where status = 'failed'))::text as failed
-       from transactions
-       where direction = 'debit' and created_at >= now() - interval '24 hours'`,
     ),
     pool.query<{ service: TxService; amount: string }>(
       `select t.service, sum(t.amount)::text as amount
@@ -183,10 +176,6 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
       dataVolumeGb: Number(todayRow?.data_volume_gb ?? 0),
       transactions: Number(todayRow?.transactions ?? 0),
       successRate: settled > 0 ? success / settled : 0,
-    },
-    attention: {
-      pending: Number(attention.rows[0]?.pending ?? 0),
-      failed: Number(attention.rows[0]?.failed ?? 0),
     },
     revenueByService,
     monthRevenue: revenueByService.reduce((sum, item) => sum + item.amount, 0),
