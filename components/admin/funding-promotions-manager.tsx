@@ -7,7 +7,7 @@ import type {
   FundingPromotion,
   FundingPromotionInput,
 } from "@/lib/admin/funding-promotions";
-import { REWARD_PATHS } from "@/lib/admin/rewards";
+import { PROMOTIONS_PAGE, REWARD_PATHS } from "@/lib/admin/rewards";
 import { formatNaira, formatWhen } from "@/lib/format";
 import {
   deleteFundingPromo,
@@ -45,6 +45,7 @@ const EMPTY: Draft = {
   expiresAt: "",
   active: true,
 };
+const depositsPath = `${PROMOTIONS_PAGE}?tab=deposits`;
 
 const inputClass =
   "h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B] dark:focus-visible:ring-[#F2B632]";
@@ -153,7 +154,7 @@ export function FundingPromotionsManager({
     }
     run(() => saveFundingPromo(editing.id, input), () => {
       setEditing(null);
-      if (createMode) router.push(REWARD_PATHS.fundingPromotions);
+      if (createMode) router.push(depositsPath);
     });
   }
 
@@ -168,7 +169,7 @@ export function FundingPromotionsManager({
             </p>
           </div>
           {canManage && (
-            <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => router.push(`${REWARD_PATHS.fundingPromotions}/new`)}>
+            <button type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => setEditing({ id: null, draft: EMPTY })}>
               Add new
             </button>
           )}
@@ -247,7 +248,7 @@ export function FundingPromotionsManager({
                 onClick={() => {
                   setEditing(null);
                   setError("");
-                  if (createMode) router.push(REWARD_PATHS.fundingPromotions);
+                  if (createMode) router.push(depositsPath);
                 }}
               >
                 Cancel

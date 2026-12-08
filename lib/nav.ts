@@ -14,7 +14,13 @@ import {
 } from "lucide-react";
 import type { Permission } from "@/lib/admin/permissions";
 
-export type NavChild = { label: string; href: string; exact?: boolean; permission?: Permission };
+export type NavChild = {
+  label: string;
+  href: string;
+  exact?: boolean;
+  permission?: Permission;
+  permissions?: Permission[];
+};
 export type NavItem = {
   label: string;
   href: string;

@@ -25,18 +25,30 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [
-      "cashback",
-      "referrals",
-      "promotions",
-      "discount-events",
-      "funding-promotions",
-      "app-download-reward",
-    ].map((slug) => ({
-      source: `/admin/products/${slug}/:path*`,
-      destination: `/admin/rewards/${slug}/:path*`,
-      permanent: true,
-    }));
+    const bonuses = "/admin/rewards/bonuses";
+    const promotions = "/admin/rewards/promotions";
+    const moved: [string, string][] = [
+      ["cashback", `${bonuses}?tab=cashback`],
+      ["cashback/activity", `${bonuses}?tab=activity`],
+      ["referrals", `${bonuses}?tab=referrals`],
+      ["referrals/activity", `${bonuses}?tab=activity`],
+      ["app-download-reward", `${bonuses}?tab=app`],
+      ["promotions", promotions],
+      ["discount-events", promotions],
+      ["discounts", promotions],
+      ["funding-promotions", `${promotions}?tab=deposits`],
+      ["funding-promotions/new", "/admin/rewards/funding-promotions/new"],
+    ];
+
+    return ["products", "rewards"]
+      .flatMap((area) =>
+        moved.map(([slug, destination]) => ({
+          source: `/admin/${area}/${slug}`,
+          destination,
+          permanent: true,
+        })),
+      )
+      .filter((redirect) => redirect.source !== redirect.destination.split("?")[0]);
   },
   turbopack: {
     rules: {

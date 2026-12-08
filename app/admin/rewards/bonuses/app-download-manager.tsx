@@ -9,7 +9,7 @@ import type {
   AppDownloadRewardSettings,
 } from "@/lib/db/app-download-reward";
 import { formatWhen } from "@/lib/format";
-import { saveDownloadRewardCampaign } from "../../downloads/actions";
+import { saveDownloadRewardCampaign } from "@/app/admin/downloads/actions";
 
 export function AppDownloadRewardManager({
   settings,

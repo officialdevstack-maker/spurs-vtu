@@ -1,99 +1,84 @@
 import type { Permission } from "@/lib/admin/permissions";
 
 export const REWARDS_PATH = "/admin/rewards";
+export const PROMOTIONS_PAGE = `${REWARDS_PATH}/promotions`;
+export const BONUSES_PAGE = `${REWARDS_PATH}/bonuses`;
 
 export const REWARD_PATHS = {
-  cashback: `${REWARDS_PATH}/cashback`,
-  cashbackActivity: `${REWARDS_PATH}/cashback/activity`,
-  referrals: `${REWARDS_PATH}/referrals`,
-  referralActivity: `${REWARDS_PATH}/referrals/activity`,
-  promotions: `${REWARDS_PATH}/promotions`,
-  discountEvents: `${REWARDS_PATH}/discount-events`,
-  fundingPromotions: `${REWARDS_PATH}/funding-promotions`,
-  appDownloadReward: `${REWARDS_PATH}/app-download-reward`,
+  cashback: BONUSES_PAGE,
+  cashbackActivity: BONUSES_PAGE,
+  referrals: BONUSES_PAGE,
+  referralActivity: BONUSES_PAGE,
+  appDownloadReward: BONUSES_PAGE,
+  promotions: PROMOTIONS_PAGE,
+  discountEvents: PROMOTIONS_PAGE,
+  fundingPromotions: PROMOTIONS_PAGE,
 } as const;
 
-export type RewardEntry = {
-  title: string;
-  description: string;
-  href: string;
-  permission: Permission;
-  activity?: { label: string; href: string; permission: Permission };
-};
-
-export type RewardGroup = {
+export type RewardTab = {
   id: string;
   label: string;
-  summary: string;
-  entries: RewardEntry[];
+  permission: Permission;
+  hint: string;
 };
 
-export const REWARD_GROUPS: RewardGroup[] = [
+export const PROMOTION_TABS = [
   {
-    id: "promotions",
-    label: "Promotions",
-    summary: "Time-boxed offers with a start, an end and a cap. Customers enter a code or get them automatically.",
-    entries: [
-      {
-        title: "Promo codes",
-        description: "Codes customers enter at checkout for a discount.",
-        href: REWARD_PATHS.promotions,
-        permission: "products.view",
-      },
-      {
-        title: "Discount events",
-        description: "Scheduled discounts applied automatically to selected customers and services.",
-        href: REWARD_PATHS.discountEvents,
-        permission: "products.view",
-      },
-      {
-        title: "Funding promotions",
-        description: "Bonuses for wallet deposits, by code or automatically.",
-        href: REWARD_PATHS.fundingPromotions,
-        permission: "settings.manage",
-      },
-    ],
+    id: "purchases",
+    label: "Purchases",
+    permission: "products.view",
+    hint: "Codes customers enter at checkout, and automatic discounts for selected customers and services. Cashback still applies to the discounted price.",
   },
+  {
+    id: "deposits",
+    label: "Deposits",
+    permission: "settings.manage",
+    hint: "Bonuses for wallet deposits, by code or automatically. Percentage rewards use the amount credited after fees.",
+  },
+] as const satisfies readonly RewardTab[];
+
+export const BONUS_TABS = [
   {
     id: "cashback",
     label: "Cashback",
-    summary: "What customers earn on purchases and can spend at checkout.",
-    entries: [
-      {
-        title: "Cashback",
-        description: "Earning rates, minimum spend and monthly caps per service.",
-        href: REWARD_PATHS.cashback,
-        permission: "products.view",
-        activity: {
-          label: "Cashback activity",
-          href: REWARD_PATHS.cashbackActivity,
-          permission: "products.view",
-        },
-      },
-    ],
+    permission: "products.view",
+    hint: "Customers earn cashback on successful purchases and can spend it at checkout. Keep rates below your margin.",
   },
   {
-    id: "growth",
-    label: "Customer growth",
-    summary: "One-off rewards paid after a customer's first qualifying action.",
-    entries: [
-      {
-        title: "Referrals",
-        description: "Reward customers and the friends they invite after a first purchase.",
-        href: REWARD_PATHS.referrals,
-        permission: "products.view",
-        activity: {
-          label: "Referral activity",
-          href: REWARD_PATHS.referralActivity,
-          permission: "products.view",
-        },
-      },
-      {
-        title: "App download reward",
-        description: "Reward Android app users who verify the app and make a first in-app purchase.",
-        href: REWARD_PATHS.appDownloadReward,
-        permission: "settings.manage",
-      },
-    ],
+    id: "referrals",
+    label: "Referrals",
+    permission: "products.view",
+    hint: "Rewards are paid as cashback after a referred customer's first qualifying purchase.",
   },
-];
+  {
+    id: "app",
+    label: "App download",
+    permission: "settings.manage",
+    hint: "Reward Android app users who verify the app and make a first in-app purchase.",
+  },
+  {
+    id: "activity",
+    label: "Activity",
+    permission: "products.view",
+    hint: "Everything customers earned, spent or had adjusted, and who invited whom.",
+  },
+] as const satisfies readonly RewardTab[];
+
+export const REWARD_PAGES = [
+  { title: "Promotions", href: PROMOTIONS_PAGE, tabs: PROMOTION_TABS },
+  { title: "Cashback & bonuses", href: BONUSES_PAGE, tabs: BONUS_TABS },
+] as const satisfies readonly {
+  title: string;
+  href: string;
+  tabs: readonly RewardTab[];
+}[];
+
+export function resolveTab<T extends { id: string; permission: Permission }>(
+  tabs: readonly T[],
+  requested: string | undefined,
+  can: (permission: Permission) => boolean,
+) {
+  const visible = tabs.filter((tab) => can(tab.permission));
+  const active = visible.find((tab) => tab.id === requested) ?? visible[0] ?? null;
+  return { visible, active };
+}

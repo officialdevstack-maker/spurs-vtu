@@ -1,6 +1,6 @@
 import { Calculator, CreditCard, Download, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook } from "lucide-react";
 import type { Permission } from "@/lib/admin/permissions";
-import { REWARD_GROUPS, REWARDS_PATH } from "@/lib/admin/rewards";
+import { REWARD_PAGES, REWARDS_PATH } from "@/lib/admin/rewards";
 import type { NavGroup } from "@/lib/nav";
 
 export const ADMIN_NAV: NavGroup[] = [
@@ -38,14 +38,11 @@ export const ADMIN_NAV: NavGroup[] = [
         label: "Rewards",
         href: REWARDS_PATH,
         icon: Gift,
-        children: REWARD_GROUPS.flatMap((group) =>
-          group.entries.flatMap((entry) => [
-            { label: entry.title, href: entry.href, permission: entry.permission },
-            ...(entry.activity
-              ? [{ label: entry.activity.label, href: entry.activity.href, permission: entry.activity.permission }]
-              : []),
-          ]),
-        ),
+        children: REWARD_PAGES.map((page) => ({
+          label: page.title,
+          href: page.href,
+          permissions: [...new Set(page.tabs.map((tab) => tab.permission))],
+        })),
       },
       {
         label: "Announcement",
@@ -98,7 +95,11 @@ export function filterNav(nav: NavGroup[], can: (permission: Permission) => bool
       ...group,
       items: group.items.flatMap((item) => {
         if (item.children) {
-          const children = item.children.filter((child) => !child.permission || can(child.permission));
+          const children = item.children.filter((child) =>
+            child.permissions
+              ? child.permissions.some(can)
+              : !child.permission || can(child.permission),
+          );
           return children.length > 0 ? [{ ...item, children }] : [];
         }
         return !item.permission || can(item.permission) ? [item] : [];
