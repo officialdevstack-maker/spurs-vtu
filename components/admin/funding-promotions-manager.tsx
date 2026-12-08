@@ -7,7 +7,7 @@ import type {
   FundingPromotion,
   FundingPromotionInput,
 } from "@/lib/admin/funding-promotions";
-import { PROMOTIONS_PAGE, REWARD_PATHS } from "@/lib/admin/rewards";
+import { PROMOTIONS_PAGE } from "@/lib/admin/rewards";
 import { formatNaira, formatWhen } from "@/lib/format";
 import {
   deleteFundingPromo,
