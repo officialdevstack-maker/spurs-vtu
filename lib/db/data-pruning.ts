@@ -11,7 +11,15 @@ import {
 const SETTINGS_KEY = "data_pruning";
 const BATCH_SIZE = 1000;
 const MAX_BATCHES_PER_CATEGORY = 5;
-const SQL_PRUNE_CATEGORIES = ["transactions", "notifications", "webhookDeliveries", "broadcasts", "deviceTokens", "supportTickets", "activityEvents"] as const;
+const SQL_PRUNE_CATEGORIES = [
+  "transactions",
+  "notifications",
+  "webhookDeliveries",
+  "broadcasts",
+  "deviceTokens",
+  "supportTickets",
+  "activityEvents",
+] as const;
 
 export async function getDataPruningSettings(): Promise<DataPruningSettings> {
   const { rows } = await getPool().query<{ value: string }>(
@@ -46,7 +54,10 @@ const PRUNE_SQL: Record<(typeof SQL_PRUNE_CATEGORIES)[number], string[]> = {
         select 1 from reconciliation_items r where r.transaction_id = t.id and r.status = 'open'
       )
       and not exists (select 1 from app_download_reward_claims c where c.transaction_id = t.id)
-      and not exists (select 1 from vtu_wallet_ledger l where l.reference = t.id)
+      and not exists (
+        select 1 from vtu_wallet_ledger l
+        where l.reference in (t.id, 'flutterwave:' || t.id, 'paymentpoint:' || t.id)
+      )
       and not exists (
         select 1 from cashback_ledger l
         where l.reference = t.id or left(l.reference, length(t.id) + 1) = t.id || ':'
@@ -121,7 +132,7 @@ export async function pruneExpiredData(settings: DataPruningSettings) {
       continue;
     }
 
-    for (const sql of PRUNE_SQL[category as (typeof SQL_PRUNE_CATEGORIES)[number]]) {
+    for (const sql of PRUNE_SQL[category]) {
       for (let batch = 0; batch < MAX_BATCHES_PER_CATEGORY; batch++) {
         const result = await pool.query(sql, [cutoff, BATCH_SIZE]);
         const count = result.rowCount ?? 0;

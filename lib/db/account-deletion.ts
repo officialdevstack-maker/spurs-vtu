@@ -1,7 +1,8 @@
 import "server-only";
+import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db";
 
-async function deleteCustomerData(client: Awaited<ReturnType<ReturnType<typeof getPool>["connect"]>>, customerIds: string[]) {
+async function deleteCustomerData(client: PoolClient, customerIds: string[]) {
   if (customerIds.length === 0) return 0;
   const ids = [customerIds];
 
