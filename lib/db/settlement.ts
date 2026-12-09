@@ -86,6 +86,12 @@ export async function listPendingIds(
     `select id, created_at from transactions
      where status = 'pending' and direction = 'debit'
        and created_at <= now() - make_interval(mins => $1::int)
+       and not (
+         coalesce(provider_response, '') ilike '%insufficient%balance%'
+         or coalesce(provider_response, '') ilike '%fund your wallet%'
+         or coalesce(provider_response, '') ilike '%kindly fund%'
+         or coalesce(failure_reason, '') ilike '%provider wallet balance is insufficient%'
+       )
        and ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::text))
      order by created_at, id
      limit $4`,

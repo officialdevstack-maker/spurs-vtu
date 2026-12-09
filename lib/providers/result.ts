@@ -7,6 +7,40 @@ const SUCCESS = new Set(["success", "successful", "completed", "complete", "deli
 const FAILED = new Set(["failed", "fail", "error", "declined", "rejected", "unsuccessful", "insufficient_balance"]);
 const WAITING = new Set(["pending", "processing", "queued", "initiated", "in_progress"]);
 
+function collectText(value: unknown, parts: string[], depth = 0): void {
+  if (value === null || depth > 4) return;
+  if (typeof value === "string") {
+    parts.push(value);
+    return;
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    parts.push(String(value));
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectText(item, parts, depth + 1);
+    return;
+  }
+  if (typeof value === "object") {
+    for (const item of Object.values(value as Record<string, unknown>)) {
+      collectText(item, parts, depth + 1);
+    }
+  }
+}
+
+/** Provider wallet/account balance errors are not delivery failures. */
+export function isProviderBalanceError(data: unknown): boolean {
+  const parts: string[] = [];
+  collectText(data, parts);
+  const text = parts.join(" ").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ");
+  return (
+    /insufficient (?:account )?(?:wallet )?balance/.test(text) ||
+    /(?:wallet|account) balance.{0,80}(?:insufficient|fund)/.test(text) ||
+    /(?:insufficient|low).{0,40}(?:provider|account|wallet).{0,20}balance/.test(text) ||
+    /(?:fund|top up).{0,20}(?:your )?(?:provider|account|wallet)/.test(text)
+  );
+}
+
 function statusOf(data: unknown, depth = 0): string | boolean | undefined {
   if (!data || typeof data !== "object" || depth > 2) return undefined;
   const record = data as Record<string, unknown>;
@@ -19,6 +53,7 @@ function statusOf(data: unknown, depth = 0): string | boolean | undefined {
 
 /** Unclear provider results stay pending so a possibly delivered order is not refunded. */
 export function interpretProviderResponse(response: ProviderResponse): Outcome {
+  if (isProviderBalanceError(response.data)) return "pending";
   if (response.status >= 500 || response.status === 408) return "pending";
   if (!response.ok) return "failed";
   const path = response.map?.status;

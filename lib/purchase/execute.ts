@@ -12,7 +12,7 @@ import { quoteCharge, refundAndMark, takePayment } from "@/lib/payment";
 import { logProviderFailure } from "@/lib/purchase/diagnostics";
 import { NotSentError, callProviderEndpoint, type ProviderResponse } from "@/lib/providers/call";
 import type { Vars } from "@/lib/providers/fill";
-import { interpretProviderResponse, type Outcome } from "@/lib/providers/result";
+import { interpretProviderResponse, isProviderBalanceError, type Outcome } from "@/lib/providers/result";
 import { purchaseMessage, refundNote } from "@/lib/purchase-messages";
 import { onPurchaseSuccess } from "@/lib/rewards";
 import { getNairaBalance } from "@/lib/wallet";
@@ -349,7 +349,10 @@ export class PurchaseExecutionService {
     return purchaseFail(await purchaseMessage(service, "failed", { ...vars, refund_note: refundNote(refunded) }));
   }
 
-  await finishTransaction(reference, "pending", { response });
+  const balanceReason = isProviderBalanceError(response)
+    ? "Provider wallet balance is insufficient. Waiting for provider funding."
+    : undefined;
+  await finishTransaction(reference, "pending", { reason: balanceReason, response });
   revalidatePath("/dashboard");
   return { ok: true, status: "pending", message: await purchaseMessage(service, "pending", vars) };
 }
