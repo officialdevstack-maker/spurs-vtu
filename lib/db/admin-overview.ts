@@ -40,18 +40,13 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
               (count(*) filter (where created_at >= now() - interval '7 days'))::text as new_this_week
        from customers`,
     ),
-    pool.query<{ transactions: string; success: string; failed: string; revenue: string; wallet_deposits: string; data_volume_gb: string }>(
-      `select (count(*) filter (where t.direction = 'debit'))::text as transactions,
-              (count(*) filter (where t.direction = 'debit' and t.status = 'success'))::text as success,
-              (count(*) filter (where t.direction = 'debit' and t.status = 'failed'))::text as failed,
-              coalesce(sum(t.amount) filter (
-                where t.direction = 'debit' and t.status = 'success'
-              ), 0)::text as revenue,
-              coalesce(sum(t.amount) filter (
-                where t.direction = 'credit' and t.status = 'success'
-              ), 0)::text as wallet_deposits,
+    pool.query<{ transactions: string; success: string; failed: string; revenue: string; data_volume_gb: string }>(
+      `select count(*)::text as transactions,
+              (count(*) filter (where t.status = 'success'))::text as success,
+              (count(*) filter (where t.status = 'failed'))::text as failed,
+              coalesce(sum(t.amount) filter (where t.status = 'success'), 0)::text as revenue,
               coalesce(sum(
-                case when t.direction = 'debit' and t.status = 'success' and t.service = 'data' and data_size.parts[1] is not null
+                case when t.status = 'success' and t.service = 'data' and data_size.parts[1] is not null
                   then case when upper(data_size.parts[3]) = 'GB'
                     then data_size.parts[1]::numeric
                     else data_size.parts[1]::numeric / 1024
@@ -64,7 +59,7 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
          select regexp_match(t.title, '^([0-9]+([.][0-9]+)?)[[:space:]]*(GB|MB)', 'i') as parts
        ) data_size on true
        ${BOUNDS}
-       where t.created_at >= b.day_start`,
+       where t.direction = 'debit' and t.created_at >= b.day_start`,
     ),
     pool.query<{ service: TxService; amount: string }>(
       `select t.service, sum(t.amount)::text as amount
@@ -180,7 +175,6 @@ export async function getAdminOverview(includeProviderBalance: boolean): Promise
       : null,
     today: {
       revenue: Number(todayRow?.revenue ?? 0),
-      walletDeposits: Number(todayRow?.wallet_deposits ?? 0),
       dataVolumeGb: Number(todayRow?.data_volume_gb ?? 0),
       transactions: Number(todayRow?.transactions ?? 0),
       successRate: settled > 0 ? success / settled : 0,

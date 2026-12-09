@@ -20,7 +20,7 @@ export type AdminOverview = {
   walletFloat: number | null;
   /** Latest recorded total across provider accounts; null when the viewer lacks gateway access. */
   providerBalance: { total: number | null; providersWithBalance: number } | null;
-  today: { revenue: number; walletDeposits: number; dataVolumeGb: number; transactions: number; successRate: number /* 0..1 */ };
+  today: { revenue: number; dataVolumeGb: number; transactions: number; successRate: number /* 0..1 */ };
   revenueByService: { label: string; amount: number }[];
   monthRevenue: number;
   transactionsByDay: { day: string; count: number }[];
