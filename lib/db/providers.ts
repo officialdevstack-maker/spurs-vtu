@@ -347,6 +347,14 @@ export async function listNetworkOptions(): Promise<NetworkOption[]> {
   return rows;
 }
 
+export async function getCableOperatorCodes(providerId: string): Promise<Record<string, string>> {
+  const { rows } = await getPool().query<{ operator_id: string; code: string }>(
+    "select operator_id, code from provider_cable_codes where provider_id = $1",
+    [providerId],
+  );
+  return Object.fromEntries(rows.map((row) => [row.operator_id, row.code]));
+}
+
 export async function getNetworkCodes(providerId: string): Promise<Record<string, string>> {
   const { rows } = await getPool().query<{ network_id: string; code: string }>(
     "select network_id, code from provider_network_codes where provider_id = $1",

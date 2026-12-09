@@ -19,6 +19,7 @@ import {
 import {
   createProvider,
   autoFillBilalsadasubNetworkCodes,
+  autoFillBilalsadasubCableOperatorCodes,
   removeEndpoint,
   removeProvider,
   saveEndpoint,
@@ -262,15 +263,31 @@ export function ProvidersManager({
                     Map local cable operators to this provider’s cable IDs.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDialog({ kind: "cable-codes" })}
-                  className={btnIcon}
-                  aria-label={`Edit cable operator codes for ${provider.name}`}
-                  title="Edit cable operator codes"
-                >
-                  <Pencil className="size-4" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {provider.id === "bilalsadasub" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        perform(
+                          () => autoFillBilalsadasubCableOperatorCodes(provider.id),
+                          "Bilalsadasub cable operator codes updated",
+                        )
+                      }
+                      className={btnGhost}
+                    >
+                      Auto-fill
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDialog({ kind: "cable-codes" })}
+                    className={btnIcon}
+                    aria-label={`Edit cable operator codes for ${provider.name}`}
+                    title="Edit cable operator codes"
+                  >
+                    <Pencil className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
               {cableOperators.length === 0 ? (

@@ -9,8 +9,9 @@ import {
 import { slugify } from "@/lib/admin/airtime-data";
 import * as db from "@/lib/db/providers";
 import type { CableOperatorCodeFields, EndpointFields, ProviderFields } from "@/lib/db/providers";
-import { getBilalsadasubNetworks } from "@/lib/providers/bilalsadasub";
+import { getBilalsadasubNetworks, getCablePlanCatalogs } from "@/lib/providers/bilalsadasub";
 import { mergeBilalsadasubNetworkCodes } from "@/lib/providers/bilalsadasub-network-map";
+import { mergeBilalsadasubCableOperatorCodes } from "@/lib/providers/bilalsadasub-cable-map";
 import { recordAudit } from "@/lib/db/audit";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -331,6 +332,43 @@ export async function autoFillBilalsadasubNetworkCodes(providerId: string): Prom
       error instanceof Error ? error.message : "Unknown error",
     );
     return fail(error instanceof Error ? error.message : "Could not fetch Bilalsadasub networks.");
+  }
+}
+
+export async function autoFillBilalsadasubCableOperatorCodes(providerId: string): Promise<ActionResult> {
+  const admin = await requirePermission("gateways.manage");
+  if (providerId !== "bilalsadasub") return BAD_INPUT;
+
+  try {
+    const [operators, currentCodes, catalog] = await Promise.all([
+      db.listCableOperatorOptions(),
+      db.getCableOperatorCodes(providerId),
+      getCablePlanCatalogs(),
+    ]);
+    const { codes: mergedCodes, matched } = mergeBilalsadasubCableOperatorCodes(
+      catalog.plans,
+      operators,
+      currentCodes,
+    );
+    if (matched === 0) {
+      return fail("No Bilalsadasub cable operators matched local operators. Existing codes were not changed.");
+    }
+    const input = Object.entries(mergedCodes).map(([operatorId, code]) => ({ operatorId, code }));
+    if (!(await db.saveCableOperatorCodes(providerId, input))) return NOT_FOUND;
+    await recordAudit(admin, {
+      action: "provider.cable_codes.autofill",
+      target: providerId,
+      summary: "Auto-filled Bilalsadasub cable operator codes",
+      meta: { matchedOperators: matched },
+    });
+    revalidatePath(PROVIDERS_PATH);
+    return { ok: true };
+  } catch (error) {
+    console.error(
+      "[providers] Could not auto-fill Bilalsadasub cable operator codes",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return fail(error instanceof Error ? error.message : "Could not fetch Bilalsadasub cable plans.");
   }
 }
 
