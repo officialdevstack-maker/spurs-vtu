@@ -229,7 +229,7 @@ export async function POST(request: Request) {
     const rewardName = service === "airtime" ? "airtime" : "data";
     after(() =>
       notify(auth.ctx.customerId, {
-        id: `tx-${reservation.transactionId}`,
+        id: `tx-${reservation.transactionId}-${outcome}`,
         category: "transaction",
         title: outcome === "success" ? "App reward delivered" : "App reward update",
         body:

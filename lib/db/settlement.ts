@@ -90,7 +90,7 @@ export async function listPendingIds(
          coalesce(provider_response, '') ilike '%insufficient%balance%'
          or coalesce(provider_response, '') ilike '%fund your wallet%'
          or coalesce(provider_response, '') ilike '%kindly fund%'
-         or coalesce(failure_reason, '') ilike '%provider wallet balance is insufficient%'
+         or coalesce(failure_reason, '') ilike '%awaiting confirmation%'
        )
        and ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::text))
      order by created_at, id

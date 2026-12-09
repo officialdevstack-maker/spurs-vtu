@@ -247,6 +247,15 @@ export class PurchaseExecutionService {
     } catch (updateError) {
       console.error(`${tag} Could not record unknown wallet debit status`, reference, updateError);
     }
+    after(() =>
+      notify(user.sub, {
+        id: `tx-${reference}-pending`,
+        category: "transaction",
+        title: "Purchase pending",
+        body: "Your wallet debit status could not be confirmed. The transaction is held pending while we verify it.",
+        url: `/dashboard/transactions/${reference}`,
+      }),
+    );
     return purchaseFail("Something went wrong with your wallet. Check your balance and history before trying again.");
   }
 
@@ -320,7 +329,7 @@ export class PurchaseExecutionService {
     await onPurchaseSuccess(reference);
     after(() =>
       notify(user.sub, {
-        id: `tx-${reference}`,
+        id: `tx-${reference}-success`,
         category: "transaction",
         title: "Purchase successful",
         body: `${spec.title} ${copy.done}.`,
@@ -337,7 +346,7 @@ export class PurchaseExecutionService {
     const refunded = await refundAndMark(user.sub, price, charge.cashbackUsed, reference);
     after(() =>
       notify(user.sub, {
-        id: `tx-${reference}`,
+        id: `tx-${reference}-failed`,
         category: "transaction",
         title: "Purchase failed",
         body: `${spec.title}: ${copy.rejected} ${refundNote(refunded)}`,
@@ -349,10 +358,20 @@ export class PurchaseExecutionService {
     return purchaseFail(await purchaseMessage(service, "failed", { ...vars, refund_note: refundNote(refunded) }));
   }
 
-  const balanceReason = isProviderBalanceError(response)
-    ? "Provider wallet balance is insufficient. Waiting for provider funding."
-    : undefined;
-  await finishTransaction(reference, "pending", { reason: balanceReason, response });
+  const providerNeedsFunding = isProviderBalanceError(response);
+  await finishTransaction(reference, "pending", {
+    reason: providerNeedsFunding ? "Awaiting confirmation." : undefined,
+    response: providerNeedsFunding ? "Response held for confirmation." : response,
+  });
+  after(() =>
+    notify(user.sub, {
+      id: `tx-${reference}-pending`,
+      category: "transaction",
+      title: "Purchase pending",
+      body: `${spec.title}: ${copy.pending}`,
+      url: `/dashboard/transactions/${reference}`,
+    }),
+  );
   revalidatePath("/dashboard");
   return { ok: true, status: "pending", message: await purchaseMessage(service, "pending", vars) };
 }

@@ -37,7 +37,7 @@ async function announce(tx: SettledTransaction, outcome: "success" | "failed", r
   const info = await findTransaction(tx.id, tx.customerId).catch(() => null);
   const item = info?.title ?? "Your order";
   await notify(tx.customerId, {
-    id: `tx-${tx.id}`,
+    id: `tx-${tx.id}-${outcome}`,
     category: "transaction",
     title: outcome === "success" ? "Purchase successful" : "Purchase failed",
     url: `/dashboard/transactions/${tx.id}`,
