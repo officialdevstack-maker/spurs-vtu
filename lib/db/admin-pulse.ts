@@ -15,6 +15,7 @@ export async function getOverviewPulse(): Promise<OverviewPulse> {
     profit_now: number;
     success_rows: number;
     profit_rows: number;
+    unknown_profit_rows: number;
     month_now: number;
     month_prev: number;
   }>(
@@ -50,6 +51,9 @@ export async function getOverviewPulse(): Promise<OverviewPulse> {
        (count(*) filter (
          where ${REVENUE_WHERE} and t.created_at >= b.day_start and t.cost is not null
        ))::int as profit_rows,
+       (count(*) filter (
+         where ${REVENUE_WHERE} and t.created_at >= b.day_start and t.cost is null
+       ))::int as unknown_profit_rows,
        coalesce(sum(t.amount) filter (where ${REVENUE_WHERE} and t.created_at >= b.month_start), 0)::float8 as month_now,
        coalesce(sum(t.amount) filter (
          where ${REVENUE_WHERE}
@@ -65,7 +69,13 @@ export async function getOverviewPulse(): Promise<OverviewPulse> {
   return {
     revenue: { current: row.rev_now, previous: row.rev_prev },
     transactions: { current: row.tx_now, previous: row.tx_prev },
-    grossProfitToday: row.success_rows > row.profit_rows ? null : row.profit_now,
+    grossProfitToday:
+      row.profit_rows > 0
+        ? row.profit_now
+        : row.success_rows === 0
+          ? 0
+          : null,
+    grossProfitUnknownRows: row.unknown_profit_rows,
     month: { current: row.month_now, previous: row.month_prev },
   };
 }

@@ -4,6 +4,7 @@ export type OverviewPulse = {
   revenue: Compared;
   transactions: Compared;
   grossProfitToday: number | null;
+  grossProfitUnknownRows: number;
   month: Compared;
 };
 

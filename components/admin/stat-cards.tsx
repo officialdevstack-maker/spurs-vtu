@@ -26,6 +26,11 @@ export function StatCards({ data, pulse }: { data: AdminOverview; pulse: Overvie
           <dd className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">
             {pulse.grossProfitToday === null ? "Unavailable" : formatNaira(pulse.grossProfitToday)}
           </dd>
+          {pulse.grossProfitUnknownRows > 0 && (
+            <dd className="mt-1 text-xs text-white/60">
+              Excludes {formatNumber(pulse.grossProfitUnknownRows)} {pulse.grossProfitUnknownRows === 1 ? "sale" : "sales"} with no cost recorded
+            </dd>
+          )}
         </div>
         <div className="min-w-0">
           <dt className="text-sm text-white/60">Transactions</dt>
