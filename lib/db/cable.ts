@@ -4,6 +4,7 @@ import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db";
 import { resolvePackagePrice, type PackageOption, type PackagePrice, type PriceMode, type ProviderOption } from "@/lib/admin/airtime-data";
 import type { CableOperator, CablePlan, CablePlanFallback } from "@/lib/admin/cable";
+import { calculateCablePlanPriceUpdates } from "@/lib/admin/cable-plan-sync";
 import type { CableCatalogOperator, CableCatalogPlan } from "@/lib/cable-purchase";
 import type { ProviderCablePlanCatalogRow } from "@/lib/providers/bilalsadasub";
 
@@ -21,10 +22,6 @@ export type CablePlanFields = {
 
 export type CablePlanPriceSyncResult = { updated: number; fallbackUpdated: number; skipped: number };
 
-function normalizeCatalogName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
 export async function syncProviderCablePlanPrices(
   operatorId: string,
   catalogRows: ProviderCablePlanCatalogRow[],
@@ -39,9 +36,6 @@ export async function syncProviderCablePlanPrices(
     );
     if (!operator.rowCount) throw dbFail("BAD_OPERATOR");
 
-    const rows = catalogRows.filter(
-      (row) => normalizeCatalogName(row.cableName) === normalizeCatalogName(operator.rows[0].name),
-    );
     const plans = await client.query<{
       id: string;
       provider_id: string | null;
@@ -63,38 +57,36 @@ export async function syncProviderCablePlanPrices(
        where c.service = 'cable'`,
       [operatorId],
     );
-    const pricesByProviderPlan = new Map<string, number>();
-    for (const row of rows) {
-      const key = `${row.providerId}\u0000${row.planId}`;
-      const current = pricesByProviderPlan.get(key);
-      if (current === undefined || row.planPrice < current) pricesByProviderPlan.set(key, row.planPrice);
+    const updates = calculateCablePlanPriceUpdates(
+       operator.rows[0].name,
+       catalogRows,
+       plans.rows.map((plan) => ({
+         id: plan.id,
+         providerId: plan.provider_id,
+         providerPlanId: plan.provider_plan_id,
+       })),
+       fallbacks.rows.map((fallback) => ({
+         planId: fallback.plan_id,
+         providerId: fallback.provider_id,
+         providerPlanId: fallback.provider_plan_id,
+       })),
+    );
+
+    for (const update of updates.primary) {
+       await client.query("update cable_plans set cost = $2 where id = $1", [update.planId, update.cost]);
+       result.updated += 1;
     }
 
-    const matchedPlanIds = new Set<string>();
-    for (const plan of plans.rows) {
-      const price = plan.provider_id
-        ? pricesByProviderPlan.get(`${plan.provider_id}\u0000${plan.provider_plan_id}`)
-        : undefined;
-      if (price !== undefined) {
-        await client.query("update cable_plans set cost = $2 where id = $1", [plan.id, price]);
-        result.updated += 1;
-        matchedPlanIds.add(plan.id);
-      }
-    }
-
-    for (const fallback of fallbacks.rows) {
-      const price = pricesByProviderPlan.get(`${fallback.provider_id}\u0000${fallback.provider_plan_id}`);
-      if (price === undefined) continue;
+    for (const update of updates.fallbacks) {
       await client.query(
         `update plan_provider_codes
          set cost = $4
          where service = 'cable' and plan_id = $1 and provider_id = $2 and provider_plan_id = $3`,
-        [fallback.plan_id, fallback.provider_id, fallback.provider_plan_id, price],
+         [update.planId, update.providerId, update.providerPlanId, update.cost],
       );
       result.fallbackUpdated += 1;
-      matchedPlanIds.add(fallback.plan_id);
     }
-    result.skipped = plans.rows.filter((plan) => !matchedPlanIds.has(plan.id)).length;
+    result.skipped = updates.skipped;
 
     await client.query("commit");
     return result;
