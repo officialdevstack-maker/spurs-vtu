@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Tabs } from "@/components/admin/tabs";
 import { btnIcon, btnPrimary } from "@/components/admin/modal";
 import { ConfirmDialog, NameDialog } from "@/components/admin/airtime-data/dialogs";
 import { Switch } from "@/components/admin/airtime-data/panels";
-import { createOperator, removeOperator, renameOperator, setOperatorEnabled, removePlan, setPlanActive } from "@/app/admin/products/cable-tv/actions";
+import { createOperator, removeOperator, renameOperator, setOperatorEnabled, removePlan, setPlanActive, syncCablePlanPrices } from "@/app/admin/products/cable-tv/actions";
 import { editCablePlanUrl, newCablePlanUrl, operatorUrl, type CableOperator } from "@/lib/admin/cable";
 import { formatNaira } from "@/lib/format";
 
 type Dialog = "add" | "rename" | "delete" | null;
 
 export function CableTVManager({ operators: initial, initialOperator }: { operators: CableOperator[]; initialOperator?: string }) {
+  const router = useRouter();
   const [operators, setOperators] = useState(initial);
   const [previousProps, setPreviousProps] = useState({ initial, initialOperator });
   const [operatorId, setOperatorId] = useState(
@@ -22,6 +25,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
   const [dialog, setDialog] = useState<Dialog>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const [syncing, startSync] = useTransition();
 
   if (previousProps.initial !== initial || previousProps.initialOperator !== initialOperator) {
     setPreviousProps({ initial, initialOperator });
@@ -114,10 +118,31 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
 
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">Bouquets</h2>
-              <Link href={newCablePlanUrl(selected.id)} className={`${btnPrimary} inline-flex items-center gap-2`}>
-                <Plus className="size-5" aria-hidden="true" />
-                Add bouquet
-              </Link>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={syncing}
+                  onClick={() =>
+                    startSync(async () => {
+                      const result = await syncCablePlanPrices(selected.id);
+                      if (result.ok) {
+                        toast.success(result.message ?? "Cable plan costs synced");
+                        router.refresh();
+                      } else {
+                        toast.error(result.error);
+                      }
+                    })
+                  }
+                  className={`${btnPrimary} inline-flex items-center gap-2`}
+                >
+                  <RefreshCw className={`size-5 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
+                  {syncing ? "Syncing…" : "Sync prices"}
+                </button>
+                <Link href={newCablePlanUrl(selected.id)} className={`${btnPrimary} inline-flex items-center gap-2`}>
+                  <Plus className="size-5" aria-hidden="true" />
+                  Add bouquet
+                </Link>
+              </div>
             </div>
 
             {selected.plans.length === 0 ? (

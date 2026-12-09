@@ -7,8 +7,9 @@ import * as db from "@/lib/db/cable";
 import type { CablePlanFields } from "@/lib/db/cable";
 import { recordAudit } from "@/lib/db/audit";
 import { savePlanProviderCodes } from "@/lib/db/failover";
+import { getCablePlanCatalogs } from "@/lib/providers/bilalsadasub";
 
-export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
+export type ActionResult = { ok: true; id?: string; message?: string } | { ok: false; error: string };
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 const BAD_INPUT = fail("That change isn't valid. Refresh the page and try again.");
@@ -22,6 +23,7 @@ function dbError(error: unknown, fkMessage: string): ActionResult {
   if (code === "23505") return fail("That already exists. Try a different name.");
   if (code === "23503") return fail(fkMessage);
   if (code === "BAD_PROVIDER") return fail("Pick a provider that has a cable endpoint, or choose any provider.");
+  if (code === "BAD_OPERATOR") return NOT_FOUND;
   console.error("[cable-tv]", error);
   return fail("Something went wrong saving that. Try again.");
 }
@@ -206,4 +208,40 @@ export async function removePlan(operator: string, planId: string): Promise<Acti
   return run(() => db.deleteCablePlan(operator, planId), {
     log: () => recordAudit(admin, { action: "cable.plan.delete", target: planId, summary: `Deleted a cable plan on ${operator}`, meta: { operator } }),
   });
+}
+
+export async function syncCablePlanPrices(operatorId: string): Promise<ActionResult> {
+  const admin = await requirePermission("products.manage");
+  if (!operatorId || operatorId.length > 40) return BAD_INPUT;
+
+  try {
+    const catalogs = await getCablePlanCatalogs();
+    const result = await db.syncProviderCablePlanPrices(operatorId, catalogs.plans);
+    const unmatched = result.skipped
+      ? ` ${result.skipped} bouquet${result.skipped === 1 ? " was" : "s were"} not matched to a provider plan ID.`
+      : "";
+    const message = `Compared ${catalogs.providerIds.length} provider catalog${catalogs.providerIds.length === 1 ? "" : "s"}. Updated costs for ${result.updated} bouquet${result.updated === 1 ? "" : "s"} and ${result.fallbackUpdated} fallback${result.fallbackUpdated === 1 ? "" : "s"}.${unmatched}`;
+    await recordAudit(admin, {
+      action: "cable.plan.sync.catalogs",
+      target: operatorId,
+      summary: "Synced provider cable plan costs",
+      meta: {
+        operatorId,
+        providerIds: catalogs.providerIds,
+        updated: result.updated,
+        fallbackUpdated: result.fallbackUpdated,
+        skipped: result.skipped,
+      },
+    });
+    revalidatePath(CABLE_PATH);
+    revalidatePath("/dashboard/cable");
+    return { ok: true, message };
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === "BAD_OPERATOR") return NOT_FOUND;
+    console.error(
+      "[cable-tv] Could not sync provider cable plan costs",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return fail(error instanceof Error ? error.message : "Could not sync provider cable plan costs.");
+  }
 }

@@ -5,6 +5,7 @@ import { getPool } from "@/lib/db";
 import { resolvePackagePrice, type PackageOption, type PackagePrice, type PriceMode, type ProviderOption } from "@/lib/admin/airtime-data";
 import type { CableOperator, CablePlan } from "@/lib/admin/cable";
 import type { CableCatalogOperator, CableCatalogPlan } from "@/lib/cable-purchase";
+import type { ProviderCablePlanCatalogRow } from "@/lib/providers/bilalsadasub";
 
 export type CablePlanFields = {
   name: string;
@@ -16,6 +17,91 @@ export type CablePlanFields = {
   providerPlanId: string;
   active: boolean;
 };
+
+export type CablePlanPriceSyncResult = { updated: number; fallbackUpdated: number; skipped: number };
+
+function normalizeCatalogName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export async function syncProviderCablePlanPrices(
+  operatorId: string,
+  catalogRows: ProviderCablePlanCatalogRow[],
+): Promise<CablePlanPriceSyncResult> {
+  const client = await getPool().connect();
+  const result: CablePlanPriceSyncResult = { updated: 0, fallbackUpdated: 0, skipped: 0 };
+  try {
+    await client.query("begin");
+    const operator = await client.query<{ name: string }>(
+      "select name from cable_operators where id = $1",
+      [operatorId],
+    );
+    if (!operator.rowCount) throw dbFail("BAD_OPERATOR");
+
+    const rows = catalogRows.filter(
+      (row) => normalizeCatalogName(row.cableName) === normalizeCatalogName(operator.rows[0].name),
+    );
+    const plans = await client.query<{
+      id: string;
+      provider_id: string | null;
+      provider_plan_id: string;
+    }>(
+      `select id, provider_id, provider_plan_id
+       from cable_plans
+       where operator_id = $1`,
+      [operatorId],
+    );
+    const fallbacks = await client.query<{
+      plan_id: string;
+      provider_id: string;
+      provider_plan_id: string;
+    }>(
+      `select c.plan_id, c.provider_id, c.provider_plan_id
+       from plan_provider_codes c
+       join cable_plans p on p.id = c.plan_id and p.operator_id = $1
+       where c.service = 'cable'`,
+      [operatorId],
+    );
+    const pricesByProviderPlan = new Map<string, number>();
+    for (const row of rows) {
+      const key = `${row.providerId}\u0000${row.planId}`;
+      const current = pricesByProviderPlan.get(key);
+      if (current === undefined || row.planPrice < current) pricesByProviderPlan.set(key, row.planPrice);
+    }
+
+    for (const plan of plans.rows) {
+      const price = plan.provider_id
+        ? pricesByProviderPlan.get(`${plan.provider_id}\u0000${plan.provider_plan_id}`)
+        : undefined;
+      if (price === undefined) {
+        result.skipped += 1;
+        continue;
+      }
+      await client.query("update cable_plans set cost = $2 where id = $1", [plan.id, price]);
+      result.updated += 1;
+    }
+
+    for (const fallback of fallbacks.rows) {
+      const price = pricesByProviderPlan.get(`${fallback.provider_id}\u0000${fallback.provider_plan_id}`);
+      if (price === undefined) continue;
+      await client.query(
+        `update plan_provider_codes
+         set cost = $4
+         where service = 'cable' and plan_id = $1 and provider_id = $2 and provider_plan_id = $3`,
+        [fallback.plan_id, fallback.provider_id, fallback.provider_plan_id, price],
+      );
+      result.fallbackUpdated += 1;
+    }
+
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 type OperatorRow = { id: string; name: string; enabled: boolean };
 type PlanRow = {
@@ -32,7 +118,7 @@ type PlanRow = {
 };
 type PackagePriceRow = { plan_id: string; package_id: string; mode: PriceMode; value: string };
 
-const dbFail = (code: "BAD_PROVIDER") => Object.assign(new Error(code), { code });
+const dbFail = (code: "BAD_PROVIDER" | "BAD_OPERATOR") => Object.assign(new Error(code), { code });
 const changed = (r: { rowCount: number | null }) => (r.rowCount ?? 0) > 0;
 
 const PLAN_SELECT = `select p.id, p.operator_id, p.name, p.validity, p.cost, p.price,
