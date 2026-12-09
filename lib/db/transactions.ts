@@ -200,8 +200,19 @@ async function queryHistory(filters: HistoryFilters, customerId: string | null) 
              - (($7::int - 1) * interval '1 day')) at time zone 'Africa/Lagos'
          ))`;
 
-  const count = await pool.query<{ count: string }>(`select count(*)::text as count ${from}`, params);
-  const total = Number(count.rows[0]?.count ?? "0");
+  const count = await pool.query<{
+    count: string;
+    wallet_in: string;
+    sales_out: string;
+  }>(
+    `select count(*)::text as count,
+            coalesce(sum(t.amount) filter (where t.direction = 'credit' and t.status = 'success'), 0)::text as wallet_in,
+            coalesce(sum(t.amount) filter (where t.direction = 'debit' and t.status = 'success'), 0)::text as sales_out
+     ${from}`,
+    params,
+  );
+  const summary = count.rows[0];
+  const total = Number(summary?.count ?? "0");
   const pageSize = Math.max(1, Math.min(filters.pageSize, 100));
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(Math.max(1, filters.page), pageCount);
@@ -215,7 +226,15 @@ async function queryHistory(filters: HistoryFilters, customerId: string | null) 
      limit $8 offset $9`,
     [...params, pageSize, (page - 1) * pageSize],
   );
-  return { rows, total, page };
+  return {
+    rows,
+    total,
+    page,
+    summary: {
+      walletIn: Number(summary?.wallet_in ?? "0"),
+      salesOut: Number(summary?.sales_out ?? "0"),
+    },
+  };
 }
 
 function toHistoryItem(row: HistoryRow, admin: boolean): HistoryItem {
@@ -256,8 +275,8 @@ export async function listCustomerTransactions(
 }
 
 export async function listAdminTransactions(filters: HistoryFilters) {
-  const { rows, total, page } = await queryHistory(filters, null);
-  return { items: rows.map((row) => toHistoryItem(row, true)), total, page };
+  const { rows, total, page, summary } = await queryHistory(filters, null);
+  return { items: rows.map((row) => toHistoryItem(row, true)), total, page, summary };
 }
 
 export type AdminTransactionDetail = {

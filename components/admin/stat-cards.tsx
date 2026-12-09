@@ -22,6 +22,18 @@ export function StatCards({ data, pulse }: { data: AdminOverview; pulse: Overvie
 
       <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-6">
         <div className="min-w-0">
+          <dt className="text-sm text-white/60">Wallet deposits in</dt>
+          <dd className="mt-1 truncate font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">
+            {formatNaira(today.walletDeposits)}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-sm text-white/60">Sales out</dt>
+          <dd className="mt-1 truncate font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">
+            {formatNaira(today.revenue)}
+          </dd>
+        </div>
+        <div className="min-w-0">
           <dt className="text-sm text-white/60">Gross profit</dt>
           <dd className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">
             {pulse.grossProfitToday === null ? "Unavailable" : formatNaira(pulse.grossProfitToday)}
