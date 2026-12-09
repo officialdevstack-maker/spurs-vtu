@@ -69,16 +69,16 @@ export async function syncProviderCablePlanPrices(
       if (current === undefined || row.planPrice < current) pricesByProviderPlan.set(key, row.planPrice);
     }
 
+    const matchedPlanIds = new Set<string>();
     for (const plan of plans.rows) {
       const price = plan.provider_id
         ? pricesByProviderPlan.get(`${plan.provider_id}\u0000${plan.provider_plan_id}`)
         : undefined;
-      if (price === undefined) {
-        result.skipped += 1;
-        continue;
+      if (price !== undefined) {
+        await client.query("update cable_plans set cost = $2 where id = $1", [plan.id, price]);
+        result.updated += 1;
+        matchedPlanIds.add(plan.id);
       }
-      await client.query("update cable_plans set cost = $2 where id = $1", [plan.id, price]);
-      result.updated += 1;
     }
 
     for (const fallback of fallbacks.rows) {
@@ -91,7 +91,9 @@ export async function syncProviderCablePlanPrices(
         [fallback.plan_id, fallback.provider_id, fallback.provider_plan_id, price],
       );
       result.fallbackUpdated += 1;
+      matchedPlanIds.add(fallback.plan_id);
     }
+    result.skipped = plans.rows.filter((plan) => !matchedPlanIds.has(plan.id)).length;
 
     await client.query("commit");
     return result;
