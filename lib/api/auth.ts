@@ -5,7 +5,7 @@ import { verifyBearerToken } from "@/lib/api/oidc";
 import { apiError } from "@/lib/api/response";
 import { findApiKeyByHash, hitRateLimit, touchApiKey } from "@/lib/db/api-keys";
 import { recordActivity } from "@/lib/db/activity";
-import { syncCustomer, syncCustomerPhone } from "@/lib/db/customers";
+import { syncCustomer, syncCustomerPhone, touchLastSeen } from "@/lib/db/customers";
 import { getCustomerForPurchase } from "@/lib/db/data-purchase";
 
 export type ApiContext = {
@@ -76,6 +76,9 @@ export async function authenticateApi(
       }));
     }
     if (keyId) void touchApiKey(keyId).catch(() => undefined);
+    void touchLastSeen(ctx.customerId).catch((error) => {
+      console.error("[api] Could not update customer activity", error);
+    });
     const path = new URL(request.url).pathname;
     void recordActivity({
       category: "api",

@@ -15,6 +15,8 @@ import { getAdminAccess } from "@/lib/admin/auth";
 import { firstAccessiblePath } from "@/lib/admin/nav";
 import type { Permission } from "@/lib/admin/permissions";
 import { Bone, OverviewSkeleton } from "@/components/ui/skeletons";
+import { OnlineUsers } from "@/components/admin/online-users";
+import { getOnlineSnapshot } from "@/lib/db/online-users";
 
 export const metadata: Metadata = { title: "Admin overview | Spur VTU" };
 
@@ -31,9 +33,11 @@ async function Overview({
   permissions: Permission[];
   includeProviderBalance: boolean;
 }) {
-  const [data, pulse] = await Promise.all([
+  const canSeeCustomers = permissions.includes("customers.view");
+  const [data, pulse, online] = await Promise.all([
     getAdminOverview(includeProviderBalance),
     getOverviewPulse(),
+    canSeeCustomers ? getOnlineSnapshot() : Promise.resolve(null),
   ]);
 
   return (
@@ -46,7 +50,10 @@ async function Overview({
       <OverviewCharts data={data} />
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <RecentActivity transactions={data.recent} />
-        <AdminQuickLinks permissions={permissions} />
+        <div className="space-y-6">
+          {online && <OnlineUsers initial={online} />}
+          <AdminQuickLinks permissions={permissions} />
+        </div>
       </div>
     </>
   );

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, useTransition, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { previewAudience, sendBroadcast, stopRecurringBroadcast, type BroadcastInput } from "@/app/admin/announcements/broadcast/actions";
 import { Modal, btnGhost, btnPrimary } from "@/components/admin/modal";
+import { BroadcastList } from "@/components/admin/announcements/broadcast-list";
 import {
   AUDIENCES, CHANNELS, SMS_LIMIT, type Audience, type BroadcastRecord, type Channel, type ChannelAvailability,
 } from "@/lib/admin/announcements";
@@ -14,14 +14,6 @@ import { formatNumber, formatWhen } from "@/lib/format";
 
 const input =
   "w-full rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]";
-const STATUS_STYLE: Record<BroadcastRecord["status"], string> = {
-  sending: "bg-amber-100 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300",
-  scheduled: "bg-blue-100 text-blue-800 dark:bg-blue-400/10 dark:text-blue-300",
-  sent: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300",
-  failed: "bg-red-100 text-red-800 dark:bg-red-400/10 dark:text-red-300",
-  cancelled: "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-[#9FB3B7]",
-};
-const STATUS_LABEL = { sending: "Sending", scheduled: "Scheduled", sent: "Sent", failed: "Failed", cancelled: "Cancelled" } as const;
 const channelLabel = (id: Channel) => CHANNELS.find((c) => c.id === id)?.label ?? id;
 const intervalLabel = (count: number, unit: RecurrenceUnit) =>
   count === 1 ? unit.slice(0, -1) : `${count} ${unit}`;
@@ -170,11 +162,6 @@ export function BroadcastManager({
     });
   }
 
-  const repeatDescription = (item: BroadcastRecord) => {
-    if (!item.recurrenceInterval || !item.recurrenceUnit) return null;
-    return `Repeats every ${intervalLabel(item.recurrenceInterval, item.recurrenceUnit)}`;
-  };
-
   return (
     <div className="space-y-8">
       {mode === "new" && <form onSubmit={review} className="mx-auto w-full max-w-3xl space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5">
@@ -296,55 +283,9 @@ export function BroadcastManager({
         </button>
       </form>}
 
-      {mode === "list" && <section className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
-        <div className="flex flex-col gap-3 border-b border-gray-200 px-5 py-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">Broadcasts</h2>
-          <Link href="/admin/announcements/broadcast/new" className={`${btnPrimary} flex w-full items-center justify-center sm:w-auto`}>
-            Add new
-          </Link>
-        </div>
-        {history.length === 0 ? (
-          <p className="p-6 text-sm text-gray-600 dark:text-[#9FB3B7]">No broadcasts yet.</p>
-        ) : (
-          <ul className="divide-y divide-gray-200 dark:divide-white/10">
-            {history.map((item) => (
-              <li key={item.id} className="space-y-2 px-5 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="min-w-0 truncate font-medium">{item.title}</p>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[item.status]}`}>
-                    {STATUS_LABEL[item.status]}
-                    {item.status === "sending" && ` ${formatNumber(item.processed)}/${formatNumber(item.total)}`}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">
-                  {item.status === "scheduled" && item.scheduledAt && <>Scheduled for {formatWhen(item.scheduledAt)} · </>}
-                  {item.seriesId && <>{repeatDescription(item)} · Send {item.occurrenceNumber}{item.maxOccurrences ? ` of ${item.maxOccurrences}` : ""} · </>}
-                  {formatWhen(item.createdAt)} ·{" "}
-                  {item.audience === "package" ? `${item.packageName ?? "Package"} customers` : AUDIENCES.find((a) => a.id === item.audience)?.label} ·{" "}
-                  {formatNumber(item.total)} recipients
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {item.channels.map((channel) => {
-                    const r = item.results[channel];
-                    return (
-                      <span key={channel} className="rounded-md bg-gray-100 px-2 py-1 dark:bg-white/10">
-                        {channelLabel(channel)}: {formatNumber(r?.sent ?? 0)} sent
-                        {r && r.failed > 0 && `, ${formatNumber(r.failed)} failed`}
-                        {r && r.skipped > 0 && `, ${formatNumber(r.skipped)} skipped`}
-                      </span>
-                    );
-                  })}
-                </div>
-                {item.status === "scheduled" && item.seriesId && item.seriesActive && (
-                  <button type="button" className={`${btnGhost} h-9 px-3 text-xs`} disabled={pending} onClick={() => setStopConfirm(item.id)}>
-                    Stop recurrence
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>}
+      {mode === "list" && (
+        <BroadcastList history={history} busy={pending} onStop={setStopConfirm} />
+      )}
 
       {confirm !== null && (
         <Modal title={confirm.scheduledAt ? "Schedule this broadcast?" : "Send this broadcast?"} onClose={() => !pending && setConfirm(null)}>

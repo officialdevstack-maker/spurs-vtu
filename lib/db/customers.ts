@@ -212,6 +212,16 @@ export async function syncCustomerPhone(id: string, phone: string): Promise<void
   await customerRepository.syncPhone(id, phone);
 }
 
+export async function touchLastSeen(customerId: string): Promise<void> {
+  await getPool().query(
+    `update customers
+        set last_seen_at = now()
+      where id = $1
+        and (last_seen_at is null or last_seen_at < now() - interval '1 minute')`,
+    [customerId],
+  );
+}
+
 export async function updateCustomerStatus(
   id: string,
   status: CustomerStatus,
