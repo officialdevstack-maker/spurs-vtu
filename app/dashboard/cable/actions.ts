@@ -9,10 +9,11 @@ import { runCablePurchase } from "@/lib/purchase/cable";
 export type SmartcardCheckResult =
   | { status: "found"; name: string }
   | { status: "invalid" }
-  | { status: "unavailable" };
+  | { status: "unavailable" }
+  | { status: "rate_limited" };
 
 export async function checkSmartcard(input: unknown): Promise<SmartcardCheckResult> {
-  await requireSpursUser();
+  const user = await requireSpursUser();
   if (!input || typeof input !== "object") return { status: "unavailable" };
   const { operatorId, smartcard } = input as Record<string, unknown>;
   if (
@@ -23,7 +24,7 @@ export async function checkSmartcard(input: unknown): Promise<SmartcardCheckResu
   ) {
     return { status: "unavailable" };
   }
-  return lookupSmartcard(operatorId, smartcard);
+  return lookupSmartcard(operatorId, smartcard, user.sub);
 }
 
 export async function purchaseCable(input: unknown): Promise<PurchaseResult> {

@@ -33,7 +33,10 @@ export async function runCablePurchase(
   }
   const providerId = await pickCableProvider(plan.providerId);
   if (!providerId) return purchaseFail("Cable TV can't be renewed right now. Please try again later.");
-  const check = await lookupSmartcard(plan.operatorId, smartcard, plan.providerId);
+  const check = await lookupSmartcard(plan.operatorId, smartcard, user.sub, plan.providerId);
+  if (check.status === "rate_limited") {
+    return purchaseFail("Too many decoder checks. Please wait a minute before trying again.");
+  }
   if (check.status === "invalid") return purchaseFail("We couldn't find that decoder number. Check it and try again.");
   const holder = check.status === "found" ? check.name : null;
   const title = plan.name.toLowerCase().startsWith(plan.operatorName.toLowerCase())

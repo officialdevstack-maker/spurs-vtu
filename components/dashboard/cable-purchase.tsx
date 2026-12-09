@@ -90,7 +90,6 @@ export function CablePurchase({
 
   function submit(pin?: string) {
     if (!plan || pending) return;
-    if (pin === undefined && confirmPurchases && !window.confirm(`Buy ${plan.name} for ${formatNaira(walletPart)}?`)) return;
     setError("");
     startTransition(async () => {
       const result = await purchaseCable({ planId: plan.id, smartcard, phone, reference: reference.current, useCashback, promoCode, pin });
@@ -110,7 +109,7 @@ export function CablePurchase({
       setPlanId("");
       setSmartcard("");
       setCheck(IDLE);
-      setUseCashback(false);
+      setUseCashback(defaultUseCashback);
       router.refresh();
     });
   }
@@ -203,6 +202,11 @@ export function CablePurchase({
               <button type="button" onClick={() => scheduleCheck(smartcard, operatorId)} className="font-semibold underline underline-offset-4">
                 Try again
               </button>
+            </p>
+          )}
+          {check.status === "rate_limited" && (
+            <p role="alert" className="text-[#C8432B]">
+              Too many decoder checks. Please wait a minute before checking again.
             </p>
           )}
         </div>

@@ -19,6 +19,12 @@ export type CablePlan = {
   active: boolean;
 };
 
+export type CablePlanFallback = {
+  providerId: string;
+  providerPlanId: string;
+  cost: number;
+};
+
 export type CableOperator = {
   id: string;
   name: string;

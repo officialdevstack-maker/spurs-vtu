@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db";
 import { resolvePackagePrice, type PackageOption, type PackagePrice, type PriceMode, type ProviderOption } from "@/lib/admin/airtime-data";
-import type { CableOperator, CablePlan } from "@/lib/admin/cable";
+import type { CableOperator, CablePlan, CablePlanFallback } from "@/lib/admin/cable";
 import type { CableCatalogOperator, CableCatalogPlan } from "@/lib/cable-purchase";
 import type { ProviderCablePlanCatalogRow } from "@/lib/providers/bilalsadasub";
 
@@ -15,6 +15,7 @@ export type CablePlanFields = {
   packagePrices: PackagePrice[];
   providerId: string | null;
   providerPlanId: string;
+  fallbackProviders: CablePlanFallback[];
   active: boolean;
 };
 
@@ -226,6 +227,26 @@ async function writePackagePrices(client: PoolClient, planId: string, prices: Pa
   );
 }
 
+async function writeFallbackProviders(
+  client: PoolClient,
+  planId: string,
+  fallbacks: CablePlanFallback[],
+) {
+  await client.query("delete from plan_provider_codes where service = 'cable' and plan_id = $1", [planId]);
+  if (fallbacks.length === 0) return;
+  await client.query(
+    `insert into plan_provider_codes (service, plan_id, provider_id, provider_plan_id, cost)
+     select 'cable', $1, t.provider_id, t.provider_plan_id, t.cost
+     from unnest($2::text[], $3::text[], $4::numeric[]) as t(provider_id, provider_plan_id, cost)`,
+    [
+      planId,
+      fallbacks.map((fallback) => fallback.providerId),
+      fallbacks.map((fallback) => fallback.providerPlanId),
+      fallbacks.map((fallback) => fallback.cost),
+    ],
+  );
+}
+
 export async function createCablePlan(operator: string, p: CablePlanFields) {
   await checkPlan(p);
   const client = await getPool().connect();
@@ -243,6 +264,7 @@ export async function createCablePlan(operator: string, p: CablePlanFields) {
       return false;
     }
     await writePackagePrices(client, id, p.packagePrices);
+    await writeFallbackProviders(client, id, p.fallbackProviders);
     await client.query("commit");
     return true;
   } catch (error) {
@@ -269,6 +291,7 @@ export async function updateCablePlan(operator: string, planId: string, p: Cable
       return false;
     }
     await writePackagePrices(client, planId, p.packagePrices);
+    await writeFallbackProviders(client, planId, p.fallbackProviders);
     await client.query("commit");
     return true;
   } catch (error) {
@@ -307,7 +330,7 @@ export async function getCablePlan(id: string): Promise<{ operatorId: string; pl
   return row ? { operatorId: row.operator_id, plan: toPlan(row, prices.rows.map(toPackagePrice)) } : null;
 }
 
-export async function getCablePlanFormContext(operatorId: string, includeProvider?: string) {
+export async function getCablePlanFormContext(operatorId: string, includeProviderIds: string[] = []) {
   const pool = getPool();
   const [operator, providers, packages] = await Promise.all([
     pool.query<{ id: string; name: string }>("select id, name from cable_operators where id = $1", [operatorId]),
@@ -316,9 +339,9 @@ export async function getCablePlanFormContext(operatorId: string, includeProvide
        where (p.enabled and exists (
                select 1 from provider_endpoints e
                where e.provider_id = p.id and e.service = 'cable' and e.active))
-          or p.id = $1
+          or p.id = any($1::text[])
        order by p.priority, p.name`,
-      [includeProvider ?? null],
+      [includeProviderIds],
     ),
     pool.query<PackageOption>("select id, name from packages order by sort_order, name"),
   ]);
@@ -341,7 +364,17 @@ export async function getCableCatalog(packageId: string): Promise<CableCatalogOp
          and exists (
            select 1 from providers pr
            join provider_endpoints e on e.provider_id = pr.id and e.service = 'cable' and e.active
-           where pr.enabled and (p.provider_id is null or pr.id = p.provider_id))
+           where pr.enabled
+             and (
+               p.provider_id is null
+               or pr.id = p.provider_id
+               or exists (
+                 select 1 from plan_provider_codes c
+                 where c.service = 'cable'
+                   and c.plan_id = p.id
+                   and c.provider_id = pr.id
+               )
+             ))
        order by p.price, p.name`,
     ),
     pool.query<{ plan_id: string; mode: PriceMode; value: string }>(

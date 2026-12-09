@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
 import { CABLE_PATH } from "@/lib/admin/cable";
+import type { CablePlanFallback } from "@/lib/admin/cable";
 import * as db from "@/lib/db/cable";
 import type { CablePlanFields } from "@/lib/db/cable";
 import { recordAudit } from "@/lib/db/audit";
@@ -135,6 +136,39 @@ function parsePackagePrices(input: unknown) {
   return result;
 }
 
+function parseFallbackProviders(
+  input: unknown,
+  primaryProviderId: string | null,
+): CablePlanFallback[] | null {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > 10) return null;
+
+  const seen = new Set<string>();
+  const fallbacks: CablePlanFallback[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== "object") return null;
+    const fallback = item as Partial<CablePlanFallback>;
+    const providerId = clean(fallback.providerId);
+    const providerPlanId = clean(fallback.providerPlanId);
+    if (
+      !providerId ||
+      providerId === primaryProviderId ||
+      seen.has(providerId) ||
+      !providerPlanId ||
+      providerPlanId.length > 100 ||
+      typeof fallback.cost !== "number" ||
+      !Number.isFinite(fallback.cost) ||
+      fallback.cost < 0 ||
+      fallback.cost > 10_000_000
+    ) {
+      return null;
+    }
+    seen.add(providerId);
+    fallbacks.push({ providerId, providerPlanId, cost: round2(fallback.cost) });
+  }
+  return fallbacks;
+}
+
 function parsePlan(input: unknown): CablePlanFields | null {
   if (!input || typeof input !== "object") return null;
   const plan = input as Partial<CablePlanFields>;
@@ -147,6 +181,8 @@ function parsePlan(input: unknown): CablePlanFields | null {
   const providerId = plan.providerId?.trim() || null;
   if (providerId && !providerPlanId) return null;
   if (providerPlanId.length > 100) return null;
+  const fallbackProviders = parseFallbackProviders(plan.fallbackProviders, providerId);
+  if (!fallbackProviders) return null;
   const packagePrices = parsePackagePrices(plan.packagePrices);
   if (!packagePrices) return null;
   if (
@@ -171,6 +207,7 @@ function parsePlan(input: unknown): CablePlanFields | null {
     packagePrices,
     providerId,
     providerPlanId,
+    fallbackProviders,
     active: plan.active,
   };
 }
@@ -181,7 +218,7 @@ export async function createPlan(operator: string, input: CablePlanFields): Prom
   const admin = await requirePermission("products.manage");
   const plan = parsePlan(input);
   if (!operator || !plan) return fail("Check the bouquet details and try again.");
-  return run(() => db.createCablePlan(operator, plan), { fk: PLAN_FK, log: () => recordAudit(admin, { action: "cable.plan.create", target: operator, summary: `Created a cable plan for ${operator}`, meta: { name: plan.name, cost: plan.cost, price: plan.price } }) });
+  return run(() => db.createCablePlan(operator, plan), { fk: PLAN_FK, log: () => recordAudit(admin, { action: "cable.plan.create", target: operator, summary: `Created a cable plan for ${operator}`, meta: { name: plan.name, cost: plan.cost, price: plan.price, fallbackProviders: plan.fallbackProviders.length } }) });
 }
 
 export async function updatePlan(operator: string, planId: string, input: CablePlanFields): Promise<ActionResult> {
@@ -190,7 +227,7 @@ export async function updatePlan(operator: string, planId: string, input: CableP
   if (!operator || !planId || !plan) return fail("Check the bouquet details and try again.");
   return run(() => db.updateCablePlan(operator, planId, plan), {
     fk: PLAN_FK,
-    log: () => recordAudit(admin, { action: "cable.plan.update", target: planId, summary: `Updated cable plan on ${operator}`, meta: { operator, name: plan.name, cost: plan.cost, price: plan.price, providerId: plan.providerId, active: plan.active } }),
+    log: () => recordAudit(admin, { action: "cable.plan.update", target: planId, summary: `Updated cable plan on ${operator}`, meta: { operator, name: plan.name, cost: plan.cost, price: plan.price, providerId: plan.providerId, fallbackProviders: plan.fallbackProviders.length, active: plan.active } }),
   });
 }
 

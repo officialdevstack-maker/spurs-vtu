@@ -3,29 +3,33 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Field, FormError, btnGhost, btnPrimary, inputClass } from "@/components/admin/modal";
 import { Switch } from "@/components/admin/airtime-data/panels";
 import { resolvePackagePrice, type PackageOption, type PackagePrice, type PriceMode, type ProviderOption } from "@/lib/admin/airtime-data";
-import { operatorUrl } from "@/lib/admin/cable";
+import { operatorUrl, type CablePlanFallback } from "@/lib/admin/cable";
 import { formatNaira } from "@/lib/format";
 import { createPlan, updatePlan } from "@/app/admin/products/cable-tv/actions";
 import type { CablePlan } from "@/lib/admin/cable";
 
-type Errors = Partial<Record<"name" | "validity" | "providerPlanId" | "cost" | "price" | "packagePrices" | "form", string>>;
+type Errors = Partial<Record<"name" | "validity" | "providerPlanId" | "cost" | "price" | "packagePrices" | "fallbackProviders" | "form", string>>;
 type PackageDraft = { mode: PriceMode; value: string };
 const toNumber = (value: string) => (value.trim() === "" ? Number.NaN : Number(value));
+const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export function PlanForm({
   operator,
   providers,
   packages,
   plan,
+  fallbackProviders = [],
 }: {
   operator: { id: string; name: string };
   providers: ProviderOption[];
   packages: PackageOption[];
   plan?: CablePlan;
+  fallbackProviders?: CablePlanFallback[];
 }) {
   const router = useRouter();
   const base = useId();
@@ -34,6 +38,13 @@ export function PlanForm({
   const [validity, setValidity] = useState(plan?.validity ?? "");
   const [providerId, setProviderId] = useState(plan?.providerId ?? "");
   const [providerPlanId, setProviderPlanId] = useState(plan?.providerPlanId ?? "");
+  const [fallbackDrafts, setFallbackDrafts] = useState(() =>
+    fallbackProviders.map((fallback) => ({
+      providerId: fallback.providerId,
+      providerPlanId: fallback.providerPlanId,
+      cost: String(fallback.cost),
+    })),
+  );
   const [cost, setCost] = useState(plan ? String(plan.cost) : "");
   const [price, setPrice] = useState(plan ? String(plan.price) : "");
   const [packageDrafts, setPackageDrafts] = useState<Record<string, PackageDraft>>(() =>
@@ -68,6 +79,27 @@ export function PlanForm({
     if (providerId && !providerPlanId.trim()) nextErrors.providerPlanId = "Enter the provider bouquet ID.";
     if (!Number.isFinite(costValue) || costValue < 0) nextErrors.cost = "Enter the provider cost, 0 or more.";
     if (!Number.isFinite(priceValue) || priceValue < 0) nextErrors.price = "Enter the selling price, 0 or more.";
+    if (fallbackDrafts.length > 10) nextErrors.fallbackProviders = "Add no more than 10 fallback providers.";
+
+    const fallbackProviderIds = new Set<string>();
+    for (const fallback of fallbackDrafts) {
+      const fallbackCost = toNumber(fallback.cost);
+      if (
+        !fallback.providerId ||
+        fallback.providerId === providerId ||
+        fallbackProviderIds.has(fallback.providerId) ||
+        !providers.some((provider) => provider.id === fallback.providerId) ||
+        !fallback.providerPlanId.trim() ||
+        fallback.providerPlanId.trim().length > 100 ||
+        !Number.isFinite(fallbackCost) ||
+        fallbackCost < 0 ||
+        fallbackCost > 10_000_000
+      ) {
+        nextErrors.fallbackProviders = "Choose a unique fallback provider and enter its bouquet ID and valid cost.";
+        break;
+      }
+      fallbackProviderIds.add(fallback.providerId);
+    }
 
     const packagePrices: PackagePrice[] = [];
     for (const item of packages) {
@@ -93,6 +125,11 @@ export function PlanForm({
       packagePrices,
       providerId: providerId || null,
       providerPlanId: providerPlanId.trim(),
+      fallbackProviders: fallbackDrafts.map((fallback) => ({
+        providerId: fallback.providerId,
+        providerPlanId: fallback.providerPlanId.trim(),
+        cost: round2(toNumber(fallback.cost)),
+      })),
       active,
     };
 

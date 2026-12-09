@@ -9,6 +9,7 @@ import { operatorUrl } from "@/lib/admin/cable";
 import { getCablePlanFormContext } from "@/lib/db/cable";
 
 export const metadata: Metadata = { title: "Add bouquet | Spur VTU" };
+export const instant = false;
 
 export default async function NewCablePlanPage({
   searchParams,
