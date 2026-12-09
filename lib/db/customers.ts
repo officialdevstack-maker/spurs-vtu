@@ -2,6 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 
 export type CustomerStatus = "active" | "suspended";
+export type CustomerSort = "newest" | "oldest" | "name" | "recent";
 
 export type Customer = {
   id: string;
@@ -16,6 +17,7 @@ export type Customer = {
 export type CustomerFilters = {
   query: string;
   status: CustomerStatus | "all";
+  sort: CustomerSort;
   page: number;
   pageSize: number;
 };
@@ -57,6 +59,12 @@ export class CustomerRepository {
     const status = filters.status === "all" ? null : filters.status;
     const pageSize = Math.max(1, Math.min(filters.pageSize, 100));
     const params = [search, status];
+    const orderBy = {
+      newest: "c.created_at desc, c.id",
+      oldest: "c.created_at asc, c.id",
+      name: "lower(coalesce(nullif(c.name, ''), nullif(c.username, ''), c.email, c.id)), c.created_at desc, c.id",
+      recent: "c.last_seen_at desc nulls last, c.created_at desc, c.id",
+    }[filters.sort];
     const from = `from customers c
       where ($1::text is null or c.name ilike $1 escape '!'
              or c.username ilike $1 escape '!' or c.email ilike $1 escape '!')
@@ -70,7 +78,7 @@ export class CustomerRepository {
     const rows = await pool.query<CustomerRow>(
       `select c.id, c.name, c.username, c.email, c.status, c.created_at, c.last_seen_at
        ${from}
-       order by c.created_at desc, c.id
+      order by ${orderBy}
        limit $3 offset $4`,
       [...params, pageSize, offset],
     );

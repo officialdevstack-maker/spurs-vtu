@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { requirePermission } from "@/lib/admin/auth";
 import { formatWhen } from "@/lib/format";
-import { listCustomers, type CustomerStatus } from "@/lib/db/customers";
+import { listCustomers, type CustomerSort, type CustomerStatus } from "@/lib/db/customers";
 import { CustomerStatusButton } from "./customer-status-button";
 
 export const metadata: Metadata = { title: "Customers | Spur VTU" };
@@ -13,6 +13,7 @@ const PAGE_SIZE = 25;
 type SearchParams = {
   q?: string | string[];
   status?: string | string[];
+  sort?: string | string[];
   page?: string | string[];
 };
 
@@ -25,10 +26,11 @@ function pageNumber(value: string): number {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function pageHref(page: number, query: string, status: string): string {
+function pageHref(page: number, query: string, status: string, sort: CustomerSort): string {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (status !== "all") params.set("status", status);
+  if (sort !== "newest") params.set("sort", sort);
   params.set("page", String(page));
   return `/admin/users/list?${params.toString()}`;
 }
@@ -45,10 +47,16 @@ export default async function CustomersPage({
   const requestedStatus = single(params.status);
   const status: CustomerStatus | "all" =
     requestedStatus === "active" || requestedStatus === "suspended" ? requestedStatus : "all";
+  const requestedSort = single(params.sort);
+  const sort: CustomerSort =
+    requestedSort === "oldest" || requestedSort === "name" || requestedSort === "recent"
+      ? requestedSort
+      : "newest";
   const requestedPage = pageNumber(single(params.page));
   const { customers, total, page: currentPage } = await listCustomers({
     query,
     status,
+    sort,
     page: requestedPage,
     pageSize: PAGE_SIZE,
   });
@@ -85,6 +93,18 @@ export default async function CustomersPage({
           <option value="all">All statuses</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
+        </select>
+        <label className="sr-only" htmlFor="customer-sort">Sort customers</label>
+        <select
+          id="customer-sort"
+          name="sort"
+          defaultValue={sort}
+          className="h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]"
+        >
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="name">Name A–Z</option>
+          <option value="recent">Recently active</option>
         </select>
         <button type="submit" className="h-11 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B] hover:bg-[#E5A720]">
           Search
@@ -188,7 +208,7 @@ export default async function CustomersPage({
           </p>
           <nav aria-label="Customer pages" className="flex flex-wrap items-center gap-2">
             {currentPage > 1 ? (
-              <Link className="rounded-lg border border-gray-300 px-3 py-2 hover:bg-gray-100 dark:border-white/15 dark:hover:bg-white/10" href={pageHref(currentPage - 1, query, status)}>
+              <Link className="rounded-lg border border-gray-300 px-3 py-2 hover:bg-gray-100 dark:border-white/15 dark:hover:bg-white/10" href={pageHref(currentPage - 1, query, status, sort)}>
                 Previous
               </Link>
             ) : (
@@ -196,7 +216,7 @@ export default async function CustomersPage({
             )}
             <span aria-current="page" className="px-2">Page {currentPage} of {pageCount}</span>
             {currentPage < pageCount ? (
-              <Link className="rounded-lg border border-gray-300 px-3 py-2 hover:bg-gray-100 dark:border-white/15 dark:hover:bg-white/10" href={pageHref(currentPage + 1, query, status)}>
+              <Link className="rounded-lg border border-gray-300 px-3 py-2 hover:bg-gray-100 dark:border-white/15 dark:hover:bg-white/10" href={pageHref(currentPage + 1, query, status, sort)}>
                 Next
               </Link>
             ) : (
