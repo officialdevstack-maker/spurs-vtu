@@ -39,7 +39,15 @@ export async function runCablePurchase(
   const title = plan.name.toLowerCase().startsWith(plan.operatorName.toLowerCase())
     ? plan.name
     : `${plan.operatorName} ${plan.name}`;
-  const providerVars = { smartcard, operator: plan.operatorId, plan: plan.providerPlanId, amount: plan.cost, phone, reference };
+  const providerVars = {
+    smartcard,
+    operator: plan.operatorId,
+    plan: plan.providerPlanId,
+    amount: plan.cost,
+    phone,
+    reference,
+    bypass: holder ? 1 : 0,
+  };
   const alternates = await planAlternates("cable", plan.id, providerId, providerVars);
   return executePurchase({
     service: "cable", platform: options.platform ?? "web", reference, user, useCashback: useCashback === true, price, cost: plan.cost,

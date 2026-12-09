@@ -1,7 +1,7 @@
 export type ProviderKind = "api" | "simhost";
 export type AuthType = "bearer" | "api_key_header" | "basic" | "query_param" | "login" | "none";
 export type ProviderService =
-  | "airtime" | "data" | "cable" | "cable_verify" | "electricity" | "electricity_verify" | "exam" | "balance" | "auth" | "status" | "networks" | "data_plans";
+  | "airtime" | "data" | "cable" | "cable_verify" | "cable_plans" | "electricity" | "electricity_verify" | "exam" | "balance" | "auth" | "status" | "networks" | "data_plans";
 export type HttpMethod = "GET" | "POST";
 
 export type ResponseField = "status" | "name" | "address" | "balance" | "token" | "expires_in";
@@ -56,6 +56,7 @@ export const PROVIDER_SERVICES: { id: ProviderService; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "cable", label: "Cable TV" },
   { id: "cable_verify", label: "Cable TV: smartcard check" },
+  { id: "cable_plans", label: "Cable plan catalog" },
   { id: "electricity", label: "Electricity" },
   { id: "electricity_verify", label: "Electricity: meter check" },
   { id: "exam", label: "Exam pins" },

@@ -213,7 +213,7 @@ function parseEndpoint(input: unknown): EndpointFields | string {
 
   const method: HttpMethod | null = raw.method === "GET" || raw.method === "POST" ? raw.method : null;
   if (!method) return "Choose GET or POST.";
-  if ((service === "networks" || service === "data_plans") && method !== "GET") {
+  if ((service === "networks" || service === "data_plans" || service === "cable_plans") && method !== "GET") {
     return "Catalog endpoints must use GET.";
   }
 

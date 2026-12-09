@@ -141,6 +141,16 @@ export function EndpointDialog({
           </p>
         )}
 
+        {service === "cable_plans" && (
+          <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">
+            The catalog must return{" "}
+            <code className="font-[family-name:var(--font-geist-mono)]">
+              {"{ status: \"success\", data: [{ plan_id, cable_name, plan_name, plan_price }] }"}
+            </code>
+            .
+          </p>
+        )}
+
         {method === "POST" && (
           <Field
             id={`${base}-body`}

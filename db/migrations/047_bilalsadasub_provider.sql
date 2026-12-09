@@ -31,7 +31,7 @@ values
   ),
   (
     'bilalsadasub-cable', 'bilalsadasub', 'cable', 'POST', '/api/cable',
-    '{"cable": {operator}, "cable_plan": {plan}, "iuc": {smartcard}, "bypass": 0, "request-id": {reference}}',
+    '{"cable": {operator}, "cable_plan": {plan}, "iuc": {smartcard}, "bypass": {bypass}, "request-id": {reference}}',
     '{"status":"status"}'::jsonb, true
   )
 on conflict (provider_id, service) do nothing;
@@ -43,7 +43,7 @@ set body_template = case service
   when 'data' then
     '{"network": {network}, "phone": {phone}, "data_plan": {plan}, "request-id": {reference}}'
   when 'cable' then
-    '{"cable": {operator}, "cable_plan": {plan}, "iuc": {smartcard}, "bypass": 0, "request-id": {reference}}'
+    '{"cable": {operator}, "cable_plan": {plan}, "iuc": {smartcard}, "bypass": {bypass}, "request-id": {reference}}'
   end
 where provider_id = 'madisync'
   and service in ('airtime', 'data', 'cable');
