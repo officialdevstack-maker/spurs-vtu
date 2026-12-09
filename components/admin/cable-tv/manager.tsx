@@ -10,12 +10,20 @@ import { btnIcon, btnPrimary } from "@/components/admin/modal";
 import { ConfirmDialog, NameDialog } from "@/components/admin/airtime-data/dialogs";
 import { Switch } from "@/components/admin/airtime-data/panels";
 import { createOperator, removeOperator, renameOperator, setOperatorEnabled, removePlan, setPlanActive, syncCablePlanPrices } from "@/app/admin/products/cable-tv/actions";
-import { editCablePlanUrl, newCablePlanUrl, operatorUrl, type CableOperator } from "@/lib/admin/cable";
+import { editCablePlanUrl, newCablePlanUrl, type CableOperator } from "@/lib/admin/cable";
 import { formatNaira } from "@/lib/format";
 
 type Dialog = "add" | "rename" | "delete" | null;
 
-export function CableTVManager({ operators: initial, initialOperator }: { operators: CableOperator[]; initialOperator?: string }) {
+export function CableTVManager({
+  operators: initial,
+  initialOperator,
+  canManage,
+}: {
+  operators: CableOperator[];
+  initialOperator?: string;
+  canManage: boolean;
+}) {
   const router = useRouter();
   const [operators, setOperators] = useState(initial);
   const [previousProps, setPreviousProps] = useState({ initial, initialOperator });
@@ -77,12 +85,14 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
         </p>
       )}
 
-      <div className="flex justify-end">
-        <button type="button" onClick={() => setDialog("add")} className={`${btnPrimary} inline-flex items-center gap-2`}>
-          <Plus className="size-5" aria-hidden="true" />
-          Add operator
-        </button>
-      </div>
+      {canManage && (
+        <div className="flex justify-end">
+          <button type="button" onClick={() => setDialog("add")} className={`${btnPrimary} inline-flex items-center gap-2`}>
+            <Plus className="size-5" aria-hidden="true" />
+            Add operator
+          </button>
+        </div>
+      )}
 
       {!selected ? (
         <div className="rounded-2xl border border-dashed border-gray-300 p-8 text-center dark:border-white/15">
@@ -102,15 +112,20 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
                 </p>
               </div>
               <div className="flex items-center gap-1 sm:gap-2">
-                <button type="button" onClick={() => setDialog("rename")} aria-label={`Rename ${selected.name}`} title="Rename" className={btnIcon}>
-                  <Pencil className="size-4" aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => setDialog("delete")} aria-label={`Delete ${selected.name}`} title="Delete" className={btnIcon}>
-                  <Trash2 className="size-4" aria-hidden="true" />
-                </button>
+                {canManage && (
+                  <>
+                    <button type="button" onClick={() => setDialog("rename")} aria-label={`Rename ${selected.name}`} title="Rename" className={btnIcon}>
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </button>
+                    <button type="button" onClick={() => setDialog("delete")} aria-label={`Delete ${selected.name}`} title="Delete" className={btnIcon}>
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
                 <Switch
                   checked={selected.enabled}
                   label={`${selected.name} enabled`}
+                  disabled={!canManage}
                   onChange={(next) => commit({ ...selected, enabled: next }, () => setOperatorEnabled(selected.id, next))}
                 />
               </div>
@@ -118,7 +133,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
 
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">Bouquets</h2>
-              <div className="flex flex-wrap justify-end gap-2">
+              {canManage && <div className="flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   disabled={syncing}
@@ -142,7 +157,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
                   <Plus className="size-5" aria-hidden="true" />
                   Add bouquet
                 </Link>
-              </div>
+              </div>}
             </div>
 
             {selected.plans.length === 0 ? (
@@ -161,7 +176,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
                       <th className="px-4 py-3 font-medium">Cost</th>
                       <th className="px-4 py-3 font-medium">Provider</th>
                       <th className="px-4 py-3 font-medium">Status</th>
-                      <th className="px-4 py-3 font-medium text-right">Actions</th>
+                      {canManage && <th className="px-4 py-3 font-medium text-right">Actions</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 dark:divide-white/10">
@@ -177,6 +192,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
                             <Switch
                               checked={plan.active}
                               label={`${plan.name} active`}
+                              disabled={!canManage}
                               onChange={(next) =>
                                 commit(
                                   { ...selected, plans: selected.plans.map((item) => (item.id === plan.id ? { ...item, active: next } : item)) },
@@ -187,7 +203,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
                             <span className="text-xs text-gray-600 dark:text-[#9FB3B7]">{plan.active ? "On" : "Off"}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-4">
+                        {canManage && <td className="px-4 py-4">
                           <div className="flex items-center justify-end gap-2">
                             <Link href={editCablePlanUrl(plan.id)} className={btnIcon} aria-label={`Edit ${plan.name}`} title="Edit">
                               <Pencil className="size-4" aria-hidden="true" />
@@ -195,18 +211,25 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
                             <button
                               type="button"
                               onClick={async () => {
-                                const result = await removePlan(selected.id, plan.id);
-                                if (!result.ok) {
-                                  setError(result.error);
-                                  return;
+                                if (!window.confirm(`Delete ${plan.name}? This can't be undone.`)) return;
+                                setError(null);
+                                try {
+                                  const result = await removePlan(selected.id, plan.id);
+                                  if (!result.ok) {
+                                    setError(result.error);
+                                    return;
+                                  }
+                                  setOperators((current) =>
+                                    current.map((item) =>
+                                      item.id === selected.id
+                                        ? { ...item, plans: item.plans.filter((currentPlan) => currentPlan.id !== plan.id) }
+                                        : item,
+                                    ),
+                                  );
+                                } catch (cause) {
+                                  console.error("[cable-tv] Failed to delete bouquet", cause);
+                                  setError("Could not delete the bouquet. Please try again.");
                                 }
-                                setOperators((current) =>
-                                  current.map((item) =>
-                                    item.id === selected.id
-                                      ? { ...item, plans: item.plans.filter((currentPlan) => currentPlan.id !== plan.id) }
-                                      : item,
-                                  ),
-                                );
                               }}
                               aria-label={`Delete ${plan.name}`}
                               title="Delete"
@@ -215,7 +238,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
                               <Trash2 className="size-4" aria-hidden="true" />
                             </button>
                           </div>
-                        </td>
+                        </td>}
                       </tr>
                     ))}
                   </tbody>
@@ -226,7 +249,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
         </Tabs>
       )}
 
-      {dialog === "add" && (
+      {canManage && dialog === "add" && (
         <NameDialog
           title="Add operator"
           label="Operator name"
@@ -242,7 +265,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
         />
       )}
 
-      {dialog === "rename" && selected && (
+      {canManage && dialog === "rename" && selected && (
         <NameDialog
           title={`Rename ${selected.name}`}
           label="Operator name"
@@ -253,7 +276,7 @@ export function CableTVManager({ operators: initial, initialOperator }: { operat
         />
       )}
 
-      {dialog === "delete" && selected && (
+      {canManage && dialog === "delete" && selected && (
         <ConfirmDialog
           title={`Delete ${selected.name}?`}
           text={`This permanently removes ${selected.name} and all of its bouquets. To just stop sales, switch the operator off instead.`}

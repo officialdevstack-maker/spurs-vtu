@@ -462,17 +462,53 @@ export async function getCablePlanPriceForPackage(planId: string, packageId: str
   return row.mode && row.value !== null ? resolvePackagePrice(price, row.mode, Number(row.value)) : price;
 }
 
-export async function pickCableProvider(preferredId: string | null): Promise<string | null> {
-  const { rows } = await getPool().query<{ id: string }>(
+export async function pickCableProviderForPlan(
+  planId: string,
+  preferredId: string | null,
+  defaultPlanId: string,
+  defaultCost: number,
+): Promise<{ providerId: string; providerPlanId: string; cost: number } | null> {
+  const pool = getPool();
+  if (preferredId) {
+    const primary = await pool.query<{ id: string }>(
+      `select p.id
+       from providers p
+       join provider_endpoints e on e.provider_id = p.id and e.service = 'cable' and e.active
+       where p.enabled and p.id = $1
+       limit 1`,
+      [preferredId],
+    );
+    if (primary.rows[0]) {
+      return { providerId: primary.rows[0].id, providerPlanId: defaultPlanId, cost: defaultCost };
+    }
+
+    const fallback = await pool.query<{ provider_id: string; provider_plan_id: string; cost: string }>(
+      `select p.id as provider_id, c.provider_plan_id, c.cost
+       from plan_provider_codes c
+       join providers p on p.id = c.provider_id and p.enabled
+       join provider_endpoints e on e.provider_id = p.id and e.service = 'cable' and e.active
+       where c.service = 'cable' and c.plan_id = $1 and c.provider_id <> $2
+       order by c.cost, p.priority, p.name
+       limit 1`,
+      [planId, preferredId],
+    );
+    const route = fallback.rows[0];
+    return route
+      ? { providerId: route.provider_id, providerPlanId: route.provider_plan_id, cost: Number(route.cost) }
+      : null;
+  }
+
+  const { rows } = await pool.query<{ id: string }>(
     `select p.id
      from providers p
      join provider_endpoints e on e.provider_id = p.id and e.service = 'cable' and e.active
-     where p.enabled and ($1::text is null or p.id = $1)
+     where p.enabled
      order by p.priority, p.name
      limit 1`,
-    [preferredId],
   );
-  return rows[0]?.id ?? null;
+  return rows[0]
+    ? { providerId: rows[0].id, providerPlanId: defaultPlanId, cost: defaultCost }
+    : null;
 }
 
 /** Prefers `preferredId` when it has a verify endpoint, otherwise the highest-priority provider that does. */

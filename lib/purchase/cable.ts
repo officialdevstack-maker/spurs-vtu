@@ -1,5 +1,5 @@
 import "server-only";
-import { getCablePlanPriceForPackage, getPurchasableCablePlan, pickCableProvider } from "@/lib/db/cable";
+import { getCablePlanPriceForPackage, getPurchasableCablePlan, pickCableProviderForPlan } from "@/lib/db/cable";
 import { SMARTCARD_PATTERN } from "@/lib/cable-purchase";
 import { lookupSmartcard } from "@/lib/cable-lookup";
 import type { PurchaseResult } from "@/lib/data-purchase";
@@ -31,8 +31,8 @@ export async function runCablePurchase(
   if (price === null || !Number.isFinite(price) || price <= 0) {
     return purchaseFail("That bouquet isn't available any more. Refresh the page.");
   }
-  const providerId = await pickCableProvider(plan.providerId);
-  if (!providerId) return purchaseFail("Cable TV can't be renewed right now. Please try again later.");
+  const route = await pickCableProviderForPlan(plan.id, plan.providerId, plan.providerPlanId, plan.cost);
+  if (!route) return purchaseFail("Cable TV can't be renewed right now. Please try again later.");
   const check = await lookupSmartcard(plan.operatorId, smartcard, user.sub, plan.providerId);
   if (check.status === "rate_limited") {
     return purchaseFail("Too many decoder checks. Please wait a minute before trying again.");
@@ -45,17 +45,17 @@ export async function runCablePurchase(
   const providerVars = {
     smartcard,
     operator: plan.operatorId,
-    plan: plan.providerPlanId,
-    amount: plan.cost,
+    plan: route.providerPlanId,
+    amount: route.cost,
     phone,
     reference,
     bypass: holder ? 1 : 0,
   };
-  const alternates = await planAlternates("cable", plan.id, providerId, providerVars);
+  const alternates = await planAlternates("cable", plan.id, route.providerId, providerVars);
   return executePurchase({
-    service: "cable", platform: options.platform ?? "web", reference, user, useCashback: useCashback === true, price, cost: plan.cost,
+    service: "cable", platform: options.platform ?? "web", reference, user, useCashback: useCashback === true, price, cost: route.cost,
     title, detail: holder ? `Decoder ${smartcard} · ${holder}` : `Decoder ${smartcard}`,
-    networkId: null, planId: plan.id, providerId, phone, recipient: smartcard,
+    networkId: null, planId: plan.id, providerId: route.providerId, phone, recipient: smartcard,
     providerService: "cable", providerVars, alternates,
     promoCode: typeof promoCode === "string" && promoCode.trim() ? promoCode : null,
   });

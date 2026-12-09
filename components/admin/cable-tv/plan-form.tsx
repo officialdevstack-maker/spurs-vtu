@@ -216,6 +216,106 @@ export function PlanForm({
         </Field>
       </fieldset>
 
+      <fieldset className="space-y-4 rounded-xl border border-gray-200 p-4 dark:border-white/10">
+        <legend className="px-2 text-sm font-medium">Fallback providers</legend>
+        <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">
+          If the primary provider is unavailable, the lowest-cost enabled fallback is tried first. Each needs its own bouquet ID and cost.
+        </p>
+        {errors.fallbackProviders && <p role="alert" className="text-sm text-[#C8432B]">{errors.fallbackProviders}</p>}
+        {fallbackDrafts.length === 0 ? (
+          <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">No fallback providers configured.</p>
+        ) : (
+          <ol className="space-y-4">
+            {fallbackDrafts.map((fallback, index) => {
+              const fallbackOptions = providers.filter((provider) => provider.id !== providerId);
+              return (
+                <li key={index} className="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium">Fallback {index + 1}</p>
+                    <button
+                      type="button"
+                      aria-label={`Remove fallback ${index + 1}`}
+                      onClick={() => setFallbackDrafts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                      className="rounded-lg p-2 text-gray-500 hover:bg-gray-200 dark:text-[#9FB3B7] dark:hover:bg-white/10"
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <Field id={`${base}-fallback-provider-${index}`} label="Provider">
+                    <select
+                      id={`${base}-fallback-provider-${index}`}
+                      value={fallback.providerId}
+                      onChange={(event) =>
+                        setFallbackDrafts((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, providerId: event.target.value } : item,
+                          ),
+                        )
+                      }
+                      className={inputClass()}
+                    >
+                      <option value="">Choose provider</option>
+                      {fallbackOptions.map((option) => (
+                        <option key={option.id} value={option.id}>{option.name}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field id={`${base}-fallback-plan-${index}`} label="Provider bouquet ID">
+                      <input
+                        id={`${base}-fallback-plan-${index}`}
+                        value={fallback.providerPlanId}
+                        onChange={(event) =>
+                          setFallbackDrafts((current) =>
+                            current.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, providerPlanId: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        maxLength={100}
+                        autoComplete="off"
+                        spellCheck={false}
+                        className={`${inputClass()} font-[family-name:var(--font-geist-mono)] text-sm`}
+                      />
+                    </Field>
+                    <Field id={`${base}-fallback-cost-${index}`} label="Provider cost (₦)">
+                      <input
+                        id={`${base}-fallback-cost-${index}`}
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={10_000_000}
+                        step="0.01"
+                        value={fallback.cost}
+                        onChange={(event) =>
+                          setFallbackDrafts((current) =>
+                            current.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, cost: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        className={`${inputClass()} tabular-nums`}
+                      />
+                    </Field>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <button
+          type="button"
+          disabled={fallbackDrafts.length >= 10 || providers.filter((provider) => provider.id !== providerId).length === 0}
+          onClick={() =>
+            setFallbackDrafts((current) => [...current, { providerId: "", providerPlanId: "", cost: "" }])
+          }
+          className={`${btnGhost} flex items-center gap-2`}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Add fallback
+        </button>
+      </fieldset>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={`${base}-cost`} label="Provider cost (₦)" error={errors.cost}>
           <input

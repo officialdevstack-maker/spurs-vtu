@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { requirePermission } from "@/lib/admin/auth";
+import { getAdminAccess, requirePermission } from "@/lib/admin/auth";
 import { CableTVManager } from "@/components/admin/cable-tv/manager";
 import { getCableOperators } from "@/lib/db/cable";
 
@@ -13,6 +13,8 @@ export default async function CableTVPage({
 }) {
   await connection();
   await requirePermission("products.view");
+  const { permissions } = await getAdminAccess();
+  const canManage = permissions.has("products.manage");
   const { operator } = await searchParams;
   const operators = await getCableOperators();
 
@@ -25,7 +27,7 @@ export default async function CableTVPage({
         </p>
       </header>
 
-      <CableTVManager operators={operators} initialOperator={operator} />
+      <CableTVManager operators={operators} initialOperator={operator} canManage={canManage} />
     </div>
   );
 }
