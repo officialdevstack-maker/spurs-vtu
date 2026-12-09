@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { after } from "next/server";
 import { DashboardLayout } from "@/components/dashboard/dashboard-layout";
+import { Heartbeat } from "@/components/dashboard/heartbeat";
 import { PinGate } from "@/components/dashboard/pin-gate";
 import { DashboardSkeleton } from "@/components/ui/skeletons";
 import { requireSpursUser } from "@/lib/spurs";
@@ -18,6 +19,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
 
   return (
     <DashboardLayout>
+      <Heartbeat />
       <Suspense fallback={<DashboardSkeleton />}>
         <PinGate>{children}</PinGate>
       </Suspense>
