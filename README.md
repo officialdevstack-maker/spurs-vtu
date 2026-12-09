@@ -49,6 +49,10 @@ Use `.env.example` as a template and keep the real URL private. The app requires
 TLS for PostgreSQL connections. Server-side database access is available through
 `getPool` and `checkDatabaseConnection` in `lib/db`; the connection pool is
 created lazily on first use.
+Database connection, pool, idle, and statement timeouts can be tuned with
+`DB_CONNECTION_TIMEOUT_MS`, `DB_POOL_MAX`, `DB_IDLE_TIMEOUT_MS`, and
+`DB_STATEMENT_TIMEOUT_MS`. Database health checks retry transient connection
+failures briefly before reporting unhealthy.
 
 ## Android app downloads
 

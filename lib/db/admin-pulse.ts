@@ -244,7 +244,12 @@ export async function getAttentionItems(can: (permission: Permission) => boolean
     );
   }
 
-  const items = (await Promise.all(jobs)).flat();
+  const results = await Promise.allSettled(jobs);
+  const items = results.flatMap((result) => {
+    if (result.status === "fulfilled") return result.value;
+    console.error("[db] Could not load one admin attention item", result.reason);
+    return [];
+  });
   const urgency = (tone: AttentionItem["tone"]) => (tone === "urgent" ? 0 : 1);
   const age = (item: AttentionItem) => (item.oldestAt ? Date.parse(item.oldestAt) : Number.MAX_SAFE_INTEGER);
   return items.sort((a, b) => urgency(a.tone) - urgency(b.tone) || age(a) - age(b));
