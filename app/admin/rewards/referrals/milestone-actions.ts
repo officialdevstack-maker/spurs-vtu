@@ -13,8 +13,7 @@ export async function saveMilestone(input: ReferralMilestoneSettings & { dataOve
   const admin = await requirePermission("products.manage");
   if (!input || typeof input.enabled !== "boolean" || typeof input.repeatable !== "boolean") {
     return { ok: false, error: "Check the milestone settings and try again." };
-  },
-  input.dataOverrides ?? [],
+  }
   if (!Number.isInteger(input.requiredReferrals) || input.requiredReferrals < 1 || input.requiredReferrals > 100) {
     return { ok: false, error: "Required referrals must be a whole number from 1 to 100." };
   }
@@ -32,7 +31,8 @@ export async function saveMilestone(input: ReferralMilestoneSettings & { dataOve
         dataSizeMb: input.dataSizeMb,
         repeatable: input.repeatable,
         totalCap: input.totalCap,
-      }
+      },
+      input.dataOverrides ?? [],
     );
     await recordAudit(admin, {
       action: "referral.milestone",
