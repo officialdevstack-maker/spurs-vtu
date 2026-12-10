@@ -66,37 +66,6 @@ export function ReferralsManager({ settings, canManage }: { settings: ReferralSe
         ))}
       </div>
 
-      <div>
-        <h3 className="text-sm font-medium">Per-network data plan overrides</h3>
-        <p className="mt-1 text-xs text-gray-600 dark:text-[#9FB3B7]">
-          Leave a network on the configured data size, or select a specific active data plan for that network.
-        </p>
-        {plansByNetwork.size > 0 ? (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {[...plansByNetwork.entries()].map(([networkId, network]) => (
-              <label key={networkId} className="block">
-                <span className="mb-1 block text-sm">{network.name}</span>
-                <select
-                  className={input}
-                  value={planByNetwork[networkId] ?? ""}
-                  disabled={!canManage}
-                  onChange={(event) =>
-                    setPlanByNetwork((current) => ({ ...current, [networkId]: event.target.value }))
-                  }
-                >
-                  <option value="">Use configured data size ({value.dataSizeMb} MB)</option>
-                  {network.plans.map((plan) => (
-                    <option key={plan.planId} value={plan.planId}>{plan.label}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 text-sm text-gray-600 dark:text-[#9FB3B7]">No active data plans are available.</p>
-        )}
-      </div>
-
       {canManage && (
         <button
           type="button"
@@ -224,6 +193,37 @@ export function MilestoneManager({
           />
           Repeatable: earn again for every {value.requiredReferrals} referrals
         </label>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-medium">Per-network data plan overrides</h3>
+        <p className="mt-1 text-xs text-gray-600 dark:text-[#9FB3B7]">
+          Leave a network on the configured data size, or select a specific active data plan for that network.
+        </p>
+        {plansByNetwork.size > 0 ? (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {[...plansByNetwork.entries()].map(([networkId, network]) => (
+              <label key={networkId} className="block">
+                <span className="mb-1 block text-sm">{network.name}</span>
+                <select
+                  className={input}
+                  value={planByNetwork[networkId] ?? ""}
+                  disabled={!canManage}
+                  onChange={(event) =>
+                    setPlanByNetwork((current) => ({ ...current, [networkId]: event.target.value }))
+                  }
+                >
+                  <option value="">Use configured data size ({value.dataSizeMb} MB)</option>
+                  {network.plans.map((plan) => (
+                    <option key={plan.planId} value={plan.planId}>{plan.label}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-gray-600 dark:text-[#9FB3B7]">No active data plans are available.</p>
+        )}
       </div>
 
       {canManage && (
