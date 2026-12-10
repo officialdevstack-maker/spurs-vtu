@@ -17,8 +17,6 @@ import {
 import { getCashbackSettings } from "@/lib/db/cashback";
 import { getReferralSettings } from "@/lib/db/referrals";
 import {
-  getMilestoneDataOverrides,
-  getMilestoneDataPlanOptions,
   getMilestoneSettings,
 } from "@/lib/db/referral-milestone";
 import { ActivityTab } from "./activity";
@@ -39,11 +37,9 @@ async function Content({
     case "cashback":
       return <CashbackManager settings={await getCashbackSettings()} canManage={canManage} />;
     case "referrals": {
-      const [referralSettings, milestoneSettings, dataPlanOptions, dataOverrides] = await Promise.all([
+      const [referralSettings, milestoneSettings] = await Promise.all([
         getReferralSettings(),
         getMilestoneSettings(),
-        getMilestoneDataPlanOptions(),
-        getMilestoneDataOverrides(),
       ]);
       return (
         <div className="space-y-10">
@@ -51,8 +47,6 @@ async function Content({
           <MilestoneManager
             settings={milestoneSettings}
             canManage={canManage}
-            dataPlanOptions={dataPlanOptions}
-            dataOverrides={dataOverrides}
           />
         </div>
       );

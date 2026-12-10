@@ -3,13 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
 import type { ReferralMilestoneSettings } from "@/lib/admin/referral-milestone";
-import type { MilestoneDataOverride } from "@/lib/db/referral-milestone";
 import { saveMilestoneSettings } from "@/lib/db/referral-milestone";
 import { recordAudit } from "@/lib/db/audit";
 
 export type MilestoneActionResult = { ok: true } | { ok: false; error: string };
 
-export async function saveMilestone(input: ReferralMilestoneSettings & { dataOverrides?: MilestoneDataOverride[] }): Promise<MilestoneActionResult> {
+export async function saveMilestone(input: ReferralMilestoneSettings): Promise<MilestoneActionResult> {
   const admin = await requirePermission("products.manage");
   if (!input || typeof input.enabled !== "boolean" || typeof input.repeatable !== "boolean") {
     return { ok: false, error: "Check the milestone settings and try again." };
@@ -31,8 +30,7 @@ export async function saveMilestone(input: ReferralMilestoneSettings & { dataOve
         dataSizeMb: input.dataSizeMb,
         repeatable: input.repeatable,
         totalCap: input.totalCap,
-      },
-      input.dataOverrides ?? [],
+      }
     );
     await recordAudit(admin, {
       action: "referral.milestone",

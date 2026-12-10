@@ -81,7 +81,7 @@ export async function recordReferral(refereeId: string, code: string): Promise<b
        and r.id <> e.id
        and r.status = 'active'
        and e.created_at > now() - interval '7 days'
-       and not exists (select 1 from transactions t where t.customer_id = e.id and t.direction = 'debit')
+       and not exists (select 1 from transactions t where t.customer_id = e.id and t.direction = 'debit' and t.amount > 0)
        and (r.phone is null or e.phone is null or r.phone <> e.phone)
      on conflict (referee_id) do nothing`,
     [refereeId, code],

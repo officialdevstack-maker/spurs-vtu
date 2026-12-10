@@ -6,7 +6,6 @@ import { saveReferrals } from "@/app/admin/rewards/referrals/actions";
 import { saveMilestone } from "@/app/admin/rewards/referrals/milestone-actions";
 import type { ReferralSettings } from "@/lib/admin/referrals";
 import type { ReferralMilestoneSettings } from "@/lib/admin/referral-milestone";
-import type { MilestoneDataOverride, MilestoneDataPlanOption } from "@/lib/db/referral-milestone";
 
 const input =
   "h-10 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] disabled:opacity-60 dark:border-white/15 dark:bg-[#10262B]";
@@ -83,19 +82,12 @@ export function ReferralsManager({ settings, canManage }: { settings: ReferralSe
 export function MilestoneManager({
   settings,
   canManage,
-  dataPlanOptions,
-  dataOverrides,
 }: {
   settings: ReferralMilestoneSettings;
   canManage: boolean;
-  dataPlanOptions: MilestoneDataPlanOption[];
-  dataOverrides: MilestoneDataOverride[];
 }) {
   const [value, setValue] = useState(settings);
   const [cap, setCap] = useState(settings.totalCap === null ? "" : String(settings.totalCap));
-  const [planByNetwork, setPlanByNetwork] = useState<Record<string, string>>(
-    Object.fromEntries(dataOverrides.map((override) => [override.networkId, override.planId])),
-  );
   const [pending, startTransition] = useTransition();
 
   function save() {
@@ -103,20 +95,10 @@ export function MilestoneManager({
       const result = await saveMilestone({
         ...value,
         totalCap: cap.trim() === "" ? null : Number(cap),
-        dataOverrides: Object.entries(planByNetwork)
-          .filter(([, planId]) => planId)
-          .map(([networkId, planId]) => ({ networkId, planId })),
       });
       if (result.ok) toast.success("Milestone reward saved.");
       else toast.error(result.error);
     });
-  }
-
-  const plansByNetwork = new Map<string, { name: string; plans: MilestoneDataPlanOption[] }>();
-  for (const option of dataPlanOptions) {
-    const network = plansByNetwork.get(option.networkId) ?? { name: option.networkName, plans: [] };
-    network.plans.push(option);
-    plansByNetwork.set(option.networkId, network);
   }
 
   return (

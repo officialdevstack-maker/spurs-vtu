@@ -317,6 +317,7 @@ export async function getAppDownloadRewardEligibility(customerId: string): Promi
           and t.service in ('airtime', 'data', 'cable', 'electricity')
           and t.status = 'success'
           and t.created_at > i.verified_at
+          and t.amount > 0
           and t.amount >= (select minimum_purchase from app_download_reward_settings where id = 'main')
         order by t.created_at
         limit 1`,
@@ -447,6 +448,7 @@ export async function reserveAppDownloadRewardClaim(input: {
             and t.service in ('airtime', 'data', 'cable', 'electricity')
             and t.status = 'success'
             and t.created_at > i.verified_at
+            and t.amount > 0
             and t.amount >= $3
        ) as eligible`,
       [input.customerId, campaignStartsAt, campaign.minimum_purchase],
@@ -609,6 +611,7 @@ export async function claimAppDownloadCashReward(customerId: string): Promise<
           and t.platform = 'app'
           and t.service in ('airtime', 'data', 'cable', 'electricity')
           and t.status = 'success' and t.created_at > i.verified_at
+          and t.amount > 0
           and t.amount >= $3
         order by t.created_at limit 1`,
       [customerId, campaignStartsAt, campaign.minimum_purchase],
