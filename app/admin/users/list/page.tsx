@@ -81,14 +81,14 @@ export default async function CustomersPage({
           type="search"
           defaultValue={query}
           placeholder="Search name, username or email"
-          className="h-11 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]"
+          className="h-12 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]"
         />
         <label className="sr-only" htmlFor="customer-status">Filter by status</label>
         <select
           id="customer-status"
           name="status"
           defaultValue={status}
-          className="h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]"
+          className="h-12 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]"
         >
           <option value="all">All statuses</option>
           <option value="active">Active</option>
@@ -99,14 +99,14 @@ export default async function CustomersPage({
           id="customer-sort"
           name="sort"
           defaultValue={sort}
-          className="h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]"
+          className="h-12 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]"
         >
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
           <option value="name">Name A–Z</option>
           <option value="recent">Recently active</option>
         </select>
-        <button type="submit" className="h-11 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B] hover:bg-[#E5A720]">
+        <button type="submit" className="h-12 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B] hover:bg-[#E5A720]">
           Search
         </button>
       </form>

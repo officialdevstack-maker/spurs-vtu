@@ -5,6 +5,8 @@ import { ensureReferralCode, getReferralOverview, getReferralSettings } from "@/
 import { formatNaira } from "@/lib/format";
 import { requireSpursUser } from "@/lib/spurs";
 import { ReferralCodeForm } from "@/components/dashboard/referral-code-form";
+import { ReferralMilestone } from "@/components/dashboard/referral-milestone";
+import { getMilestoneNetworks, getMilestoneProgress } from "@/lib/db/referral-milestone";
 
 export const metadata: Metadata = { title: "Refer & earn | Spur VTU" };
 export const instant = false;
@@ -12,10 +14,12 @@ export const instant = false;
 export default async function ReferralsPage() {
   await connection();
   const user = await requireSpursUser();
-  const [code, settings, overview] = await Promise.all([
+  const [code, settings, overview, milestone, networks] = await Promise.all([
     ensureReferralCode(user.sub),
     getReferralSettings(),
     getReferralOverview(user.sub),
+    getMilestoneProgress(user.sub),
+    getMilestoneNetworks(),
   ]);
   const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
   const link = `${base}/r/${code}`;
@@ -38,6 +42,13 @@ export default async function ReferralsPage() {
       )}
 
       {settings.enabled && !overview.hasReferrer && <ReferralCodeForm />}
+
+      <ReferralMilestone
+        enabled={milestone.settings.enabled}
+        progress={milestone.progress}
+        networks={networks}
+        dataSizeMb={milestone.settings.dataSizeMb}
+      />
 
       <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/5">
         <p className="text-sm text-gray-600 dark:text-[#9FB3B7]">Your link</p>

@@ -41,15 +41,15 @@ export default async function AdminSupportPage({ searchParams }: { searchParams:
       </header>
       <form method="get" className="flex flex-wrap gap-3 rounded-2xl border border-gray-200 bg-gray-100 p-4 dark:border-white/10 dark:bg-white/5">
         <label className="sr-only" htmlFor="support-search">Search support tickets</label>
-        <input id="support-search" name="q" type="search" defaultValue={query} placeholder="Search subject or customer" className="h-11 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 text-sm dark:border-white/15 dark:bg-[#10262B]" />
+        <input id="support-search" name="q" type="search" defaultValue={query} placeholder="Search subject or customer" className="h-12 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 text-sm dark:border-white/15 dark:bg-[#10262B]" />
         <label className="sr-only" htmlFor="support-status">Status</label>
-        <select id="support-status" name="status" defaultValue={status} className="h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm dark:border-white/15 dark:bg-[#10262B]">
+        <select id="support-status" name="status" defaultValue={status} className="h-12 rounded-xl border border-gray-300 bg-white px-3 text-sm dark:border-white/15 dark:bg-[#10262B]">
           <option value="open">Needs reply</option>
           <option value="answered">Waiting on customer</option>
           <option value="closed">Closed</option>
           <option value="all">All</option>
         </select>
-        <button type="submit" className="h-11 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B]">Filter</button>
+        <button type="submit" className="h-12 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B]">Filter</button>
       </form>
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/5">
         {items.length === 0 ? (

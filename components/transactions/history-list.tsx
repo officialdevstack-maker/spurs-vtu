@@ -29,7 +29,7 @@ const STATUS: Record<TxStatus, { label: string; dot: string }> = {
 };
 
 const fieldClass =
-  "h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]";
+  "h-12 rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#12343B] dark:border-white/15 dark:bg-[#10262B]";
 
 function noteFor(tx: HistoryItem, admin: boolean): string | null {
   if (tx.status === "pending") {
@@ -126,7 +126,7 @@ export function HistoryFilters({
       </select>
       <button
         type="submit"
-        className="h-11 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B] outline-none hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B]"
+        className="h-12 rounded-xl bg-[#F2B632] px-5 text-sm font-semibold text-[#12343B] outline-none hover:bg-[#E5A720] focus-visible:ring-2 focus-visible:ring-[#12343B]"
       >
         Search
       </button>

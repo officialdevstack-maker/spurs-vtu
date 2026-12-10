@@ -1125,10 +1125,37 @@ Required scope: `balance`
     "rewarded": 2,
     "earned": 150,
     "waitingOnFirstPurchase": false,
-    "hasReferrer": true
+    "hasReferrer": true,
+    "milestone": {
+      "enabled": true,
+      "required": 5,
+      "rewardedReferrals": 3,
+      "available": 0,
+      "toNext": 2,
+      "dataSizeMb": 1024
+    }
   }
 }
 ```
+
+### Claim referral milestone reward
+
+```http
+POST /api/v1/referrals/milestone/claim
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "networkId": "mtn"
+}
+```
+
+Required scope: `balance`.
+
+The network must be an enabled network with an active data plan configured for
+the milestone. A successful claim returns the reward message and transaction ID.
+If the reward is not unlocked or cannot be delivered, the endpoint returns HTTP
+`422` with code `purchase_failed`.
 
 ### Apply referral code
 

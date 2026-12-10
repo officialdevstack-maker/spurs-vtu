@@ -252,14 +252,14 @@ export function TemplateManager({ templates }: { templates: PurchaseTemplate[] }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search name or message"
-          className={`${field} h-11 min-w-0 flex-1`}
+          className={`${field} h-12 min-w-0 flex-1`}
         />
         <label className="sr-only" htmlFor="tpl-filter-service">Filter by service</label>
         <select
           id="tpl-filter-service"
           value={serviceFilter}
           onChange={(e) => setServiceFilter(e.target.value as PurchaseService | "all")}
-          className={`${field} h-11 sm:w-44`}
+          className={`${field} h-12 sm:w-44`}
         >
           <option value="all">All services</option>
           {PURCHASE_SERVICES.map((s) => (
@@ -271,7 +271,7 @@ export function TemplateManager({ templates }: { templates: PurchaseTemplate[] }
           id="tpl-filter-status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as PurchaseStatus | "all")}
-          className={`${field} h-11 sm:w-44`}
+          className={`${field} h-12 sm:w-44`}
         >
           <option value="all">All statuses</option>
           {PURCHASE_STATUSES.map((s) => (

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CashbackManager } from "@/components/admin/cashback/manager";
-import { ReferralsManager } from "@/components/admin/referrals/manager";
+import { MilestoneManager, ReferralsManager } from "@/components/admin/referrals/manager";
 import { RewardTabs } from "@/components/admin/reward-tabs";
 import { Bone } from "@/components/ui/skeletons";
 import { getAdminAccess } from "@/lib/admin/auth";
@@ -16,6 +16,11 @@ import {
 } from "@/lib/db/app-download-reward";
 import { getCashbackSettings } from "@/lib/db/cashback";
 import { getReferralSettings } from "@/lib/db/referrals";
+import {
+  getMilestoneDataOverrides,
+  getMilestoneDataPlanOptions,
+  getMilestoneSettings,
+} from "@/lib/db/referral-milestone";
 import { ActivityTab } from "./activity";
 import { AppDownloadRewardManager } from "./app-download-manager";
 
@@ -33,8 +38,25 @@ async function Content({
   switch (tab) {
     case "cashback":
       return <CashbackManager settings={await getCashbackSettings()} canManage={canManage} />;
-    case "referrals":
-      return <ReferralsManager settings={await getReferralSettings()} canManage={canManage} />;
+    case "referrals": {
+      const [referralSettings, milestoneSettings, dataPlanOptions, dataOverrides] = await Promise.all([
+        getReferralSettings(),
+        getMilestoneSettings(),
+        getMilestoneDataPlanOptions(),
+        getMilestoneDataOverrides(),
+      ]);
+      return (
+        <div className="space-y-10">
+          <ReferralsManager settings={referralSettings} canManage={canManage} />
+          <MilestoneManager
+            settings={milestoneSettings}
+            canManage={canManage}
+            dataPlanOptions={dataPlanOptions}
+            dataOverrides={dataOverrides}
+          />
+        </div>
+      );
+    }
     case "app": {
       const [settings, stats, dataPlanOptions, dataOverrides] = await Promise.all([
         getAppDownloadRewardSettings(),
