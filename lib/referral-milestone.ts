@@ -12,7 +12,6 @@ import { PHONE_PATTERN } from "@/lib/phone";
 import { callProviderEndpoint, NotSentError } from "@/lib/providers/call";
 import type { Vars } from "@/lib/providers/fill";
 import { interpretProviderResponse, type Outcome } from "@/lib/providers/result";
-import type { TransactionPlatform } from "@/lib/transaction-platform";
 
 export type MilestoneClaimResult =
   | { ok: true; status: "success" | "pending"; message: string }
@@ -21,8 +20,8 @@ export type MilestoneClaimResult =
 export async function claimReferralMilestone(
   customerId: string,
   networkId: string,
-  platform: TransactionPlatform,
 ): Promise<MilestoneClaimResult> {
+  const platform = "app" as const;
   const settings = await getMilestoneSettings();
   if (!settings.enabled) return { ok: false, error: "This reward isn't available right now." };
 

@@ -1152,6 +1152,10 @@ Content-Type: application/json
 
 Required scope: `purchase`.
 
+Requires a registered app installation, using the same verification as the app
+download reward. Claims cannot be made from the website. If the installation is
+not registered, the endpoint returns `403 app_verification_failed`.
+
 The network must be an enabled network with an active data plan configured for
 the milestone. A successful claim returns the reward message and transaction ID.
 If the reward is not unlocked or cannot be delivered, the endpoint returns HTTP

@@ -31,7 +31,7 @@ export async function awardReferral(transactionId: string): Promise<void> {
         id: `milestone-${payout.referrerId}-${rewardedReferrals}`,
         customerId: payout.referrerId,
         title: "Free data unlocked",
-        body: `You've referred ${required} friends. Claim your free data on the Refer & earn page.`,
+        body: `You've referred ${required} friends. Open the Spur VTU app to claim your free data.`,
       });
     }
   } catch (error) {
