@@ -69,7 +69,7 @@ export async function settleFromWebhook(input: {
       const refund = await refundIfNeeded(settled);
       after(() => announce(settled, "failed", refund));
     } else {
-      await onPurchaseSuccess(reference);
+      if (settled.platform !== "admin") await onPurchaseSuccess(reference);
       after(() => announce(settled, "success", "none"));
     }
     return "applied";
@@ -94,7 +94,7 @@ export async function settleOne(
     const refund = await refundIfNeeded(settled);
     after(() => announce(settled, "failed", refund));
   } else {
-    await onPurchaseSuccess(id);
+    if (settled.platform !== "admin") await onPurchaseSuccess(id);
     after(() => announce(settled, "success", "none"));
   }
   return "applied";

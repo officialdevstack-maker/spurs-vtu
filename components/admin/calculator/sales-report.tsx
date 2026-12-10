@@ -20,6 +20,7 @@ const platformLabel: Record<TransactionPlatform, string> = {
   api: "API",
   bot: "Bot",
   web: "Web",
+  admin: "Admin gift",
 };
 
 /** Written out so it never relies on colour alone. */

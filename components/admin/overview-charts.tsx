@@ -10,8 +10,8 @@ type DailyPoint = { day: string; count: number };
 type PlatformPoint = { day: string; platform: keyof typeof PLATFORM_LABELS; count: number };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const PLATFORM_LABELS = { app: "App", api: "API", bot: "Bot", web: "Web" } as const;
-const PLATFORMS = ["app", "api", "bot", "web"] as const;
+const PLATFORM_LABELS = { app: "App", api: "API", bot: "Bot", web: "Web", admin: "Admin gift" } as const;
+const PLATFORMS = ["app", "api", "bot", "web", "admin"] as const;
 const RANGE_LABELS: Record<OverviewRange, string> = { 7: "7 days", 30: "30 days", 90: "90 days" };
 
 function dayLabel(day: string) {

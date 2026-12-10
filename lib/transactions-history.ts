@@ -24,6 +24,7 @@ export const PLATFORM_OPTIONS: { id: TransactionPlatform | "all"; label: string 
   { id: "app", label: "App" },
   { id: "api", label: "API" },
   { id: "bot", label: "Bot" },
+  { id: "admin", label: "Admin gift" },
   { id: "web", label: "Web" },
 ];
 

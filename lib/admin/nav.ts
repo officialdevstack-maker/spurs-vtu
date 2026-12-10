@@ -30,6 +30,7 @@ export const ADMIN_NAV: NavGroup[] = [
         icon: Package,
         children: [
           { label: "Airtime & Data", href: "/admin/products/airtime-data", permission: "products.view" },
+          { label: "Send free data", href: "/admin/products/send-data", permission: "settings.manage" },
           { label: "Cable TV", href: "/admin/products/cable-tv", permission: "products.view" },
           { label: "Electricity", href: "/admin/products/electricity", permission: "products.view" },
         ],

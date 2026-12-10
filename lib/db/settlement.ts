@@ -11,6 +11,7 @@ export type SettledTransaction = {
   refunded: boolean;
   direction: "debit" | "credit";
   cashbackUsed: number;
+  platform: "app" | "api" | "bot" | "web" | "admin";
 };
 
 export type PendingTransactionId = { id: string; createdAt: Date };
@@ -48,11 +49,12 @@ export async function settlePending(
     refunded: boolean;
     direction: "debit" | "credit";
     cashback_used: string;
+    platform: "app" | "api" | "bot" | "web" | "admin";
   }>(
     `update transactions
      set status = $2, failure_reason = $3, provider_response = $4, updated_at = now()
      where id = $1 and status = 'pending' and ($5::text is null or provider_id = $5)
-     returning id, customer_id, amount, debited, refunded, direction, cashback_used`,
+     returning id, customer_id, amount, debited, refunded, direction, cashback_used, platform`,
     [id, status, details.reason ?? null, details.response?.slice(0, 2000) ?? null, details.providerId ?? null],
   );
   const row = rows[0];
@@ -65,6 +67,7 @@ export async function settlePending(
         refunded: row.refunded,
         direction: row.direction,
         cashbackUsed: Number(row.cashback_used),
+        platform: row.platform,
       }
     : null;
 }
