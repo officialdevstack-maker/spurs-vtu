@@ -12,6 +12,6 @@ export async function POST(request: Request) {
   }
   const result = await claimReferralMilestone(auth.ctx.customerId, networkId, "app");
   return result.ok
-    ? apiOk({ message: result.message, transactionId: result.transactionId ?? null })
+    ? apiOk({ status: result.status, message: result.message })
     : apiError("purchase_failed", result.error, 422);
 }
