@@ -2,7 +2,7 @@ import { authenticateApi } from "@/lib/api/auth";
 import { apiError, apiOk, readJson } from "@/lib/api/response";
 import { ensureReferralCode, getReferralOverview, recordReferral } from "@/lib/db/referrals";
 import { REFERRAL_CODE } from "@/lib/admin/referrals";
-import { getMilestoneProgress } from "@/lib/db/referral-milestone";
+import { getMilestoneView } from "@/lib/db/referral-milestone";
 
 export async function GET(request: Request) {
   const auth = await authenticateApi(request, "balance");
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const [overview, code, milestone] = await Promise.all([
     getReferralOverview(auth.ctx.customerId),
     ensureReferralCode(auth.ctx.customerId),
-    getMilestoneProgress(auth.ctx.customerId),
+    getMilestoneView(auth.ctx.customerId),
   ]);
   return apiOk({
     code,
@@ -22,6 +22,7 @@ export async function GET(request: Request) {
       available: milestone.progress.available,
       toNext: milestone.progress.toNext,
       dataSizeMb: milestone.settings.dataSizeMb,
+      networks: milestone.networks,
     },
   });
 }

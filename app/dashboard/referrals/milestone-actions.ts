@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSpursUser } from "@/lib/spurs";
-import { claimMilestone, type ClaimResult } from "@/lib/db/referral-milestone";
+import { claimReferralMilestone, type MilestoneClaimResult } from "@/lib/referral-milestone";
 
-export async function claimReferralMilestone(networkId: unknown): Promise<ClaimResult> {
+export async function claimMilestoneReward(networkId: unknown): Promise<MilestoneClaimResult> {
   const user = await requireSpursUser();
   if (typeof networkId !== "string" || !/^[a-z0-9-]{1,40}$/.test(networkId)) {
     return { ok: false, error: "Choose a network." };
   }
-  const result = await claimMilestone(user.sub, networkId, "web");
+  const result = await claimReferralMilestone(user.sub, networkId, "web");
   if (result.ok) revalidatePath("/dashboard/referrals");
   return result;
 }

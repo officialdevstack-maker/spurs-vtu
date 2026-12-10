@@ -2,6 +2,7 @@ import "server-only";
 import { insertNotification } from "@/lib/db/announcements";
 import { awardReferralFor } from "@/lib/db/referrals";
 import { formatNaira } from "@/lib/format";
+import { getMilestoneView } from "@/lib/db/referral-milestone";
 
 export async function awardReferral(transactionId: string): Promise<void> {
   try {
@@ -21,6 +22,16 @@ export async function awardReferral(transactionId: string): Promise<void> {
         customerId: payout.referrerId,
         title: "You earned a referral reward",
         body: `A friend you invited made their first purchase. ${formatNaira(payout.referrerReward)} cashback was added to your account.`,
+      });
+    }
+    const milestone = await getMilestoneView(payout.referrerId);
+    const { rewardedReferrals, required, available } = milestone.progress;
+    if (milestone.settings.enabled && available > 0 && rewardedReferrals % required === 0) {
+      await insertNotification({
+        id: `milestone-${payout.referrerId}-${rewardedReferrals}`,
+        customerId: payout.referrerId,
+        title: "Free data unlocked",
+        body: `You've referred ${required} friends. Claim your free data on the Refer & earn page.`,
       });
     }
   } catch (error) {

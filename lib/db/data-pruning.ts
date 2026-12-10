@@ -54,6 +54,7 @@ const PRUNE_SQL: Record<(typeof SQL_PRUNE_CATEGORIES)[number], string[]> = {
         select 1 from reconciliation_items r where r.transaction_id = t.id and r.status = 'open'
       )
       and not exists (select 1 from app_download_reward_claims c where c.transaction_id = t.id)
+      and not exists (select 1 from referral_milestone_claims c where c.transaction_id = t.id)
       and not exists (
         select 1 from vtu_wallet_ledger l
         where l.reference in (t.id, 'flutterwave:' || t.id, 'paymentpoint:' || t.id)

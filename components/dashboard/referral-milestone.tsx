@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { claimReferralMilestone } from "@/app/dashboard/referrals/milestone-actions";
+import { claimMilestoneReward } from "@/app/dashboard/referrals/milestone-actions";
 import type { MilestoneProgress } from "@/lib/admin/referral-milestone";
 import type { MilestoneNetwork } from "@/lib/db/referral-milestone";
 
@@ -29,7 +29,7 @@ export function ReferralMilestone({
 
   function claim() {
     startTransition(async () => {
-      const result = await claimReferralMilestone(networkId);
+      const result = await claimMilestoneReward(networkId);
       if (result.ok) toast.success(result.message);
       else toast.error(result.error);
     });

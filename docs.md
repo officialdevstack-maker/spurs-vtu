@@ -1150,7 +1150,7 @@ Content-Type: application/json
 }
 ```
 
-Required scope: `balance`.
+Required scope: `purchase`.
 
 The network must be an enabled network with an active data plan configured for
 the milestone. A successful claim returns the reward message and transaction ID.

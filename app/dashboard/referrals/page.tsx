@@ -6,7 +6,7 @@ import { formatNaira } from "@/lib/format";
 import { requireSpursUser } from "@/lib/spurs";
 import { ReferralCodeForm } from "@/components/dashboard/referral-code-form";
 import { ReferralMilestone } from "@/components/dashboard/referral-milestone";
-import { getMilestoneNetworks, getMilestoneProgress } from "@/lib/db/referral-milestone";
+import { getMilestoneView } from "@/lib/db/referral-milestone";
 
 export const metadata: Metadata = { title: "Refer & earn | Spur VTU" };
 export const instant = false;
@@ -14,12 +14,11 @@ export const instant = false;
 export default async function ReferralsPage() {
   await connection();
   const user = await requireSpursUser();
-  const [code, settings, overview, milestone, networks] = await Promise.all([
+  const [code, settings, overview, milestone] = await Promise.all([
     ensureReferralCode(user.sub),
     getReferralSettings(),
     getReferralOverview(user.sub),
-    getMilestoneProgress(user.sub),
-    getMilestoneNetworks(),
+    getMilestoneView(user.sub),
   ]);
   const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
   const link = `${base}/r/${code}`;
@@ -46,7 +45,7 @@ export default async function ReferralsPage() {
       <ReferralMilestone
         enabled={milestone.settings.enabled}
         progress={milestone.progress}
-        networks={networks}
+        networks={milestone.networks}
         dataSizeMb={milestone.settings.dataSizeMb}
       />
 
