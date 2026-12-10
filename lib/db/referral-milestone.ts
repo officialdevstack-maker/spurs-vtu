@@ -34,13 +34,97 @@ export async function getMilestoneSettings(): Promise<ReferralMilestoneSettings>
   return toSettings(rows[0]);
 }
 
-export async function saveMilestoneSettings(settings: ReferralMilestoneSettings): Promise<void> {
-  await getPool().query(
-    `update referral_milestone_settings
-        set enabled=$1, required_referrals=$2, data_size_mb=$3, repeatable=$4, total_cap=$5, updated_at=now()
-      where id='main'`,
-    [settings.enabled, settings.requiredReferrals, settings.dataSizeMb, settings.repeatable, settings.totalCap],
+export type MilestoneDataPlanOption = {
+  networkId: string;
+  networkName: string;
+  planId: string;
+  label: string;
+};
+
+export type MilestoneDataOverride = { networkId: string; planId: string };
+
+export async function getMilestoneDataPlanOptions(): Promise<MilestoneDataPlanOption[]> {
+  const { rows } = await getPool().query<{
+    network_id: string;
+    network_name: string;
+    plan_id: string;
+    size: string;
+    validity: string;
+    type_label: string;
+  }>(
+    `select n.id as network_id, n.name as network_name, p.id as plan_id,
+            p.size, p.validity, dt.label as type_label
+       from data_plans p
+       join networks n on n.id=p.network_id and n.enabled
+       join network_data_types nt on nt.network_id=p.network_id and nt.type_id=p.type_id and nt.enabled
+       join data_types dt on dt.id=p.type_id and dt.service='data'
+      where p.active
+        and exists (
+          select 1 from providers pr
+          join provider_endpoints e on e.provider_id=pr.id and e.service='data' and e.active
+          where pr.enabled and (p.provider_id is null or pr.id=p.provider_id))
+      order by n.sort_order, n.name, p.cost`,
   );
+  return rows.map((row) => ({
+    networkId: row.network_id,
+    networkName: row.network_name,
+    planId: row.plan_id,
+    label: `${row.size} · ${row.validity} · ${row.type_label}`,
+  }));
+}
+
+export async function getMilestoneDataOverrides(): Promise<MilestoneDataOverride[]> {
+  const { rows } = await getPool().query<MilestoneDataOverride>(
+    `select network_id as "networkId", plan_id as "planId"
+       from referral_milestone_data_overrides
+      order by network_id`,
+  );
+  return rows;
+}
+
+export async function saveMilestoneSettings(
+  settings: ReferralMilestoneSettings,
+  overrides: MilestoneDataOverride[] = [],
+): Promise<void> {
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    await client.query(
+      `update referral_milestone_settings
+          set enabled=$1, required_referrals=$2, data_size_mb=$3, repeatable=$4, total_cap=$5, updated_at=now()
+        where id='main'`,
+      [settings.enabled, settings.requiredReferrals, settings.dataSizeMb, settings.repeatable, settings.totalCap],
+    );
+    await client.query("delete from referral_milestone_data_overrides");
+    for (const override of overrides) {
+      const valid = await client.query<{ id: string }>(
+        `select p.id
+           from data_plans p
+           join networks n on n.id=p.network_id and n.enabled
+           join network_data_types nt on nt.network_id=p.network_id and nt.type_id=p.type_id and nt.enabled
+           join data_types dt on dt.id=p.type_id and dt.service='data'
+          where p.id=$1 and p.network_id=$2 and p.active
+            and exists (
+              select 1 from providers pr
+              join provider_endpoints e on e.provider_id=pr.id and e.service='data' and e.active
+              where pr.enabled and (p.provider_id is null or pr.id=p.provider_id))
+          limit 1`,
+        [override.planId, override.networkId],
+      );
+      if (!valid.rows[0]) throw new Error("A referral milestone plan must be active for the selected network.");
+      await client.query(
+        `insert into referral_milestone_data_overrides (network_id, plan_id)
+         values ($1,$2)`,
+        [override.networkId, override.planId],
+      );
+    }
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 type Q = Pick<PoolClient, "query">;
@@ -75,7 +159,15 @@ export async function getMilestoneNetworks(sizeMb: number): Promise<MilestoneNet
        join data_plans p on p.network_id = n.id and p.active
        join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
        join data_types dt on dt.id = p.type_id and dt.service = 'data'
-      where n.enabled and ${MB} = $1 and ${HAS_PROVIDER}
+       where n.enabled
+         and (
+           p.id = (select plan_id from referral_milestone_data_overrides where network_id=n.id)
+           or (
+             not exists (select 1 from referral_milestone_data_overrides where network_id=n.id)
+             and ${MB} = $1
+           )
+         )
+         and ${HAS_PROVIDER}
       order by n.name`,
     [sizeMb],
   );
@@ -117,7 +209,15 @@ export async function getMilestonePlan(networkId: string, sizeMb: number): Promi
        join networks n on n.id = p.network_id and n.enabled
        join network_data_types nt on nt.network_id = p.network_id and nt.type_id = p.type_id and nt.enabled
        join data_types dt on dt.id = p.type_id and dt.service = 'data'
-      where p.network_id = $1 and p.active and ${MB} = $2 and ${HAS_PROVIDER}
+       where p.network_id = $1 and p.active
+         and (
+           p.id = (select plan_id from referral_milestone_data_overrides where network_id=$1)
+           or (
+             not exists (select 1 from referral_milestone_data_overrides where network_id=$1)
+             and ${MB} = $2
+           )
+         )
+         and ${HAS_PROVIDER}
       order by p.cost, p.price
       limit 1`,
     [networkId, sizeMb],

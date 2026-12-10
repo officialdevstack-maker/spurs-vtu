@@ -3,16 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/auth";
 import type { ReferralMilestoneSettings } from "@/lib/admin/referral-milestone";
+import type { MilestoneDataOverride } from "@/lib/db/referral-milestone";
 import { saveMilestoneSettings } from "@/lib/db/referral-milestone";
 import { recordAudit } from "@/lib/db/audit";
 
 export type MilestoneActionResult = { ok: true } | { ok: false; error: string };
 
-export async function saveMilestone(input: ReferralMilestoneSettings): Promise<MilestoneActionResult> {
+export async function saveMilestone(input: ReferralMilestoneSettings & { dataOverrides?: MilestoneDataOverride[] }): Promise<MilestoneActionResult> {
   const admin = await requirePermission("products.manage");
   if (!input || typeof input.enabled !== "boolean" || typeof input.repeatable !== "boolean") {
     return { ok: false, error: "Check the milestone settings and try again." };
-  }
+  },
+  input.dataOverrides ?? [],
   if (!Number.isInteger(input.requiredReferrals) || input.requiredReferrals < 1 || input.requiredReferrals > 100) {
     return { ok: false, error: "Required referrals must be a whole number from 1 to 100." };
   }
