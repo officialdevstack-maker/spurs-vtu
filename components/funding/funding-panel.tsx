@@ -238,7 +238,7 @@ export function FundingPanel({
                 ) : paymentPointAccount?.status === "creating" ? (
                   <>
                     <Notice>
-                      Account setup is incomplete. Retry safely; an existing provider account will be returned.
+                      Account setup is incomplete. Retry safely; if the provider already created your account, it will be returned.
                     </Notice>
                     <button type="button" onClick={createPaymentPoint} disabled={pending} className={`mt-4 ${primaryBtn}`}>
                       {pending ? "Checking account…" : "Retry account setup"}
@@ -283,7 +283,7 @@ export function FundingPanel({
                 ) : permanentAccount?.status === "creating" ? (
                   <>
                     <Notice>
-                      Account setup is incomplete. Retry safely; an existing provider account will be returned.
+                      Account setup is incomplete. Retry safely; if the provider already created your account, it will be returned.
                     </Notice>
                     <button
                       type="button"
