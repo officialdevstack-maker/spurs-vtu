@@ -1,4 +1,4 @@
-import { Calculator, CreditCard, Download, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook, MessageSquareText } from "lucide-react";
+import { Calculator, CreditCard, Download, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook } from "lucide-react";
 import type { Permission } from "@/lib/admin/permissions";
 import { REWARD_PAGES, REWARDS_PATH } from "@/lib/admin/rewards";
 import type { NavGroup } from "@/lib/nav";
