@@ -12,6 +12,8 @@ import {
 } from "@/lib/db/payment-providers";
 import { getSiteSettings } from "@/lib/db/site-settings";
 
+type FundingProvider = "flutterwave" | "paymentpoint";
+
 export async function GET(request: Request) {
   const auth = await authenticateApi(request, "balance");
   if (!auth.ok) return auth.response;
@@ -33,7 +35,7 @@ export async function GET(request: Request) {
       getPaymentPointProviderSettings(),
       getSiteSettings(),
     ]);
-    const availableProviders = [];
+    const availableProviders: FundingProvider[] = [];
     if (
       siteSettings.fundingBvnConfigured &&
       flutterwaveSettings?.enabled &&
@@ -53,6 +55,28 @@ export async function GET(request: Request) {
     ) {
       availableProviders.push("paymentpoint");
     }
+    const accounts = [
+      ...(permanent?.status === "active" && permanent.accountNumber && permanent.bankName
+        ? [{
+            provider: "flutterwave" as const,
+            accountNumber: permanent.accountNumber,
+            bankName: permanent.bankName,
+            accountName: permanent.accountName ?? "",
+          }]
+        : []),
+      ...(paymentPoint?.status === "active" && paymentPoint.accountNumber && paymentPoint.bankName
+        ? [{
+            provider: "paymentpoint" as const,
+            accountNumber: paymentPoint.accountNumber,
+            bankName: paymentPoint.bankName,
+            accountName: paymentPoint.accountName ?? "",
+          }]
+        : []),
+    ].filter((account, index, all) =>
+      all.findIndex(
+        (candidate) => candidate.bankName.trim().toLowerCase() === account.bankName.trim().toLowerCase(),
+      ) === index,
+    );
     return apiOk({
       permanent: permanent?.status === "active"
         ? { accountNumber: permanent.accountNumber, bankName: permanent.bankName, accountName: permanent.accountName }
@@ -63,6 +87,7 @@ export async function GET(request: Request) {
         : null,
       paymentPointStatus: paymentPoint?.status ?? null,
       availableProviders,
+      accounts,
       pending: [...paymentPointPending, ...flutterwavePending],
     });
   } catch (error) {
