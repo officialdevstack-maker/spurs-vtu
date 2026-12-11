@@ -31,14 +31,6 @@ function providerFromBody(body: unknown): FundingProvider | null {
   return provider === "flutterwave" || provider === "paymentpoint" ? provider : null;
 }
 
-function creatingConflict() {
-  return apiError(
-    "conflict",
-    "Your account request is still in progress. Contact support before trying again.",
-    409,
-  );
-}
-
 export async function POST(request: Request) {
   const auth = await authenticateApi(request, "balance");
   if (!auth.ok) return auth.response;
@@ -79,7 +71,6 @@ export async function POST(request: Request) {
           accountName: existing.accountName ?? "",
         });
       }
-      if (existing?.status === "creating") return creatingConflict();
       if (!customer?.email || !name) {
         return apiError("invalid_request", "Add your name and email before creating a permanent account.", 400);
       }
@@ -122,7 +113,6 @@ export async function POST(request: Request) {
             accountName: reservation.account.accountName ?? "",
           });
         }
-        return creatingConflict();
       }
 
       try {
@@ -160,7 +150,6 @@ export async function POST(request: Request) {
         accountName: existing.accountName ?? "",
       });
     }
-    if (existing?.status === "creating") return creatingConflict();
     if (!customer?.email || !name) {
       return apiError("invalid_request", "Add your name and email before creating a funding account.", 400);
     }
@@ -197,7 +186,6 @@ export async function POST(request: Request) {
           accountName: reservation.account.accountName ?? "",
         });
       }
-      return creatingConflict();
     }
 
     let details: Awaited<ReturnType<typeof createPaymentPointAccount>>;

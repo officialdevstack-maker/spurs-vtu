@@ -4,8 +4,6 @@ import { FundingPanel } from "@/components/funding/funding-panel";
 import {
   getFlutterwaveAccount,
   getPaymentPointAccount,
-  getRecentFundingIntents,
-  getRecentPaymentPointFundingIntents,
 } from "@/lib/db/wallet";
 import {
   getPaymentPointProviderSettings,
@@ -26,8 +24,6 @@ export default async function FundWalletPage() {
     balance,
     permanentAccount,
     paymentPointAccount,
-    pendingIntents,
-    paymentPointPendingIntents,
     flutterwaveSettings,
     paymentPointSettings,
     siteSettings,
@@ -36,8 +32,6 @@ export default async function FundWalletPage() {
     getNairaBalance(user.sub),
     getFlutterwaveAccount(user.sub),
     getPaymentPointAccount(user.sub),
-    getRecentFundingIntents(user.sub),
-    getRecentPaymentPointFundingIntents(user.sub),
     getPaymentProviderSettings(),
     getPaymentPointProviderSettings(),
     getSiteSettings(),
@@ -67,8 +61,6 @@ export default async function FundWalletPage() {
         flutterwaveEnabled={flutterwaveSettings?.enabled ?? false}
         paymentPointAccount={paymentPointAccount}
         paymentPointEnabled={paymentPointSettings?.enabled ?? false}
-        paymentPointPendingIntents={paymentPointPendingIntents}
-        pendingIntents={pendingIntents}
         activeFundingPromo={activeFundingPromo}
       />
     </div>

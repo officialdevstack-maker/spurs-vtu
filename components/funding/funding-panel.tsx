@@ -8,10 +8,9 @@ import {
   removeFundingCode,
   type FundingAccountResult,
 } from "@/app/fund-wallet/actions";
-import { Tabs, type TabItem } from "@/components/admin/tabs";
 import { CopyButton } from "@/components/dashboard/copy-button";
 import type { CustomerFundingPromo } from "@/lib/admin/funding-promotions";
-import type { FundingIntent, PaymentPointAccount } from "@/lib/db/wallet";
+import type { PaymentPointAccount } from "@/lib/db/wallet";
 import { formatNaira } from "@/lib/format";
 
 const primaryBtn =
@@ -24,24 +23,6 @@ type PermanentAccountView = {
   bankName: string | null;
   accountName: string | null;
   status: "creating" | "active";
-};
-
-type TabId = "permanent" | "pending";
-
-const STATUS_LABEL: Record<FundingIntent["status"], string> = {
-  creating: "Preparing",
-  pending: "Awaiting transfer",
-  review: "Under review",
-  completed: "Completed",
-  failed: "Failed",
-};
-
-const STATUS_STYLE: Record<FundingIntent["status"], string> = {
-  creating: "bg-gray-200 text-gray-700 dark:bg-white/10 dark:text-[#B9C8CB]",
-  pending: "bg-[#FFF8E1] text-[#8A6100] dark:bg-[#F2B632]/15 dark:text-[#F2B632]",
-  review: "bg-[#FFF8E1] text-[#8A6100] dark:bg-[#F2B632]/15 dark:text-[#F2B632]",
-  completed: "bg-[#E6F4EC] text-[#1E8E4F] dark:bg-[#4CC38A]/15 dark:text-[#4CC38A]",
-  failed: "bg-[#C8432B]/10 text-[#C8432B]",
 };
 
 function AccountDetails({ account }: { account: FundingAccountResult }) {
@@ -127,7 +108,7 @@ function FundingPromoCode({ activePromo }: { activePromo: CustomerFundingPromo |
   return (
     <section className={cardClass}>
       <SectionHeading title="Funding promo code">
-        Apply a code to your next qualifying confirmed deposit. It works with permanent and temporary bank transfers.
+        Apply a code to your next qualifying confirmed deposit.
       </SectionHeading>
       {promo ? (
         <div className="mt-4 flex flex-col gap-3 rounded-xl bg-[#E6F4EC] p-4 dark:bg-[#4CC38A]/10 sm:flex-row sm:items-center sm:justify-between">
@@ -179,8 +160,6 @@ export function FundingPanel({
   flutterwaveEnabled,
   paymentPointAccount,
   paymentPointEnabled,
-  paymentPointPendingIntents,
-  pendingIntents,
   activeFundingPromo,
 }: {
   balance: number | null;
@@ -189,11 +168,8 @@ export function FundingPanel({
   flutterwaveEnabled: boolean;
   paymentPointAccount: PaymentPointAccount | null;
   paymentPointEnabled: boolean;
-  paymentPointPendingIntents: FundingIntent[];
-  pendingIntents: FundingIntent[];
   activeFundingPromo: CustomerFundingPromo | null;
 }) {
-  const [tab, setTab] = useState<TabId>("permanent");
   const [permanentAccountResult, setPermanentAccountResult] = useState<FundingAccountResult | null>(null);
   const [paymentPointAccountResult, setPaymentPointAccountResult] = useState<FundingAccountResult | null>(null);
   const [error, setError] = useState("");
@@ -233,36 +209,6 @@ export function FundingPanel({
     });
   }
 
-  const allIntents = [
-    ...paymentPointPendingIntents.map((intent) => ({ intent, source: "paymentpoint" as const })),
-    ...pendingIntents.map((intent) => ({ intent, source: "flutterwave" as const })),
-  ];
-  const openCount = allIntents.filter(({ intent }) =>
-    ["creating", "pending", "review"].includes(intent.status),
-  ).length;
-
-  const tabs: TabItem[] = [
-    { id: "permanent", label: "Bank transfer" },
-    {
-      id: "pending",
-      label: (
-        <span className="inline-flex items-center gap-2">
-          Pending
-          {openCount > 0 && (
-            <span className="rounded-full bg-[#F2B632] px-2 py-0.5 text-xs font-semibold text-[#12343B]">
-              {openCount}
-            </span>
-          )}
-        </span>
-      ),
-    },
-  ];
-
-  function changeTab(id: string) {
-    setError("");
-    setTab(id as TabId);
-  }
-
   return (
     <div className="max-w-3xl space-y-6">
       <section className="rounded-2xl bg-[#12343B] p-6 text-[#EEF3F4]">
@@ -275,9 +221,7 @@ export function FundingPanel({
 
       <FundingPromoCode activePromo={activeFundingPromo} />
 
-      <Tabs label="Funding method" tabs={tabs} value={tab} onChange={changeTab}>
-        {tab === "permanent" && (
-          <div className="space-y-6">
+      <div className="space-y-6">
             {(paymentPointEnabled || paymentPointAccount) && (
               <section className={cardClass}>
                 <SectionHeading title="Repeat-transfer account">
@@ -292,9 +236,14 @@ export function FundingPanel({
                     }}
                   />
                 ) : paymentPointAccount?.status === "creating" ? (
-                  <Notice>
-                    Account setup may have been accepted. Contact support before trying again.
-                  </Notice>
+                  <>
+                    <Notice>
+                      Account setup is incomplete. Retry safely; an existing provider account will be returned.
+                    </Notice>
+                    <button type="button" onClick={createPaymentPoint} disabled={pending} className={`mt-4 ${primaryBtn}`}>
+                      {pending ? "Checking account…" : "Retry account setup"}
+                    </button>
+                  </>
                 ) : paymentPointEnabled && fundingBvnConfigured ? (
                   <button type="button" onClick={createPaymentPoint} disabled={pending} className={`mt-4 ${primaryBtn}`}>
                     {pending ? "Creating account…" : "Create repeat-transfer account"}
@@ -332,7 +281,19 @@ export function FundingPanel({
                     }}
                   />
                 ) : permanentAccount?.status === "creating" ? (
-                  <Notice>Account setup is in progress. Refresh this page shortly.</Notice>
+                  <>
+                    <Notice>
+                      Account setup is incomplete. Retry safely; an existing provider account will be returned.
+                    </Notice>
+                    <button
+                      type="button"
+                      onClick={createPermanent}
+                      disabled={pending}
+                      className={`mt-4 ${primaryBtn}`}
+                    >
+                      {pending ? "Checking account…" : "Retry account setup"}
+                    </button>
+                  </>
                 ) : flutterwaveEnabled && fundingBvnConfigured ? (
                   <div className="mt-4">
                     <button
@@ -362,44 +323,7 @@ export function FundingPanel({
                 <Notice>Bank transfer funding is temporarily unavailable. Please check back shortly.</Notice>
               </section>
             )}
-          </div>
-        )}
-
-        {tab === "pending" && (
-          <section className={cardClass}>
-            <SectionHeading title="Pending bank transfers">
-              Deposits that have not yet been confirmed. Existing transfers will continue to be processed.
-            </SectionHeading>
-            {allIntents.length === 0 ? (
-              <Notice>No pending bank transfers.</Notice>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {allIntents.map(({ intent, source }) => (
-                  <li key={`${source}-${intent.reference}`} className="rounded-xl bg-gray-100 p-4 text-sm dark:bg-white/5">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-semibold tabular-nums">{formatNaira(intent.amountKobo / 100)}</p>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[intent.status]}`}
-                      >
-                        {STATUS_LABEL[intent.status]}
-                      </span>
-                    </div>
-                    {intent.accountNumber && (
-                      <p className="mt-1">
-                        {intent.bankName} · <span className="font-semibold tabular-nums">{intent.accountNumber}</span>
-                      </p>
-                    )}
-                    {intent.expiresAt && (
-                      <p className={`mt-1 text-xs ${mutedText}`}>Expires {new Date(intent.expiresAt).toLocaleString()}</p>
-                    )}
-                    <p className={`mt-1 break-all font-mono text-xs ${mutedText}`}>{intent.reference}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-      </Tabs>
+      </div>
 
       {error && (
         <p role="alert" className="rounded-xl border border-[#C8432B] px-4 py-3 text-sm text-[#C8432B]">

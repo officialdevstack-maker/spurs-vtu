@@ -566,30 +566,6 @@ export async function failPaymentPointFundingIntent(reference: string, customerI
   }
 }
 
-export async function getRecentPaymentPointFundingIntents(customerId: string, limit = 3): Promise<FundingIntent[]> {
-  const { rows } = await getPool().query<{
-    reference: string;
-    amount_kobo: string;
-    account_number: string | null;
-    bank_name: string | null;
-    status: FundingIntent["status"];
-  }>(
-    `select reference, amount_kobo::text, account_number, bank_name, status
-     from paymentpoint_funding_intents
-     where customer_id = $1 and status in ('creating', 'pending', 'review')
-     order by created_at desc limit $2`,
-    [customerId, limit],
-  );
-  return rows.map((row) => ({
-    reference: row.reference,
-    amountKobo: Number(row.amount_kobo),
-    accountNumber: row.account_number,
-    bankName: row.bank_name,
-    status: row.status,
-    expiresAt: null,
-  }));
-}
-
 export type FundingIntent = {
   reference: string;
   amountKobo: number;
@@ -697,24 +673,6 @@ export async function saveFundingIntentAccount(input: {
   } finally {
     client.release();
   }
-}
-
-export async function getRecentFundingIntents(customerId: string, limit = 3): Promise<FundingIntent[]> {
-  const { rows } = await getPool().query<{
-    reference: string;
-    amount_kobo: string;
-    account_number: string | null;
-    bank_name: string | null;
-    status: FundingIntent["status"];
-    expires_at: Date | null;
-  }>(
-    `select reference, amount_kobo::text, account_number, bank_name, status, expires_at
-     from flutterwave_funding_intents
-     where customer_id = $1 and status in ('creating', 'pending', 'review')
-     order by created_at desc limit $2`,
-    [customerId, limit],
-  );
-  return rows.map(fundingIntentFromRow);
 }
 
 export async function applyFlutterwavePayment(input: {

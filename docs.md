@@ -314,7 +314,7 @@ Required scope: `balance`
 }
 ```
 
-### Get funding accounts and pending intents
+### Get funding accounts
 
 ```http
 GET /api/v1/wallet/funding
@@ -353,25 +353,12 @@ Required scope: `balance`
         "bankName": "Another Bank",
         "accountName": "Customer Name"
       }
-    ],
-    "pending": [
-      {
-        "reference": "funding-uuid",
-        "amountKobo": 50000,
-        "accountNumber": "0987654321",
-        "bankName": "Example Bank",
-        "status": "pending",
-        "expiresAt": null
-      }
     ]
   }
 }
 ```
 
-`pending[].amountKobo` is an implementation detail from the funding helper; the mobile app should display `amountKobo / 100` in naira.
-`pending[].status` may be `creating`, `pending`, or `review`. Stop polling when a deposit is held for review; it is not credited automatically. `expiresAt` may be `null` for accounts without an expiry.
-
-`pending` includes earlier deposits that are still being processed. `permanent` and `paymentPoint` contain provider-specific accounts when active; the matching status is `creating`, `active`, or `null`. `availableProviders` lists providers configured for new accounts. `accounts` is the active customer-facing list with duplicate bank names included only once.
+`permanent` and `paymentPoint` contain provider-specific accounts when active; the matching status is `creating`, `active`, or `null`. `availableProviders` lists providers configured for new accounts. `accounts` is the active customer-facing list with duplicate bank names included only once.
 
 ### Create a provider funding account
 
@@ -387,7 +374,7 @@ Content-Type: application/json
 
 Required scope: `balance`
 
-`provider` can be `flutterwave` or `paymentpoint`. The request body is optional for older clients and defaults to `flutterwave`. The server uses the 11-digit funding BVN saved in admin site settings; the BVN is not accepted from or returned to the customer API. Account creation is idempotent per customer and provider. A `409` response means setup is already in progress; contact support before retrying.
+`provider` can be `flutterwave` or `paymentpoint`. The request body is optional for older clients and defaults to `flutterwave`. The server uses the 11-digit funding BVN saved in admin site settings; the BVN is not accepted from or returned to the customer API. Each provider account is keyed to the customer, and retrying an incomplete setup returns the existing provider account when available.
 
 The retired `POST /api/v1/wallet/funding/temporary` endpoint returns HTTP 410.
 
@@ -413,7 +400,6 @@ Recommended flow:
 1. After authentication, read `GET /api/v1/wallet/funding` and create an account for each available provider that does not already have one.
 2. Show the active account list, displaying each bank once.
 3. Refresh `GET /api/v1/balance` to reconcile wallet credits.
-4. Refresh `GET /api/v1/wallet/funding` to reconcile pending intents.
 
 ---
 

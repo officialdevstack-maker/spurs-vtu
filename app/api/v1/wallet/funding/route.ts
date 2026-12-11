@@ -3,8 +3,6 @@ import { apiError, apiOk } from "@/lib/api/response";
 import {
   getFlutterwaveAccount,
   getPaymentPointAccount,
-  getRecentFundingIntents,
-  getRecentPaymentPointFundingIntents,
 } from "@/lib/db/wallet";
 import {
   getPaymentPointProviderSettings,
@@ -21,16 +19,12 @@ export async function GET(request: Request) {
     const [
       permanent,
       paymentPoint,
-      flutterwavePending,
-      paymentPointPending,
       flutterwaveSettings,
       paymentPointSettings,
       fundingBvn,
     ] = await Promise.all([
       getFlutterwaveAccount(auth.ctx.customerId),
       getPaymentPointAccount(auth.ctx.customerId),
-      getRecentFundingIntents(auth.ctx.customerId, 10),
-      getRecentPaymentPointFundingIntents(auth.ctx.customerId, 10),
       getPaymentProviderSettings(),
       getPaymentPointProviderSettings(),
       getFundingBvn(),
@@ -89,7 +83,6 @@ export async function GET(request: Request) {
       paymentPointStatus: paymentPoint?.status ?? null,
       availableProviders,
       accounts,
-      pending: [...paymentPointPending, ...flutterwavePending],
     });
   } catch (error) {
     console.error("[api] wallet funding", error);

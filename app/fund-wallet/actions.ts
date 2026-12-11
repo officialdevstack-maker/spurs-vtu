@@ -124,10 +124,6 @@ export async function createPermanentFundingAccount(): Promise<FundingActionResu
     const reservation = await reserveFlutterwaveAccount(user.sub, txRef);
     if (!reservation.created) {
       if (reservation.account.status === "active") return publicAccount(reservation.account);
-      return {
-        ok: false,
-        error: "Your account request is still in progress. Contact support before trying again.",
-      };
     }
     const reserved = reservation.account;
     const name = customerName(user);
@@ -185,10 +181,6 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
     ) {
       return publicAccount(reservation.account);
     }
-    return {
-      ok: false,
-      error: "Your account request is still in progress. Refresh shortly; contact support before trying again if it remains here.",
-    };
   }
 
   const name = customerName(user);
