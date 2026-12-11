@@ -12,6 +12,7 @@ import {
   savePaymentPointAccount,
 } from "@/lib/db/wallet";
 import { getPool } from "@/lib/db";
+import { normalizePhone, PHONE_PATTERN } from "@/lib/phone";
 import {
   createPaymentPointAccount,
   PaymentPointApiError,
@@ -167,6 +168,13 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
   if (!phoneNumber) {
     return { ok: false, error: "Add a phone number to your Spurs account before creating a funding account." };
   }
+  const normalizedPhone = normalizePhone(phoneNumber);
+  if (!PHONE_PATTERN.test(normalizedPhone)) {
+    return {
+      ok: false,
+      error: "Update your profile with a valid 11-digit Nigerian phone number before creating a funding account.",
+    };
+  }
   const bvn = await getFundingBvn();
   if (!/^\d{11}$/.test(bvn)) {
     return { ok: false, error: "Permanent account creation is not configured. Please contact support." };
@@ -186,7 +194,7 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
   const name = customerName(user);
   let details: Awaited<ReturnType<typeof createPaymentPointAccount>>;
   try {
-    details = await createPaymentPointAccount({ email: user.email, name, phoneNumber, bvn });
+    details = await createPaymentPointAccount({ email: user.email, name, phoneNumber: normalizedPhone, bvn });
   } catch (error) {
     const requestRejected =
       error instanceof PaymentPointApiError && error.status >= 400 && error.status < 500;

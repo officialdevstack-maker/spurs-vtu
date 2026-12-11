@@ -17,6 +17,7 @@ import {
   getPaymentProviderSettings,
 } from "@/lib/db/payment-providers";
 import { getFundingBvn } from "@/lib/db/site-settings";
+import { normalizePhone, PHONE_PATTERN } from "@/lib/phone";
 import {
   createPaymentPointAccount,
   PaymentPointApiError,
@@ -157,6 +158,14 @@ export async function POST(request: Request) {
     if (!phoneNumber) {
       return apiError("invalid_request", "Add a phone number before creating a funding account.", 400);
     }
+    const normalizedPhone = normalizePhone(phoneNumber);
+    if (!PHONE_PATTERN.test(normalizedPhone)) {
+      return apiError(
+        "invalid_request",
+        "Update your profile with a valid 11-digit Nigerian phone number before creating a funding account.",
+        400,
+      );
+    }
 
     const settings = await getPaymentPointProviderSettings();
     if (
@@ -193,7 +202,7 @@ export async function POST(request: Request) {
       details = await createPaymentPointAccount({
         email: customer.email,
         name: name.slice(0, 100),
-        phoneNumber,
+        phoneNumber: normalizedPhone,
         bvn,
       });
     } catch (error) {

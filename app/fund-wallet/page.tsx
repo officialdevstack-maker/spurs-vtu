@@ -51,7 +51,7 @@ export default async function FundWalletPage() {
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">Fund your wallet</h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
-          Use a permanent account for repeat transfers. Your balance updates after each transfer is confirmed.
+          Use the bank-transfer account shown below for repeat deposits. Your balance updates after each transfer is confirmed.
         </p>
       </header>
       <FundingPanel
