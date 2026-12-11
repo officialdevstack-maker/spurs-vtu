@@ -29,7 +29,10 @@ function putFile(url: string, file: File, onProgress: (percent: number) => void)
     };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`Upload failed (${xhr.status})`));
+      else {
+        const code = /<Code>\s*([^<]+)\s*<\/Code>/i.exec(xhr.responseText)?.[1]?.trim();
+        reject(new Error(`Upload failed (${xhr.status}${code ? `: ${code}` : ""})`));
+      }
     };
     xhr.onerror = () => reject(new Error("Network error"));
     xhr.onabort = () => reject(new Error("Upload was cancelled"));
@@ -100,8 +103,12 @@ export function DownloadsManager({
       setNotes("");
       if (fileRef.current) fileRef.current.value = "";
       router.refresh();
-    } catch {
-      setUploadError("The upload failed. Check your connection and storage CORS settings, then try again.");
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.startsWith("Upload failed (")
+          ? error.message
+          : "The upload failed";
+      setUploadError(`${message}. Check storage permissions and signing settings, then try again.`);
     } finally {
       setProgress(null);
     }

@@ -11,6 +11,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { APK_MIME } from "@/lib/downloads";
+import { backblazeRegionFromEndpoint } from "@/lib/storage-region";
 
 let client: S3Client | null = null;
 
@@ -22,7 +23,7 @@ function getClient(): S3Client {
   }
 
   client = new S3Client({
-    region: process.env.S3_REGION ?? "auto",
+    region: backblazeRegionFromEndpoint(S3_ENDPOINT) ?? process.env.S3_REGION ?? "auto",
     endpoint: S3_ENDPOINT,
     credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY },
     requestChecksumCalculation: "WHEN_REQUIRED",
