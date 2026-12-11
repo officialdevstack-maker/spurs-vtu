@@ -39,7 +39,7 @@ export default async function SmsAdminPage() {
           The platform sender ID must be approved by your provider.
         </p>
         <p className="mt-2 text-xs text-gray-600 dark:text-[#9FB3B7]">
-          Termii credentials used for notification fallback and the platform sender ID are managed below and stored in the database.
+          Configure the SMS provider credentials in Admin → Gateways → Providers. The platform sender ID is managed below.
         </p>
       </section>
 

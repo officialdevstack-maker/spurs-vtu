@@ -13,22 +13,15 @@ export async function updateSmsSettings(input: unknown): Promise<SmsSettingsActi
   if (!input || typeof input !== "object") {
     return { ok: false, error: "Check the SMS settings and try again." };
   }
-  const raw = input as Partial<SmsSettings> & { termiiApiKey?: unknown; clearTermiiApiKey?: unknown };
+  const raw = input as Partial<SmsSettings>;
   if (
     typeof raw.enabled !== "boolean" ||
     typeof raw.unitCost !== "number" || !Number.isFinite(raw.unitCost) || raw.unitCost < 0 || raw.unitCost > 1_000_000 ||
     typeof raw.unitPrice !== "number" || !Number.isFinite(raw.unitPrice) || raw.unitPrice < 0 || raw.unitPrice > 1_000_000 ||
     !Number.isInteger(raw.maxRecipients) || (raw.maxRecipients ?? 0) < 1 || (raw.maxRecipients ?? 0) > 1000 ||
-    typeof raw.senderId !== "string" || !SENDER_PATTERN.test(raw.senderId.trim()) ||
-    (raw.termiiApiKey !== undefined && typeof raw.termiiApiKey !== "string") ||
-    (raw.clearTermiiApiKey !== undefined && typeof raw.clearTermiiApiKey !== "boolean")
+    typeof raw.senderId !== "string" || !SENDER_PATTERN.test(raw.senderId.trim())
   ) {
     return { ok: false, error: "Enter valid SMS prices, sender ID, and a recipient limit from 1 to 1,000." };
-  }
-  const termiiApiKey = typeof raw.termiiApiKey === "string" ? raw.termiiApiKey.trim() : "";
-  const clearTermiiApiKey = raw.clearTermiiApiKey === true;
-  if (termiiApiKey.length > 500 || /[\r\n]/.test(termiiApiKey) || (termiiApiKey && clearTermiiApiKey)) {
-    return { ok: false, error: "Check the Termii API key and try again." };
   }
   if (raw.enabled && raw.unitPrice <= 0) {
     return { ok: false, error: "Set a customer price above zero before enabling Bulk SMS." };
@@ -46,10 +39,7 @@ export async function updateSmsSettings(input: unknown): Promise<SmsSettingsActi
     senderId: raw.senderId.trim(),
   };
   try {
-    await saveSmsSettings(settings, {
-      termiiApiKey: termiiApiKey || undefined,
-      clearTermiiApiKey,
-    });
+    await saveSmsSettings(settings);
     await recordAudit(admin, {
       action: "sms.settings.update",
       target: "sms",
@@ -60,8 +50,6 @@ export async function updateSmsSettings(input: unknown): Promise<SmsSettingsActi
         unitPrice: settings.unitPrice,
         maxRecipients: settings.maxRecipients,
         senderId: settings.senderId,
-        termiiApiKeyUpdated: !!termiiApiKey,
-        termiiApiKeyCleared: clearTermiiApiKey,
       },
     });
     revalidatePath(SMS_ADMIN_PATH);

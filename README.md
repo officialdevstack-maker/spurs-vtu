@@ -219,11 +219,10 @@ broadcasts that outgrow a request can continue in later runs and scheduled
 broadcasts start on time. Scheduled broadcasts can also repeat daily, weekly,
 monthly, or on a custom interval, with an end date, send limit, or manual stop.
 
-SMS provider credentials and the platform sender ID are managed under
-**Admin → Products → Bulk SMS** and stored in PostgreSQL. The Termii fallback
-API key is encrypted at rest with `PROVIDER_SECRET_KEY`; no SMS API key or
-sender ID needs to be configured in `.env`. Run `npm run db:migrate` before
-configuring SMS.
+SMS provider credentials are managed under **Admin → Gateways → Providers**
+and stored in PostgreSQL. The platform sender ID and pricing are managed under
+**Admin → Products → Bulk SMS**. No SMS API key or sender ID needs to be
+configured in `.env`. Run `npm run db:migrate` before configuring SMS.
 
 ## Connect to a Spurs Business workspace
 

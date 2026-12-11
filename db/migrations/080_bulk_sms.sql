@@ -33,7 +33,6 @@ create table if not exists sms_settings (
   unit_price numeric(12,2) not null default 0 check (unit_price >= 0),
   max_recipients integer not null default 100 check (max_recipients between 1 and 1000),
   sender_id text not null default 'SpurVTU' check (sender_id ~ '^[A-Za-z0-9]{3,11}$'),
-  termii_api_key_enc text,
   updated_at timestamptz not null default now()
 );
 
