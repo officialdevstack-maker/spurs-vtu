@@ -3,8 +3,6 @@
 import { useState, useTransition } from "react";
 import {
   activateFundingCode,
-  createPaymentPointFundingAccount,
-  createPermanentFundingAccount,
   removeFundingCode,
   type FundingAccountResult,
 } from "@/app/fund-wallet/actions";
@@ -77,35 +75,6 @@ function FundingPromoCode({ activePromo }: { activePromo: CustomerFundingPromo |
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const paymentPointActiveNumber =
-    paymentPointAccount?.status === "active" ? paymentPointAccount.accountNumber : null;
-  const permanentActiveNumber =
-    permanentAccount?.status === "active" ? permanentAccount.accountNumber : null;
-  const accounts: FundingAccountResult[] = [];
-
-  if (paymentPointActiveNumber && paymentPointAccount) {
-    accounts.push({
-      accountNumber: paymentPointActiveNumber,
-      bankName: paymentPointAccount.bankName ?? "Bank",
-      accountName: paymentPointAccount.accountName ?? "",
-    });
-  }
-  if (
-    paymentPointAccountResult &&
-    paymentPointActiveNumber !== paymentPointAccountResult.accountNumber
-  ) {
-    accounts.push(paymentPointAccountResult);
-  }
-  if (permanentActiveNumber && permanentAccount) {
-    accounts.push({
-      accountNumber: permanentActiveNumber,
-      bankName: permanentAccount.bankName ?? "Bank",
-      accountName: permanentAccount.accountName ?? "",
-    });
-  }
-  if (permanentAccountResult && permanentActiveNumber !== permanentAccountResult.accountNumber) {
-    accounts.push(permanentAccountResult);
-  }
 
   function activate() {
     setError("");
@@ -191,58 +160,41 @@ function FundingPromoCode({ activePromo }: { activePromo: CustomerFundingPromo |
 export function FundingPanel({
   balance,
   permanentAccount,
-  fundingBvnConfigured,
-  flutterwaveEnabled,
   paymentPointAccount,
-  paymentPointEnabled,
   activeFundingPromo,
 }: {
   balance: number | null;
   permanentAccount: PermanentAccountView | null;
-  fundingBvnConfigured: boolean;
-  flutterwaveEnabled: boolean;
   paymentPointAccount: PaymentPointAccount | null;
-  paymentPointEnabled: boolean;
   activeFundingPromo: CustomerFundingPromo | null;
 }) {
-  const [permanentAccountResult, setPermanentAccountResult] = useState<FundingAccountResult | null>(null);
-  const [paymentPointAccountResult, setPaymentPointAccountResult] = useState<FundingAccountResult | null>(null);
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
+  const paymentPointActiveNumber =
+    paymentPointAccount?.status === "active" ? paymentPointAccount.accountNumber : null;
+  const permanentActiveNumber =
+    permanentAccount?.status === "active" ? permanentAccount.accountNumber : null;
+  const accounts: FundingAccountResult[] = [];
 
-  function createPermanent() {
-    setError("");
-    setPermanentAccountResult(null);
-    startTransition(async () => {
-      try {
-        const result = await createPermanentFundingAccount();
-        if (result.ok) {
-          setPermanentAccountResult(result.value);
-        } else {
-          setError(result.error);
-        }
-      } catch {
-        setError("We couldn't create your account. Please try again.");
-      }
+  if (paymentPointActiveNumber && paymentPointAccount) {
+    accounts.push({
+      accountNumber: paymentPointActiveNumber,
+      bankName: paymentPointAccount.bankName ?? "Bank",
+      accountName: paymentPointAccount.accountName ?? "",
     });
   }
-
-  function createPaymentPoint() {
-    setError("");
-    setPaymentPointAccountResult(null);
-    startTransition(async () => {
-      try {
-        const result = await createPaymentPointFundingAccount();
-        if (result.ok) {
-          setPaymentPointAccountResult(result.value);
-        } else {
-          setError(result.error);
-        }
-      } catch {
-        setError("We couldn't create your account. Please try again.");
-      }
+  if (permanentActiveNumber && permanentAccount) {
+    accounts.push({
+      accountNumber: permanentActiveNumber,
+      bankName: permanentAccount.bankName ?? "Bank",
+      accountName: permanentAccount.accountName ?? "",
     });
   }
+  const uniqueAccounts = accounts.filter(
+    (account, index, list) =>
+      list.findIndex(
+        (candidate) =>
+          candidate.accountNumber === account.accountNumber && candidate.bankName === account.bankName,
+      ) === index,
+  );
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -257,81 +209,17 @@ export function FundingPanel({
       <FundingPromoCode activePromo={activeFundingPromo} />
 
       <div className="space-y-6">
-        {paymentPointEnabled || paymentPointAccount || flutterwaveEnabled || permanentAccount ? (
-          <section className={cardClass}>
-            <SectionHeading title="Bank transfer account">
-              Use the account details below for repeat transfers. Payments are added to this VTU wallet after they are confirmed.
-            </SectionHeading>
-            {accounts.length > 0 && <AccountDetails accounts={accounts} />}
-
-            {(paymentPointEnabled || paymentPointAccount) && !paymentPointActiveNumber && (
-              <div className={`${accounts.length > 0 ? "mt-5 border-t border-gray-200 pt-5 dark:border-white/10" : "mt-4"}`}>
-                {paymentPointAccount?.status === "creating" ? (
-                  <>
-                    <Notice>
-                      Account setup is incomplete. Retry safely; if the provider already created your account, it will be returned.
-                    </Notice>
-                    <button type="button" onClick={createPaymentPoint} disabled={pending} className={`mt-4 ${primaryBtn}`}>
-                      {pending ? "Checking account…" : "Retry account setup"}
-                    </button>
-                  </>
-                ) : paymentPointEnabled && fundingBvnConfigured ? (
-                  <button type="button" onClick={createPaymentPoint} disabled={pending} className={`mt-4 ${primaryBtn}`}>
-                    {pending ? "Creating account…" : "Create account"}
-                  </button>
-                ) : paymentPointEnabled ? (
-                  <Notice>Account setup is not configured. Please contact support.</Notice>
-                ) : (
-                  <Notice>New account creation is temporarily unavailable.</Notice>
-                )}
-              </div>
-            )}
-
-            {(flutterwaveEnabled || permanentAccount) && !permanentActiveNumber && (
-              <div className={`${accounts.length > 0 ? "mt-5 border-t border-gray-200 pt-5 dark:border-white/10" : "mt-4"}`}>
-                {permanentAccount?.status === "creating" ? (
-                  <>
-                    <Notice>
-                      Account setup is incomplete. Retry safely; if the provider already created your account, it will be returned.
-                    </Notice>
-                    <button
-                      type="button"
-                      onClick={createPermanent}
-                      disabled={pending}
-                      className={`mt-4 ${primaryBtn}`}
-                    >
-                      {pending ? "Checking account…" : "Retry account setup"}
-                    </button>
-                  </>
-                ) : flutterwaveEnabled && fundingBvnConfigured ? (
-                  <button
-                    type="button"
-                    onClick={createPermanent}
-                    disabled={pending}
-                    className={`mt-4 ${primaryBtn}`}
-                  >
-                    {pending ? "Creating account…" : "Create account"}
-                  </button>
-                ) : flutterwaveEnabled ? (
-                  <Notice>Account setup is not configured. Please contact support.</Notice>
-                ) : (
-                  <Notice>New account creation is temporarily unavailable.</Notice>
-                )}
-              </div>
-            )}
-          </section>
-        ) : (
-          <section className={cardClass}>
+        <section className={cardClass}>
+          <SectionHeading title="Bank transfer account">
+            Use the account details below for repeat transfers. Payments are added to this VTU wallet after they are confirmed.
+          </SectionHeading>
+          {uniqueAccounts.length > 0 ? (
+            <AccountDetails accounts={uniqueAccounts} />
+          ) : (
             <Notice>Bank accounts are not available yet. Please check back later.</Notice>
-          </section>
-        )}
+          )}
+        </section>
       </div>
-
-      {error && (
-        <p role="alert" className="rounded-xl border border-[#C8432B] px-4 py-3 text-sm text-[#C8432B]">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

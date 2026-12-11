@@ -5,11 +5,6 @@ import {
   getFlutterwaveAccount,
   getPaymentPointAccount,
 } from "@/lib/db/wallet";
-import {
-  getPaymentPointProviderSettings,
-  getPaymentProviderSettings,
-} from "@/lib/db/payment-providers";
-import { getSiteSettings } from "@/lib/db/site-settings";
 import { getCustomerFundingPromo } from "@/lib/db/funding-promotions";
 import { getNairaBalance } from "@/lib/wallet";
 import { requireSpursUser } from "@/lib/spurs";
@@ -24,17 +19,11 @@ export default async function FundWalletPage() {
     balance,
     permanentAccount,
     paymentPointAccount,
-    flutterwaveSettings,
-    paymentPointSettings,
-    siteSettings,
     activeFundingPromo,
   ] = await Promise.all([
     getNairaBalance(user.sub),
     getFlutterwaveAccount(user.sub),
     getPaymentPointAccount(user.sub),
-    getPaymentProviderSettings(),
-    getPaymentPointProviderSettings(),
-    getSiteSettings(),
     getCustomerFundingPromo(user.sub),
   ]);
   const accountView = permanentAccount
@@ -57,10 +46,7 @@ export default async function FundWalletPage() {
       <FundingPanel
         balance={balance}
         permanentAccount={accountView}
-        fundingBvnConfigured={siteSettings.fundingBvnConfigured}
-        flutterwaveEnabled={flutterwaveSettings?.enabled ?? false}
         paymentPointAccount={paymentPointAccount}
-        paymentPointEnabled={paymentPointSettings?.enabled ?? false}
         activeFundingPromo={activeFundingPromo}
       />
     </div>

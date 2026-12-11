@@ -23,6 +23,28 @@ export async function GET(request: NextRequest): Promise<Response> {
       );
     }
     if (response.status >= 400) return failure(request, "exchange", response);
+
+    if (request.nextUrl.pathname === "/auth/callback" && response.status === 302) {
+      const location = response.headers.get("location");
+      if (location) {
+        const appUrl =
+          process.env.APP_URL?.trim() ||
+          (process.env.VERCEL_PROJECT_PRODUCTION_URL
+            ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+            : request.nextUrl.origin);
+        const appOrigin = new URL(appUrl).origin;
+        const destination = new URL(location, appOrigin);
+        if (destination.origin === appOrigin) {
+          const completion = new URL("/post-auth/complete", appOrigin);
+          completion.searchParams.set(
+            "returnTo",
+            `${destination.pathname}${destination.search}${destination.hash}`,
+          );
+          response.headers.set("location", completion.toString());
+        }
+      }
+    }
+
     return response;
   } catch (error) {
     console.error("[auth] Callback failed", error instanceof Error ? error.name : "Unknown error");

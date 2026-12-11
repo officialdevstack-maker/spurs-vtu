@@ -99,9 +99,11 @@ Flutterwave public key, secret key, and webhook secret hash under
 Flutterwave webhook URL. The webhook verifies the configured hash and then
 verifies each transaction with Flutterwave before crediting the local ledger.
 
-Customers can create a permanent virtual account using the funding BVN configured
-by an administrator. The BVN is stored in protected site settings and sent to
-the selected payment provider to provision accounts.
+After successful sign-in or registration, the app checks each enabled funding
+provider and automatically provisions any missing permanent bank accounts using
+the funding BVN configured by an administrator. The BVN is stored in protected
+site settings. All active accounts are shown together on the wallet-funding page;
+if one provider fails, another enabled provider can still create an account.
 
 PaymentPoint can be configured alongside Flutterwave under
 **Admin → Gateways → Payment** using the API key, API secret, and business ID
@@ -109,8 +111,9 @@ from the PaymentPoint account. If PaymentPoint provides a separate webhook
 signing key, enter it; otherwise the API secret is used. Configure
 `<APP_URL>/api/webhooks/paymentpoint` as its webhook URL. PaymentPoint webhook
 signatures are verified with HMAC-SHA256 before a matching account payment is
-credited. Customers with a phone number on their profile can create a permanent
-PaymentPoint account or an amount-specific temporary OPay account.
+credited. PaymentPoint account setup requires a valid phone number on the
+customer profile. Customers can also use an amount-specific temporary OPay
+account.
 
 Admins can configure a per-provider minimum deposit and either a flat or
 percentage deposit fee under **Admin → Gateways → Payment**. Fees are deducted

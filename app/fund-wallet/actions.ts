@@ -6,6 +6,7 @@ import { accountDetails, getFlutterwave } from "@/lib/flutterwave";
 import {
   deleteCreatingPaymentPointAccount,
   getFlutterwaveAccount,
+  getPaymentPointAccount,
   reserveFlutterwaveAccount,
   reservePaymentPointAccount,
   saveFlutterwaveAccount,
@@ -18,6 +19,10 @@ import {
   PaymentPointApiError,
 } from "@/lib/paymentpoint";
 import { getFundingBvn } from "@/lib/db/site-settings";
+import {
+  getPaymentPointProviderSettings,
+  getPaymentProviderSettings,
+} from "@/lib/db/payment-providers";
 import { requireSpursUser } from "@/lib/spurs";
 import {
   activateFundingPromo as activatePromo,
@@ -229,4 +234,62 @@ export async function createPaymentPointFundingAccount(): Promise<FundingActionR
       error: "Your account was created, but we couldn't save its details. Contact support before trying again.",
     };
   }
+}
+
+export async function createFundingAccountsAfterAuth(): Promise<{ failed: boolean }> {
+  const user = await requireSpursUser();
+  const [
+    flutterwaveSettings,
+    paymentPointSettings,
+    flutterwaveAccount,
+    paymentPointAccount,
+    bvn,
+  ] = await Promise.all([
+    getPaymentProviderSettings(),
+    getPaymentPointProviderSettings(),
+    getFlutterwaveAccount(user.sub),
+    getPaymentPointAccount(user.sub),
+    getFundingBvn(),
+  ]);
+  const attempts: Array<() => Promise<FundingActionResult<FundingAccountResult>>> = [];
+
+  if (flutterwaveSettings?.enabled && !flutterwaveAccount) {
+    attempts.push(createPermanentFundingAccount);
+  }
+  if (paymentPointSettings?.enabled && !paymentPointAccount) {
+    attempts.push(createPaymentPointFundingAccount);
+  }
+
+  if (attempts.length === 0) {
+    const unresolved =
+      (flutterwaveSettings?.enabled &&
+        Boolean(
+          flutterwaveAccount &&
+            (flutterwaveAccount.status !== "active" ||
+              !flutterwaveAccount.accountNumber ||
+              !flutterwaveAccount.bankName),
+        )) ||
+      (paymentPointSettings?.enabled &&
+        Boolean(
+          paymentPointAccount &&
+            (paymentPointAccount.status !== "active" ||
+              !paymentPointAccount.accountNumber ||
+              !paymentPointAccount.bankName),
+        ));
+    return { failed: Boolean(unresolved) };
+  }
+  if (!/^\d{11}$/.test(bvn)) return { failed: true };
+
+  const results = await Promise.allSettled(attempts.map((attempt) => attempt()));
+  const failed = results.some(
+    (result) => result.status === "rejected" || !result.value.ok,
+  );
+  if (failed) {
+    console.error("[funding] Automatic bank account setup was incomplete", {
+      failedCount: results.filter(
+        (result) => result.status === "rejected" || (result.status === "fulfilled" && !result.value.ok),
+      ).length,
+    });
+  }
+  return { failed };
 }
