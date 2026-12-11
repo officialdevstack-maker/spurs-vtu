@@ -7,22 +7,22 @@
 // Requires a key with listBuckets and writeBuckets capabilities.
 // This replaces existing bucket CORS rules; add every required origin before running.
 
-const keyId = process.env.B2_KEY_ID;
-const appKey = process.env.B2_APP_KEY;
-const bucketNames = (process.env.B2_BUCKETS || process.env.S3_BUCKET || "app-1")
+const keyId = process.env.S3_KEY_ID;
+const appKey = process.env.S3_APP_KEY;
+const bucketNames = (process.env.S3_BUCKETS || process.env.S3_BUCKET || "spurs-bucket-2")
   .split(",")
   .map((name) => name.trim())
   .filter(Boolean);
 
 if (!keyId || !appKey || bucketNames.length === 0) {
-  console.error("Set B2_KEY_ID, B2_APP_KEY, and at least one bucket name.");
+  console.error("Set S3_KEY_ID, S3_APP_KEY, and at least one bucket name.");
   process.exit(1);
 }
 
 const corsRules = [
   {
     corsRuleName: "vercel-apk-upload",
-    allowedOrigins: ["https://spurs-vtu.vercel.app", "http://localhost:3700"],
+    allowedOrigins: ["*"],
     allowedOperations: ["s3_put", "s3_get", "s3_head"],
     allowedHeaders: ["content-type", "x-amz-*"],
     exposeHeaders: ["ETag"],
