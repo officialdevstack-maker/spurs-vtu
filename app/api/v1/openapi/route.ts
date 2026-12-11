@@ -12,7 +12,7 @@ export async function GET() {
       "/api/v1/pin/remove": { post: { summary: "Remove transaction PIN", security: [{ bearerAuth: [] }] } },
       "/api/v1/pin/reset/request": { post: { summary: "Request PIN reset", security: [{ bearerAuth: [] }] } },
       "/api/v1/wallet/funding": { get: { summary: "Wallet funding details", security: [{ bearerAuth: [] }] } },
-      "/api/v1/wallet/funding/permanent": { post: { summary: "Create permanent funding account using the configured funding BVN", security: [{ bearerAuth: [] }] } },
+      "/api/v1/wallet/funding/permanent": { post: { summary: "Create a configured Flutterwave or PaymentPoint funding account", security: [{ bearerAuth: [] }] } },
       "/api/v1/promo/preview": { post: { summary: "Preview a promotion", security: [{ bearerAuth: [] }] } },
       "/api/v1/cashback": { get: { summary: "Cashback balance and history", security: [{ bearerAuth: [] }] } },
       "/api/v1/notifications": { get: { summary: "List notifications", security: [{ bearerAuth: [] }] } },

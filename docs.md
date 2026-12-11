@@ -314,7 +314,7 @@ Required scope: `balance`
 }
 ```
 
-### Get funding account and pending intents
+### Get funding accounts and pending intents
 
 ```http
 GET /api/v1/wallet/funding
@@ -332,6 +332,28 @@ Required scope: `balance`
       "bankName": "Example Bank",
       "accountName": "Customer Name"
     },
+    "permanentStatus": "active",
+    "paymentPoint": {
+      "accountNumber": "0987654321",
+      "bankName": "Another Bank",
+      "accountName": "Customer Name"
+    },
+    "paymentPointStatus": "active",
+    "availableProviders": ["flutterwave", "paymentpoint"],
+    "accounts": [
+      {
+        "provider": "flutterwave",
+        "accountNumber": "1234567890",
+        "bankName": "Example Bank",
+        "accountName": "Customer Name"
+      },
+      {
+        "provider": "paymentpoint",
+        "accountNumber": "0987654321",
+        "bankName": "Another Bank",
+        "accountName": "Customer Name"
+      }
+    ],
     "pending": [
       {
         "reference": "funding-uuid",
@@ -349,20 +371,23 @@ Required scope: `balance`
 `pending[].amountKobo` is an implementation detail from the funding helper; the mobile app should display `amountKobo / 100` in naira.
 `pending[].status` may be `creating`, `pending`, or `review`. Stop polling when a deposit is held for review; it is not credited automatically. `expiresAt` may be `null` for accounts without an expiry.
 
-`pending` includes earlier deposits that are still being processed. If no permanent account exists, `permanent` is `null`.
+`pending` includes earlier deposits that are still being processed. `permanent` and `paymentPoint` contain provider-specific accounts when active; the matching status is `creating`, `active`, or `null`. `availableProviders` lists providers configured for new accounts. `accounts` is the active customer-facing list with duplicate bank names included only once.
 
-### Create permanent virtual account
+### Create a provider funding account
 
 ```http
 POST /api/v1/wallet/funding/permanent
 Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "provider": "flutterwave"
+}
 ```
 
 Required scope: `balance`
 
-No request body is required. The server uses the 11-digit funding BVN saved in
-admin site settings and sends it to Flutterwave when creating an account. The
-BVN is not accepted from or returned to the customer API.
+`provider` can be `flutterwave` or `paymentpoint`. The request body is optional for older clients and defaults to `flutterwave`. The server uses the 11-digit funding BVN saved in admin site settings; the BVN is not accepted from or returned to the customer API. Account creation is idempotent per customer and provider. A `409` response means setup is already in progress; contact support before retrying.
 
 The retired `POST /api/v1/wallet/funding/temporary` endpoint returns HTTP 410.
 
@@ -385,11 +410,10 @@ Wallet funding is confirmed by payment-provider webhooks. The mobile app should 
 
 Recommended flow:
 
-1. Get or create the permanent funding account.
-2. Show bank-transfer instructions.
-3. Poll `GET /api/v1/balance` while the user waits.
-4. Stop polling after the balance increases, the funding intent expires, or its status becomes `review`.
-5. Refresh `GET /api/v1/wallet/funding` to reconcile pending intents.
+1. After authentication, read `GET /api/v1/wallet/funding` and create an account for each available provider that does not already have one.
+2. Show the active account list, displaying each bank once.
+3. Refresh `GET /api/v1/balance` to reconcile wallet credits.
+4. Refresh `GET /api/v1/wallet/funding` to reconcile pending intents.
 
 ---
 
