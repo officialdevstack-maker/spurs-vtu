@@ -284,8 +284,8 @@ export async function getFlutterwaveAccount(customerId: string): Promise<Flutter
 export async function reserveFlutterwaveAccount(
   customerId: string,
   txRef: string,
-): Promise<FlutterwaveAccount> {
-  const { rows } = await getPool().query<{
+): Promise<{ account: FlutterwaveAccount; created: boolean }> {
+  const inserted = await getPool().query<{
     customer_id: string;
     tx_ref: string;
     account_number: string | null;
@@ -295,13 +295,16 @@ export async function reserveFlutterwaveAccount(
   }>(
     `insert into flutterwave_virtual_accounts (customer_id, tx_ref)
      values ($1, $2)
-     on conflict (customer_id) do update set customer_id = excluded.customer_id
+     on conflict (customer_id) do nothing
      returning customer_id, tx_ref, account_number, bank_name, account_name, status`,
     [customerId, txRef],
   );
-  const row = rows[0];
-  if (!row) throw new Error("Could not reserve a Flutterwave account.");
-  return accountFromRow(row);
+  if (inserted.rows[0]) {
+    return { account: accountFromRow(inserted.rows[0]), created: true };
+  }
+  const account = await getFlutterwaveAccount(customerId);
+  if (!account) throw new Error("Could not reserve a Flutterwave account.");
+  return { account, created: false };
 }
 
 export async function saveFlutterwaveAccount(input: {

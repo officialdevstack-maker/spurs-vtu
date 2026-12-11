@@ -121,8 +121,15 @@ export async function createPermanentFundingAccount(): Promise<FundingActionResu
 
   try {
     const txRef = existing?.txRef ?? randomUUID();
-    const reserved = await reserveFlutterwaveAccount(user.sub, txRef);
-    if (reserved.status === "active") return publicAccount(reserved);
+    const reservation = await reserveFlutterwaveAccount(user.sub, txRef);
+    if (!reservation.created) {
+      if (reservation.account.status === "active") return publicAccount(reservation.account);
+      return {
+        ok: false,
+        error: "Your account request is still in progress. Contact support before trying again.",
+      };
+    }
+    const reserved = reservation.account;
     const name = customerName(user);
     const response = await flutterwave.VirtualAcct.create({
       email: user.email,
