@@ -1,5 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db";
+import { MAX_MESSAGE, SENDER_PATTERN } from "@/lib/sms-purchase";
 
 export type SmsSettings = {
   enabled: boolean;
@@ -72,4 +73,21 @@ export async function pickSmsProvider(preferredId: string | null = null): Promis
     [preferredId],
   );
   return rows[0]?.id ?? null;
+}
+
+export async function getSmsCatalog() {
+  const [settings, providerId] = await Promise.all([getSmsSettings(), pickSmsProvider(null)]);
+  if (
+    !settings.enabled ||
+    settings.unitPrice <= 0 ||
+    !providerId ||
+    !SENDER_PATTERN.test(settings.senderId)
+  ) return null;
+
+  return {
+    sender: settings.senderId,
+    unitPrice: settings.unitPrice,
+    maxRecipients: settings.maxRecipients,
+    maxMessageLength: MAX_MESSAGE,
+  };
 }

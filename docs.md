@@ -678,7 +678,18 @@ Authorization: Bearer <access-token>
 
 Required scope: `catalog`
 
-Returns the availability, customer price per SMS page, and maximum unique recipients allowed per purchase.
+Returns the configured sender ID, price per SMS page per recipient (in naira), maximum unique recipients per purchase, and maximum message length.
+
+```json
+{
+  "sender": "SpurVTU",
+  "unitPrice": 15,
+  "maxRecipients": 100,
+  "maxMessageLength": 1000
+}
+```
+
+Returns `503 unavailable` if Bulk SMS is disabled or no active SMS provider endpoint is configured.
 
 ### Bulk SMS pricing
 
@@ -839,7 +850,7 @@ Content-Type: application/json
 }
 ```
 
-Required scope: `purchase`. `recipients` may also be a string separated by spaces, commas, semicolons or newlines. Invalid numbers are rejected; duplicate normalized numbers are charged only once. The configured recipient cap applies after deduplication.
+Required scope: `purchase`. `recipients` may also be a string separated by spaces, commas, semicolons or newlines. The platform sender ID is applied automatically; customers do not provide one. Invalid numbers are rejected; duplicate normalized numbers are charged only once. The configured recipient cap applies after deduplication.
 
 ### Purchase response
 
