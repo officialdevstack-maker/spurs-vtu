@@ -240,6 +240,9 @@ function parseEndpoint(input: unknown): EndpointFields | string {
   if (authTypeOverride && service !== "sms") {
     return "Endpoint-specific API keys are currently only supported for SMS.";
   }
+  if (authSecretOverride.length > 500 || /[\r\n]/.test(authSecretOverride)) {
+    return "Endpoint API keys must be under 500 characters and cannot contain line breaks.";
+  }
   if (!authTypeOverride && authSecretOverride) {
     return "Enable the endpoint-specific API key before entering a key.";
   }
