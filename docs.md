@@ -397,7 +397,7 @@ Wallet funding is confirmed by payment-provider webhooks. The mobile app should 
 
 Recommended flow:
 
-1. After authentication, read `GET /api/v1/wallet/funding` and create an account for each available provider that does not already have one.
+1. After authentication, read `GET /api/v1/wallet/funding` and ensure an active account for each available provider. The app attempts setup once per sign-in and may retry a provider marked `creating` once.
 2. Show the active account list, displaying each bank once.
 3. Refresh `GET /api/v1/balance` to reconcile wallet credits.
 
