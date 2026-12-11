@@ -140,14 +140,15 @@ export async function markRefunded(id: string): Promise<void> {
 export async function finishTransaction(
   id: string,
   status: TxStatus,
-  details: { reason?: string; response?: string } = {},
+  details: { reason?: string; response?: string; cost?: number | null } = {},
 ): Promise<void> {
   const result = await getPool().query<{ customer_id: string; service: TxService }>(
     `update transactions
-     set status = $2, failure_reason = $3, provider_response = $4, updated_at = now()
+     set status = $2, failure_reason = $3, provider_response = $4,
+         cost = coalesce($5, cost), updated_at = now()
      where id = $1 and status = 'pending'
      returning customer_id, service`,
-    [id, status, details.reason ?? null, details.response?.slice(0, 2000) ?? null],
+    [id, status, details.reason ?? null, details.response?.slice(0, 2000) ?? null, details.cost ?? null],
   );
   const transaction = result.rows[0];
   if (transaction) {

@@ -1,7 +1,7 @@
 import { REWARD_PATHS } from "@/lib/admin/rewards";
 
 export type PromoKind = "percent" | "fixed";
-export type PromoService = "airtime" | "data" | "cable" | "electricity";
+export type PromoService = "airtime" | "data" | "cable" | "electricity" | "sms";
 
 export type Promo = {
   id: string;
@@ -31,6 +31,7 @@ export const PROMO_SERVICES: { id: PromoService; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "cable", label: "Cable TV" },
   { id: "electricity", label: "Electricity" },
+  { id: "sms", label: "Bulk SMS" },
 ];
 
 export const isPromoService = (value: unknown): value is PromoService =>

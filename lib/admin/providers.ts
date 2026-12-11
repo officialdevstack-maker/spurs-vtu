@@ -1,7 +1,7 @@
 export type ProviderKind = "api" | "simhost";
 export type AuthType = "bearer" | "api_key_header" | "basic" | "query_param" | "login" | "none";
 export type ProviderService =
-  | "airtime" | "data" | "cable" | "cable_verify" | "cable_plans" | "electricity" | "electricity_verify" | "exam" | "balance" | "auth" | "status" | "networks" | "data_plans";
+  | "airtime" | "data" | "cable" | "cable_verify" | "cable_plans" | "electricity" | "electricity_verify" | "exam" | "balance" | "auth" | "status" | "networks" | "data_plans" | "sms";
 export type HttpMethod = "GET" | "POST";
 
 export type ResponseField = "status" | "name" | "address" | "balance" | "token" | "expires_in";
@@ -65,6 +65,7 @@ export const PROVIDER_SERVICES: { id: ProviderService; label: string }[] = [
   { id: "data_plans", label: "Data plan catalog" },
   { id: "auth", label: "Login (get token)" },
   { id: "status", label: "Order status check" },
+  { id: "sms", label: "Bulk SMS" },
 ];
 
 export const PROVIDER_HEADER_NAMES = [
@@ -122,6 +123,7 @@ export const RESPONSE_FIELDS: Partial<Record<ProviderService, FieldInfo[]>> = {
   airtime: [STATUS],
   data: [STATUS],
   cable: [STATUS],
+  sms: [STATUS],
   status: [STATUS],
 };
 

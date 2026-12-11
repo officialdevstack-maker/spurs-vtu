@@ -1,4 +1,4 @@
-export type PurchaseService = "airtime" | "data" | "cable" | "electricity";
+export type PurchaseService = "airtime" | "data" | "cable" | "electricity" | "sms";
 export type PurchaseStatus = "success" | "pending" | "failed";
 export type PurchaseTemplate = {
   id: string;
@@ -19,6 +19,7 @@ export const PURCHASE_SERVICES: { id: PurchaseService; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "cable", label: "Cable TV" },
   { id: "electricity", label: "Electricity" },
+  { id: "sms", label: "Bulk SMS" },
 ];
 
 export const PURCHASE_STATUSES: { id: PurchaseStatus; label: string; hint: string }[] = [
@@ -55,6 +56,11 @@ export const DEFAULT_MESSAGES: Record<PurchaseService, Record<PurchaseStatus, st
     pending: "Your order is being confirmed with the distribution company. Your payment is held, and the status will update in your history.",
     failed: "The distribution company couldn't process this payment. {refund_note}",
   },
+  sms: {
+    success: "Your message was sent to {recipient}.",
+    pending: "Your SMS send is being confirmed. Your payment is held, and the status will update in your history.",
+    failed: "We couldn't send your message. {refund_note}",
+  },
 };
 
 const RECIPIENT_HINT: Record<PurchaseService, string> = {
@@ -62,6 +68,7 @@ const RECIPIENT_HINT: Record<PurchaseService, string> = {
   data: "The phone number that got the data",
   cable: "The decoder or smartcard number",
   electricity: "The meter number",
+  sms: "The phone numbers that received the message",
 };
 
 export function placeholdersFor(service: PurchaseService, status: PurchaseStatus): { key: string; hint: string }[] {
@@ -81,12 +88,14 @@ const SAMPLE_ITEM: Record<PurchaseService, string> = {
   data: "2GB MTN SME",
   cable: "DStv Compact",
   electricity: "₦5,000 Ikeja Electric prepaid electricity",
+  sms: "Bulk SMS to 10 numbers",
 };
 const SAMPLE_RECIPIENT: Record<PurchaseService, string> = {
   airtime: "0803 123 4567",
   data: "0803 123 4567",
   cable: "7021 000 441",
   electricity: "4512000987",
+  sms: "10 recipients",
 };
 
 export function sampleVars(service: PurchaseService): Record<string, string> {

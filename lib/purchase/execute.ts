@@ -57,6 +57,12 @@ const COPY: Record<PurchaseService, { done: string; pending: string; rejected: s
     rejected: "The distribution company couldn't process this payment.",
     balanceHint: "buy this electricity",
   },
+  sms: {
+    done: "was sent",
+    pending: "Your SMS send is being confirmed. Your payment is held, and the status will update in your history.",
+    rejected: "We couldn't send this message.",
+    balanceHint: "send this message",
+  },
 };
 
 type PurchaseCustomer = NonNullable<Awaited<ReturnType<typeof getCustomerForPurchase>>>;
@@ -131,6 +137,7 @@ export type PurchaseSpec = {
   alternates?: Route[];
   promoCode?: string | null;
   inspect?: (result: ProviderResponse) => Record<string, string> | void;
+  actualCost?: (result: ProviderResponse) => number | null;
 };
 
 export class PurchaseExecutionService {
@@ -273,6 +280,7 @@ export class PurchaseExecutionService {
   let outcome: Outcome = "pending";
   let response: string | undefined;
   let extra: Record<string, string> = {};
+  let actualCost: number | null = null;
   const routes: Route[] = [
     { providerId: spec.providerId, vars: spec.providerVars, cost: spec.cost },
     ...(spec.alternates ?? []),
@@ -302,8 +310,18 @@ export class PurchaseExecutionService {
       } catch (error) {
         console.error(`${tag} Could not read the provider reply`, reference, error);
       }
+      if (outcome === "success" && spec.actualCost) {
+        try {
+          const reportedCost = spec.actualCost(result);
+          if (reportedCost !== null && Number.isFinite(reportedCost) && reportedCost >= 0) {
+            actualCost = reportedCost;
+          }
+        } catch (error) {
+          console.error(`${tag} Could not read the actual provider cost`, reference, error);
+        }
+      }
       if (outcome !== "success") {
-        logProviderFailure(tag, reference, route.providerId, result, outcome, [spec.phone, spec.recipient]);
+        logProviderFailure(tag, reference, route.providerId, result, outcome, [spec.phone, spec.recipient], service !== "sms");
       }
     } catch (error) {
       response = error instanceof Error ? error.message : "Provider call failed";
@@ -325,7 +343,7 @@ export class PurchaseExecutionService {
   }
 
   if (outcome === "success") {
-    await finishTransaction(reference, "success", { response });
+    await finishTransaction(reference, "success", { response, cost: actualCost });
     await onPurchaseSuccess(reference);
     after(() =>
       notify(user.sub, {

@@ -52,7 +52,7 @@ export async function notify(customerId: string, event: NotifyEvent): Promise<vo
       notifyPush: settings.notifyPush,
       notifyPromotions: settings.notifyPromotions,
     };
-    const jobs: Promise<"sent" | "failed" | "skipped">[] = [];
+    const jobs: Promise<"sent" | "failed" | "pending" | "skipped">[] = [];
 
     if (channels.includes("email") && target.email) {
       jobs.push(
@@ -66,7 +66,9 @@ export async function notify(customerId: string, event: NotifyEvent): Promise<vo
     }
 
     if (channels.includes("sms") && target.phone) {
-      jobs.push(deliver("sms", recipient, event.title, `${event.title}: ${event.body}`.slice(0, SMS_MAX)));
+      jobs.push(
+        deliver("sms", recipient, event.title, `${event.title}: ${event.body}`.slice(0, SMS_MAX), `sms-${event.id}`),
+      );
     }
     if (channels.includes("push")) {
       jobs.push(pushToCustomer(customerId, { title: event.title, body: event.body, url: event.url, tag: event.id }));

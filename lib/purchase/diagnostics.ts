@@ -54,12 +54,12 @@ export function logProviderFailure(
   result: ProviderResponse,
   outcome: Outcome,
   known: string[],
+  includeResponse = true,
 ) {
   console.warn(`${tag} Provider returned a non-success response`, reference, {
     providerId,
     httpStatus: result.status,
     outcome,
-    response: summarise(result.data, known),
-    more: (result.data as any).detail ?? result.data
+    ...(includeResponse ? { response: summarise(result.data, known) } : {}),
   });
 }

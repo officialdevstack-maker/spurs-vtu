@@ -15,6 +15,8 @@ export async function GET() {
       "/api/v1/wallet/funding/permanent": { post: { summary: "Create a configured Flutterwave or PaymentPoint funding account", security: [{ bearerAuth: [] }] } },
       "/api/v1/promo/preview": { post: { summary: "Preview a promotion", security: [{ bearerAuth: [] }] } },
       "/api/v1/cashback": { get: { summary: "Cashback balance and history", security: [{ bearerAuth: [] }] } },
+      "/api/v1/catalog/sms": { get: { summary: "Bulk SMS pricing and availability", security: [{ bearerAuth: [] }] } },
+      "/api/v1/purchase/sms": { post: { summary: "Send bulk SMS", security: [{ bearerAuth: [] }] } },
       "/api/v1/notifications": { get: { summary: "List notifications", security: [{ bearerAuth: [] }] } },
       "/api/v1/devices": { post: { summary: "Register push device", security: [{ bearerAuth: [] }] } },
       "/api/v1/packages": { get: { summary: "List packages", security: [{ bearerAuth: [] }] } },

@@ -7,14 +7,17 @@ import {
   nextAudienceChunk,
   saveProgress,
 } from "@/lib/db/announcements";
-import { deliver } from "@/lib/messaging/send";
+import { deliver, deliverSmsBatch } from "@/lib/messaging/send";
+import { normalizePhone, PHONE_PATTERN } from "@/lib/phone";
+import { chunk as chunkItems } from "@/lib/sms-purchase";
 
 const CHUNK = 50;
 const CONCURRENCY = 10;
 
-function tally(results: BroadcastResults, channel: Channel, key: "sent" | "failed" | "skipped", n = 1) {
-  const row = (results[channel] ??= { sent: 0, failed: 0, skipped: 0 });
-  row[key] += n;
+function tally(results: BroadcastResults, channel: Channel, key: "sent" | "failed" | "pending" | "skipped", n = 1) {
+  const row = (results[channel] ??= { sent: 0, failed: 0, pending: 0, skipped: 0 });
+  row.pending ??= 0;
+  row[key] = (row[key] ?? 0) + n;
 }
 
 async function runPool<T>(items: T[], size: number, fn: (item: T) => Promise<void>) {
@@ -56,8 +59,41 @@ export async function processBroadcast(id: string, budgetMs = 25_000): Promise<v
 
       for (const channel of ["email", "sms", "push"] as const) {
         if (!job.channels.includes(channel)) continue;
+        if (channel === "sms") {
+          const groups = new Map<string, string[]>();
+          for (const recipient of chunk) {
+            if (!recipient.notifyPromotions || !recipient.notifySms) {
+              tally(results, channel, "skipped");
+              continue;
+            }
+            const phone = normalizePhone(recipient.phone ?? "");
+            if (!PHONE_PATTERN.test(phone)) {
+              tally(results, channel, "skipped");
+              continue;
+            }
+            const message = renderTemplate(job.body, recipient);
+            const group = groups.get(message) ?? [];
+            group.push(phone);
+            groups.set(message, group);
+          }
+
+          let batchIndex = 0;
+          for (const [message, numbers] of groups) {
+            for (const numberChunk of chunkItems(numbers)) {
+              const counts = await deliverSmsBatch(
+                numberChunk,
+                message,
+                `bc-${id}-${processed}-${batchIndex++}`,
+              );
+              tally(results, channel, "sent", counts.sent);
+              tally(results, channel, "failed", counts.failed);
+              tally(results, channel, "pending", counts.pending);
+            }
+          }
+          continue;
+        }
         await runPool(chunk, CONCURRENCY, async (r) => {
-          const optedIn = channel === "email" ? r.notifyEmail : channel === "sms" ? r.notifySms : r.notifyPush;
+          const optedIn = channel === "email" ? r.notifyEmail : r.notifyPush;
           if (!r.notifyPromotions || !optedIn) {
             tally(results, channel, "skipped");
             return;

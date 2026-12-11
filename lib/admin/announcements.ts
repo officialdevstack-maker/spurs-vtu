@@ -50,7 +50,7 @@ export type Recipient = {
   notifyPush: boolean;
   notifyPromotions: boolean;
 };
-export type ChannelResult = { sent: number; failed: number; skipped: number };
+export type ChannelResult = { sent: number; failed: number; pending: number; skipped: number };
 export type BroadcastResults = Partial<Record<Channel, ChannelResult>>;
 export type BroadcastRecord = {
   id: string;

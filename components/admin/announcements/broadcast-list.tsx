@@ -56,6 +56,7 @@ function ChannelChips({ channels, results }: { channels: Channel[]; results: Bro
           <span key={channel} className="rounded-md bg-gray-100 px-2 py-1 dark:bg-white/10">
             {channelLabel(channel)}: {formatNumber(result?.sent ?? 0)} sent
             {result && result.failed > 0 && <span className="text-[#C8432B]">, {formatNumber(result.failed)} failed</span>}
+            {result && (result.pending ?? 0) > 0 && `, ${formatNumber(result.pending)} pending`}
             {result && result.skipped > 0 && `, ${formatNumber(result.skipped)} skipped`}
           </span>
         );

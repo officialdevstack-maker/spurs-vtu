@@ -20,7 +20,7 @@ export default async function NewBroadcastPage() {
       </header>
       <BroadcastManager
         history={[]}
-        availability={channelAvailability()}
+        availability={await channelAvailability()}
         packages={packages.map((p) => ({ id: p.id, name: p.name }))}
         mode="new"
       />

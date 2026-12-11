@@ -1,12 +1,13 @@
 import { REWARD_PATHS } from "@/lib/admin/rewards";
 
-export type CashbackService = "airtime" | "data" | "cable" | "electricity";
+export type CashbackService = "airtime" | "data" | "cable" | "electricity" | "sms";
 
 export const CASHBACK_SERVICES: { id: CashbackService; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "cable", label: "Cable TV" },
   { id: "airtime", label: "Airtime" },
   { id: "electricity", label: "Electricity" },
+  { id: "sms", label: "Bulk SMS" },
 ];
 
 export type CashbackRule = {

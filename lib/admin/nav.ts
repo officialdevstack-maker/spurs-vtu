@@ -1,4 +1,4 @@
-import { Calculator, CreditCard, Download, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook } from "lucide-react";
+import { Calculator, CreditCard, Download, Gift, LayoutDashboard, LifeBuoy, Megaphone, Network, Package, Receipt, Scale, ScrollText, Settings, Users, Wallet, Webhook, MessageSquareText } from "lucide-react";
 import type { Permission } from "@/lib/admin/permissions";
 import { REWARD_PAGES, REWARDS_PATH } from "@/lib/admin/rewards";
 import type { NavGroup } from "@/lib/nav";
@@ -33,6 +33,7 @@ export const ADMIN_NAV: NavGroup[] = [
           { label: "Send free data", href: "/admin/products/send-data", permission: "settings.manage" },
           { label: "Cable TV", href: "/admin/products/cable-tv", permission: "products.view" },
           { label: "Electricity", href: "/admin/products/electricity", permission: "products.view" },
+          { label: "Bulk SMS", href: "/admin/products/sms", permission: "products.view" },
         ],
       },
       {

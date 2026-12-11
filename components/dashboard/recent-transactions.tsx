@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Receipt, Smartphone, Tv, Wallet, Wifi, Zap, type LucideIcon } from "lucide-react";
+import { MessageSquareText, Receipt, Smartphone, Tv, Wallet, Wifi, Zap, type LucideIcon } from "lucide-react";
 import { formatNaira, formatWhen } from "@/lib/format";
 import type { Transaction, TxService, TxStatus } from "@/lib/dashboard-data";
 
@@ -8,6 +8,7 @@ const ICONS: Record<TxService, LucideIcon> = {
   data: Wifi,
   cable: Tv,
   electricity: Zap,
+  sms: MessageSquareText,
   wallet: Wallet,
 };
 

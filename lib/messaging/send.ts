@@ -1,17 +1,24 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { normalizePhone, PHONE_PATTERN } from "@/lib/phone";
 import type { ChannelAvailability, Recipient } from "@/lib/admin/announcements";
 import { pushConfigured, pushToCustomer } from "@/lib/push";
+import { pickSmsProvider } from "@/lib/db/sms";
+import { sendSmsViaProvider } from "@/lib/messaging/provider-sms";
 
 const TIMEOUT_MS = 10_000;
 
-export function channelAvailability(): ChannelAvailability {
+export async function channelAvailability(): Promise<ChannelAvailability> {
   const email = !!process.env.RESEND_API_KEY && !!process.env.MAIL_FROM;
-  const sms = !!process.env.TERMII_API_KEY && !!process.env.TERMII_SENDER_ID;
+  const termii = !!process.env.TERMII_API_KEY && !!process.env.TERMII_SENDER_ID;
+  const provider = await pickSmsProvider(null);
+  const sms = termii || !!provider;
   return {
     system: { available: true },
     email: email ? { available: true } : { available: false, reason: "Set RESEND_API_KEY and MAIL_FROM to turn this on." },
-    sms: sms ? { available: true } : { available: false, reason: "Set TERMII_API_KEY and TERMII_SENDER_ID to turn this on." },
+    sms: sms
+      ? { available: true }
+      : { available: false, reason: "Configure a Bulk SMS provider endpoint or set TERMII_API_KEY and TERMII_SENDER_ID." },
     push: pushConfigured()
       ? { available: true }
       : {
@@ -35,6 +42,9 @@ async function sendEmail(to: string, subject: string, text: string): Promise<voi
 export { sendEmail };
 
 async function sendSms(phone: string, text: string): Promise<void> {
+  if (!process.env.TERMII_API_KEY || !process.env.TERMII_SENDER_ID) {
+    throw new Error("Termii SMS is not configured");
+  }
   const response = await fetch("https://api.ng.termii.com/api/sms/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -52,12 +62,44 @@ async function sendSms(phone: string, text: string): Promise<void> {
   if (!response.ok) throw new Error(`SMS provider returned ${response.status}`);
 }
 
+async function sendSmsWithFallback(phone: string, text: string, requestId: string): Promise<"sent" | "failed" | "pending"> {
+  const outcome = await sendSmsViaProvider([phone], text, requestId);
+  if (outcome === "success") return "sent";
+  if (outcome === "pending") return "pending";
+  await sendSms(phone, text);
+  return "sent";
+}
+
+export async function deliverSmsBatch(
+  phones: string[],
+  text: string,
+  requestId: string,
+): Promise<{ sent: number; failed: number; pending: number }> {
+  if (phones.length === 0) return { sent: 0, failed: 0, pending: 0 };
+  const outcome = await sendSmsViaProvider(phones, text, requestId);
+  if (outcome === "success") return { sent: phones.length, failed: 0, pending: 0 };
+  if (outcome === "pending") return { sent: 0, failed: 0, pending: phones.length };
+  if (!process.env.TERMII_API_KEY || !process.env.TERMII_SENDER_ID) {
+    return { sent: 0, failed: phones.length, pending: 0 };
+  }
+
+  const results = await Promise.allSettled(phones.map((phone) => sendSms(phone, text)));
+  return results.reduce(
+    (counts, result) => {
+      counts[result.status === "fulfilled" ? "sent" : "failed"] += 1;
+      return counts;
+    },
+    { sent: 0, failed: 0, pending: 0 },
+  );
+}
+
 export async function deliver(
   channel: "email" | "sms" | "push",
   recipient: Recipient,
   subject: string,
   body: string,
-): Promise<"sent" | "failed" | "skipped"> {
+  requestId: string = randomUUID(),
+): Promise<"sent" | "failed" | "pending" | "skipped"> {
   try {
     if (channel === "email") {
       if (!recipient.email) return "skipped";
@@ -67,8 +109,7 @@ export async function deliver(
     if (channel === "sms") {
       const phone = normalizePhone(recipient.phone ?? "");
       if (!PHONE_PATTERN.test(phone)) return "skipped";
-      await sendSms(phone, body);
-      return "sent";
+      return await sendSmsWithFallback(phone, body, requestId);
     }
     if (channel === "push") return await pushToCustomer(recipient.id, { title: subject, body });
     return "failed";

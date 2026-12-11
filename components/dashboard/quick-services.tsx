@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { History, LayoutGrid, Smartphone, Tv, Wifi, Zap, type LucideIcon } from "lucide-react";
+import { History, LayoutGrid, MessageSquareText, Smartphone, Tv, Wifi, Zap, type LucideIcon } from "lucide-react";
 
 const SERVICES: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Data", href: "/dashboard/data", icon: Wifi },
   { label: "Airtime", href: "/dashboard/airtime", icon: Smartphone },
   { label: "Cable TV", href: "/cable-tv", icon: Tv },
   { label: "Electricity", href: "/dashboard/electricity", icon: Zap },
+  { label: "Bulk SMS", href: "/dashboard/bulk-sms", icon: MessageSquareText },
   { label: "History", href: "/dashboard/transactions", icon: History },
   { label: "More", href: "/services", icon: LayoutGrid },
 ];
@@ -25,7 +26,7 @@ export function QuickServices() {
         </Link>
       </div>
 
-      <ul className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-gray-200 bg-gray-200 dark:border-white/10 dark:bg-white/10 sm:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-gray-200 bg-gray-200 dark:border-white/10 dark:bg-white/10 sm:grid-cols-7">
         {SERVICES.map(({ label, href, icon: Icon }) => (
           <li key={label} className="bg-white dark:bg-[#0B1B1F]">
             <Link

@@ -669,6 +669,21 @@ Required scope: `catalog`
 }
 ```
 
+### Bulk SMS catalog
+
+```http
+GET /api/v1/catalog/sms
+Authorization: Bearer <access-token>
+```
+
+Required scope: `catalog`
+
+Returns the availability, customer price per SMS page, and maximum unique recipients allowed per purchase.
+
+### Bulk SMS pricing
+
+The customer price is `unique recipients × SMS pages × unit price per page`. GSM text uses one page up to 160 septets and 153 septets per page after that (GSM extension characters count as two septets); non-GSM text uses one page up to 70 UTF-16 code units and 67 code units per page after that. The platform sender ID is configured by the operator and is not customer-selectable.
+
 ### Verify smartcard
 
 ```http
@@ -807,6 +822,25 @@ Content-Type: application/json
 
 Required scope: `purchase`
 
+### Bulk SMS
+
+```http
+POST /api/v1/purchase/sms
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "message": "Your appointment is tomorrow at 10 AM.",
+  "recipients": ["08031234567", "+234 802 123 4567"],
+  "reference": "550e8400-e29b-41d4-a716-446655440004",
+  "pin": "2468",
+  "useCashback": false,
+  "promoCode": null
+}
+```
+
+Required scope: `purchase`. `recipients` may also be a string separated by spaces, commas, semicolons or newlines. Invalid numbers are rejected; duplicate normalized numbers are charged only once. The configured recipient cap applies after deduplication.
+
 ### Purchase response
 
 Success:
@@ -881,7 +915,7 @@ Query parameters:
 |---|---|---|
 | `page` | Positive integer | `1` |
 | `status` | `all`, `success`, `pending`, `failed` | `all` |
-| `service` | `all`, `airtime`, `data`, `cable`, `electricity`, `wallet` | `all` |
+| `service` | `all`, `airtime`, `data`, `cable`, `electricity`, `sms`, `wallet` | `all` |
 | `q` | Search text, maximum 100 characters | Empty |
 
 Page size is 20.

@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GraduationCap, Smartphone, Tv, Wifi, Zap, type LucideIcon } from "lucide-react";
+import { GraduationCap, MessageSquareText, Smartphone, Tv, Wifi, Zap, type LucideIcon } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Services | Spur VTU",
-  description: "Explore airtime, mobile data, cable TV and electricity services from your Spur VTU wallet.",
+  description: "Explore airtime, mobile data, cable TV, electricity and bulk SMS from your Spur VTU wallet.",
   alternates: { canonical: "/services" },
   openGraph: {
     type: "website",
     url: "/services",
     siteName: "Spur VTU",
     title: "Services | Spur VTU",
-    description: "Explore airtime, mobile data, cable TV and electricity services from your Spur VTU wallet.",
+    description: "Explore airtime, mobile data, cable TV, electricity and bulk SMS from your Spur VTU wallet.",
   },
   twitter: {
     card: "summary",
     title: "Services | Spur VTU",
-    description: "Explore airtime, mobile data, cable TV and electricity services from your Spur VTU wallet.",
+    description: "Explore airtime, mobile data, cable TV, electricity and bulk SMS from your Spur VTU wallet.",
   },
 };
 
@@ -32,6 +32,7 @@ const SERVICES: Service[] = [
   { name: "Data", text: "Data plans for every network and budget.", icon: Wifi, href: "/dashboard/data" },
   { name: "Electricity", text: "Prepaid and postpaid meter tokens.", icon: Zap, href: "/dashboard/electricity" },
   { name: "Cable TV", text: "Renew your DStv, GOtv or StarTimes subscription.", icon: Tv, href: "/dashboard/cable" },
+  { name: "Bulk SMS", text: "Send one message to multiple Nigerian mobile numbers.", icon: MessageSquareText, href: "/dashboard/bulk-sms" },
   { name: "Exam pins", text: "WAEC, NECO and NABTEB result checker pins.", icon: GraduationCap },
 ];
 

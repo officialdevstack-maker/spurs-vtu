@@ -67,7 +67,7 @@ export async function sendBroadcast(input: BroadcastInput): Promise<SendResult> 
 
   const channels = Array.isArray(input.channels) ? [...new Set(input.channels.filter(isChannel))] : [];
   if (channels.length === 0) return { ok: false, error: "Choose at least one channel." };
-  const availability = channelAvailability();
+  const availability = await channelAvailability();
   const blocked = channels.find((channel) => !availability[channel].available);
   if (blocked) return { ok: false, error: `${blocked} isn't set up yet. Untick it and try again.` };
   if (channels.includes("sms") && body.length > SMS_LIMIT) return { ok: false, error: `SMS messages can be up to ${SMS_LIMIT} characters.` };

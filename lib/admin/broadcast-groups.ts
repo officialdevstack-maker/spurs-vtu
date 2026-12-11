@@ -35,9 +35,10 @@ export function groupBroadcasts(history: BroadcastRecord[]): BroadcastGroup[] {
     const totals: BroadcastGroup["totals"] = {};
     for (const run of runs) {
       for (const [channel, result] of Object.entries(run.results) as [Channel, ChannelResult][]) {
-        const sum = (totals[channel] ??= { sent: 0, failed: 0, skipped: 0 });
+        const sum = (totals[channel] ??= { sent: 0, failed: 0, pending: 0, skipped: 0 });
         sum.sent += result.sent;
         sum.failed += result.failed;
+        sum.pending += result.pending ?? 0;
         sum.skipped += result.skipped;
       }
     }

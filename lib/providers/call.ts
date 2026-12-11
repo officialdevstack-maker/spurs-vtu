@@ -140,9 +140,8 @@ export class ProviderHttpClient {
     let data: unknown = text;
     try {
       data = JSON.parse(text);
-      console.log(`Call ${request.url}:`, data);
     } catch (error) {
-      console.warn(`Call ${request.url} returned non-JSON response:`, text, error);
+      console.warn(`[provider-call] ${request.method} ${shown.pathname} returned non-JSON response`);
       if (!(error instanceof SyntaxError)) throw error;
     }
     return { ok: response.ok, status: response.status, data };

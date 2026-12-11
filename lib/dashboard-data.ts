@@ -1,4 +1,4 @@
-export type TxService = "airtime" | "data" | "cable" | "electricity" | "wallet";
+export type TxService = "airtime" | "data" | "cable" | "electricity" | "sms" | "wallet";
 export type TxStatus = "success" | "pending" | "failed";
 
 export type Transaction = {

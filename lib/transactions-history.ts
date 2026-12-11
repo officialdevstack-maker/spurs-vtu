@@ -16,6 +16,7 @@ export const SERVICE_OPTIONS: { id: TxService | "all"; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "cable", label: "Cable TV" },
   { id: "electricity", label: "Electricity" },
+  { id: "sms", label: "Bulk SMS" },
   { id: "wallet", label: "Wallet" },
 ];
 

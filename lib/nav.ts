@@ -10,6 +10,7 @@ import {
   Zap,
   Users,
   KeyRound,
+  MessageSquareText,
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/lib/admin/permissions";
@@ -50,6 +51,7 @@ export const NAV: NavGroup[] = [
       { label: "Data", href: "/dashboard/data", icon: Wifi },
       { label: "Cable TV", href: "/dashboard/cable", icon: Tv },
       { label: "Electricity", href: "/dashboard/electricity", icon: Zap },
+      { label: "Bulk SMS", href: "/dashboard/bulk-sms", icon: MessageSquareText },
     ],
   },
   {
