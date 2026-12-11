@@ -56,17 +56,14 @@ failures briefly before reporting unhealthy.
 
 ## Android app downloads
 
-For now, the public download page serves the APK placed at
-`public/downloads/spur-vtu.apk`. Add the file there before deploying; the public
-download button tracks requests through `/download/apk/current` before serving
-the APK. The download page reads and displays the size of that APK file. The
-**Admin → App downloads** page shows the total tracked APK
-downloads across the public APK and S3 releases. This measures download
-requests, not completed installs. Run `npm run db:migrate` to create the
-download counter table.
+The public download button tracks requests through `/download/apk/current`,
+which redirects to a short-lived S3 URL for the latest active release. The
+download page displays the size recorded for that release. The **Admin → App
+downloads** page shows tracked downloads across releases. This measures
+download requests, not completed installs. Run `npm run db:migrate` to create
+the download counter table.
 
-The S3 release manager is retained for future use. To enable it, run
-`npm run db:migrate` and configure `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
+Run `npm run db:migrate` and configure `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
 `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` in `.env` for a private
 S3-compatible bucket. Uploads are staged under `uploads/`, verified, and copied
 to a separate private key. Configure a lifecycle rule to expire abandoned

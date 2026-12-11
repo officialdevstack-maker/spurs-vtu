@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { stat } from "node:fs/promises";
-import { join } from "node:path";
 import { ShieldCheck, Smartphone } from "lucide-react";
 import { ApkDownloadButton } from "@/components/download/apk-download-button";
-import { listVideos } from "@/lib/db/downloads";
+import { getLatestRelease, listVideos } from "@/lib/db/downloads";
 import { formatBytes } from "@/lib/downloads";
 
 export const metadata: Metadata = {
@@ -22,15 +20,11 @@ const INSTALL_STEPS = [
 
 export default async function DownloadPage() {
   await connection();
-  const [videos, apkSize] = await Promise.all([
+  const [videos, latestRelease] = await Promise.all([
     listVideos(true),
-    stat(join(process.cwd(), "public", "downloads", "spur-vtu.apk"))
-      .then((file) => file.size)
-      .catch((error: unknown) => {
-        console.error("[download] Could not read public APK size", error);
-        return null;
-      }),
+    getLatestRelease(),
   ]);
+  const apkSize = latestRelease?.fileSize ?? null;
 
   return (
     <main className="min-h-dvh bg-white text-[#12343B] dark:bg-[#0B1B1F] dark:text-[#EEF3F4]">

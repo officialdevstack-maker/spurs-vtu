@@ -20,8 +20,8 @@ export default async function AdminDownloadsPage() {
       <header>
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">App downloads</h1>
         <p className="mt-1 text-gray-600 dark:text-[#9FB3B7]">
-          Manage S3 APK releases for future use and help videos shown on the public download page.
-          The current APK is served from <code>public/downloads/spur-vtu.apk</code>.
+          Manage S3 APK releases and help videos shown on the public download page.
+          The public download serves the latest active S3 release.
         </p>
       </header>
       <DownloadsManager

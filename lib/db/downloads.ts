@@ -61,6 +61,14 @@ export async function getLatestRelease(): Promise<Release | null> {
   return rows[0] ? toRelease(rows[0]) : null;
 }
 
+export async function getLatestActiveReleaseFile(): Promise<{ id: string; key: string; version: string } | null> {
+  const { rows } = await getPool().query<{ id: string; file_key: string; version: string }>(
+    `select id, file_key, version from app_releases
+     where active order by published_at desc, created_at desc limit 1`,
+  );
+  return rows[0] ? { id: rows[0].id, key: rows[0].file_key, version: rows[0].version } : null;
+}
+
 export async function getActiveReleaseFile(id: string): Promise<{ key: string; version: string } | null> {
   const { rows } = await getPool().query<{ file_key: string; version: string }>(
     "select file_key, version from app_releases where id = $1 and active",
