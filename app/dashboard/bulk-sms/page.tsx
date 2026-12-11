@@ -25,7 +25,7 @@ export default async function BulkSmsPage() {
     getSmsSettings(),
     pickSmsProvider(null),
   ]);
-  const sender = process.env.SMS_SENDER_ID?.trim() || process.env.TERMII_SENDER_ID?.trim() || "SpurVTU";
+  const sender = settings.senderId;
   const available = settings.enabled && settings.unitPrice > 0 && !!providerId && SENDER_PATTERN.test(sender);
 
   return (

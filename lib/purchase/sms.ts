@@ -11,10 +11,6 @@ const MAX_RAW_RECIPIENTS = 10_000;
 const MAX_RECIPIENT_TEXT = 32_000;
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-function platformSender(): string {
-  return process.env.SMS_SENDER_ID?.trim() || process.env.TERMII_SENDER_ID?.trim() || "SpurVTU";
-}
-
 export async function runSmsPurchase(
   user: PurchaseUser,
   input: unknown,
@@ -36,14 +32,13 @@ export async function runSmsPurchase(
       (recipients.length > MAX_RAW_RECIPIENTS || recipients.some((value) => typeof value !== "string")))
   ) return purchaseFail(INVALID_PURCHASE);
 
-  const sender = platformSender();
-  if (!SENDER_PATTERN.test(sender)) return purchaseFail("Bulk SMS sender ID isn't configured correctly.");
-
   const opened = await openPurchase("sms", user.sub, reference, pin, options);
   if ("result" in opened) return opened.result;
 
   const settings = await getSmsSettings();
   if (!settings.enabled || settings.unitPrice <= 0) return purchaseFail("Bulk SMS isn't available right now.");
+  const sender = settings.senderId;
+  if (!SENDER_PATTERN.test(sender)) return purchaseFail("Bulk SMS sender ID isn't configured correctly.");
 
   const parsed = parseSmsRecipients(recipients as string | string[]);
   if (parsed.invalid || parsed.numbers.length === 0) {

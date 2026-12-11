@@ -16,6 +16,9 @@ export function SmsSettingsManager({ settings, canManage }: { settings: SmsSetti
   const [unitCost, setUnitCost] = useState(String(settings.unitCost));
   const [unitPrice, setUnitPrice] = useState(String(settings.unitPrice));
   const [maxRecipients, setMaxRecipients] = useState(String(settings.maxRecipients));
+  const [senderId, setSenderId] = useState(settings.senderId);
+  const [termiiApiKey, setTermiiApiKey] = useState("");
+  const [clearTermiiApiKey, setClearTermiiApiKey] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -27,11 +30,16 @@ export function SmsSettingsManager({ settings, canManage }: { settings: SmsSetti
         unitCost: unitCost.trim() === "" ? NaN : Number(unitCost),
         unitPrice: unitPrice.trim() === "" ? NaN : Number(unitPrice),
         maxRecipients: maxRecipients.trim() === "" ? NaN : Number(maxRecipients),
+        senderId,
+        termiiApiKey,
+        clearTermiiApiKey,
       });
       if (!result.ok) {
         setError(result.error);
         return;
       }
+      setTermiiApiKey("");
+      setClearTermiiApiKey(false);
       toast.success("Bulk SMS settings saved.");
       router.refresh();
     });
@@ -46,6 +54,18 @@ export function SmsSettingsManager({ settings, canManage }: { settings: SmsSetti
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
+        <label className="block text-sm font-medium">
+          Platform sender ID
+          <input
+            type="text"
+            maxLength={11}
+            disabled={!canManage}
+            value={senderId}
+            onChange={(event) => setSenderId(event.target.value)}
+            className={`${field} mt-1`}
+          />
+          <span className="mt-1 block text-xs text-gray-600 dark:text-[#9FB3B7]">3–11 letters or numbers; the sender must be approved by your provider.</span>
+        </label>
         <label className="block text-sm font-medium">
           Provider cost per page (₦)
           <input
@@ -83,6 +103,41 @@ export function SmsSettingsManager({ settings, canManage }: { settings: SmsSetti
             className={`${field} mt-1`}
           />
         </label>
+      </div>
+      <div className="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-white/10">
+        <div>
+          <h3 className="text-sm font-semibold">Termii fallback</h3>
+          <p className="mt-1 text-xs text-gray-600 dark:text-[#9FB3B7]">
+            Credentials are stored encrypted in the database. Leave the key blank to keep the current value.
+            {settings.hasTermiiApiKey ? " A key is currently configured." : " No key is configured."}
+          </p>
+        </div>
+        <label className="block text-sm font-medium">
+          Termii API key
+          <input
+            type="password"
+            autoComplete="new-password"
+            disabled={!canManage || clearTermiiApiKey}
+            value={termiiApiKey}
+            onChange={(event) => setTermiiApiKey(event.target.value)}
+            className={`${field} mt-1`}
+          />
+        </label>
+        {settings.hasTermiiApiKey && (
+          <label className="flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={clearTermiiApiKey}
+              disabled={!canManage}
+              onChange={(event) => {
+                setClearTermiiApiKey(event.target.checked);
+                if (event.target.checked) setTermiiApiKey("");
+              }}
+              className="size-4"
+            />
+            Remove the stored Termii key
+          </label>
+        )}
       </div>
       <label className="flex items-center gap-3 text-sm font-medium">
         <input

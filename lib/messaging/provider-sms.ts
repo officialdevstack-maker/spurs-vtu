@@ -1,5 +1,5 @@
 import "server-only";
-import { pickSmsProvider } from "@/lib/db/sms";
+import { getSmsSettings, pickSmsProvider } from "@/lib/db/sms";
 import { NotSentError, callProviderEndpoint } from "@/lib/providers/call";
 import { interpretProviderResponse, type Outcome } from "@/lib/providers/result";
 import { SENDER_PATTERN, toInternational } from "@/lib/sms-purchase";
@@ -9,10 +9,10 @@ export async function sendSmsViaProvider(
   message: string,
   requestId: string,
 ): Promise<Outcome | "unavailable"> {
-  const providerId = await pickSmsProvider(null);
+  const [providerId, settings] = await Promise.all([pickSmsProvider(null), getSmsSettings()]);
   if (!providerId) return "unavailable";
 
-  const sender = process.env.SMS_SENDER_ID?.trim() || process.env.TERMII_SENDER_ID?.trim() || "SpurVTU";
+  const sender = settings.senderId;
   if (!SENDER_PATTERN.test(sender)) {
     console.error("[messaging] SMS sender ID is invalid", requestId);
     return "unavailable";

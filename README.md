@@ -211,13 +211,19 @@ retries failed deliveries.
 ## Announcements
 
 Run `npm run db:migrate` to add the welcome message, broadcast and notifications
-tables. Configure `RESEND_API_KEY` and `MAIL_FROM` for email, or `TERMII_API_KEY`
-and `TERMII_SENDER_ID` for SMS. Set `FIREBASE_SERVICE_ACCOUNT_JSON` for native
+tables. Configure `RESEND_API_KEY` and `MAIL_FROM` for email. Set
+`FIREBASE_SERVICE_ACCOUNT_JSON` for native
 Android app push, or the VAPID variables for browser push. Configure a
 cron-job.org job for `/api/cron/send-broadcasts` using the settings above so
 broadcasts that outgrow a request can continue in later runs and scheduled
 broadcasts start on time. Scheduled broadcasts can also repeat daily, weekly,
 monthly, or on a custom interval, with an end date, send limit, or manual stop.
+
+SMS provider credentials and the platform sender ID are managed under
+**Admin → Products → Bulk SMS** and stored in PostgreSQL. The Termii fallback
+API key is encrypted at rest with `PROVIDER_SECRET_KEY`; no SMS API key or
+sender ID needs to be configured in `.env`. Run `npm run db:migrate` before
+configuring SMS.
 
 ## Connect to a Spurs Business workspace
 

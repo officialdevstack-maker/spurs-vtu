@@ -38,6 +38,9 @@ export default async function SmsAdminPage() {
           Confirm the provider&apos;s recipient limit and request-id deduplication behavior before relying on retries.
           The platform sender ID must be approved by your provider.
         </p>
+        <p className="mt-2 text-xs text-gray-600 dark:text-[#9FB3B7]">
+          Termii credentials used for notification fallback and the platform sender ID are managed below and stored in the database.
+        </p>
       </section>
 
       <SmsSettingsManager settings={settings} canManage={permissions.has("products.manage")} />
