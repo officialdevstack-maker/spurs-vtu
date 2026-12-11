@@ -195,8 +195,14 @@ export function BroadcastManager({
               );
             })}
           </div>
-          {availability && CHANNELS.some((c) => !availability[c.id].available) && (
-            <p className="mt-2 text-xs text-gray-600 dark:text-[#9FB3B7]">Greyed-out channels aren&apos;t set up yet. Hover for what&apos;s needed.</p>
+          {availability && CHANNELS.some((channel) => !availability[channel.id].available) && (
+            <ul className="mt-2 space-y-1 text-xs text-gray-600 dark:text-[#9FB3B7]">
+              {CHANNELS.filter((channel) => !availability[channel.id].available).map((channel) => (
+                <li key={channel.id}>
+                  {channel.label}: {availability[channel.id].reason ?? "Not configured."}
+                </li>
+              ))}
+            </ul>
           )}
         </fieldset>
         <label className="block text-sm font-medium">

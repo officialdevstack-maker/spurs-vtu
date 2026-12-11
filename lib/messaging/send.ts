@@ -18,7 +18,7 @@ export async function channelAvailability(): Promise<ChannelAvailability> {
       ? { available: true }
       : {
           available: false,
-          reason: "Enable and configure an SMS provider endpoint in Admin → Gateways → Providers. For Bilalsadasub, save the endpoint API key with the Token prefix.",
+          reason: "Enable the Bilalsadasub provider and SMS endpoint in Admin → Gateways → Providers, then save the endpoint API key with the Token prefix.",
         },
     push: pushConfigured()
       ? { available: true }

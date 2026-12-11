@@ -23,7 +23,7 @@ export default async function SmsAdminPage() {
       <section className="max-w-3xl rounded-2xl border border-gray-200 p-5 dark:border-white/10">
         <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">Provider endpoint setup</h2>
         <p className="mt-2 text-sm text-gray-600 dark:text-[#9FB3B7]">
-          The database migration adds Bulk SMS to the existing Bilalsadasub provider. Edit its SMS endpoint and save the API key with the “Token ” prefix; other Bilalsadasub services keep their existing login authentication.
+          The database migration adds Bulk SMS to the existing Bilalsadasub provider. Enable the provider and its SMS endpoint, then save the endpoint API key with the “Token ” prefix. Other Bilalsadasub services keep their existing login authentication.
         </p>
         <dl className="mt-3 space-y-2 text-sm">
           <div><dt className="inline font-semibold">Service: </dt><dd className="inline">Bulk SMS</dd></div>
