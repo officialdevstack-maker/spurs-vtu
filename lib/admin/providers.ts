@@ -87,8 +87,6 @@ export type ProviderEndpoint = {
   bodyTemplate: string;
   headers: ProviderHeader[];
   responseMap: ResponseMap;
-  authTypeOverride: "api_key_header" | null;
-  hasAuthSecretOverride: boolean;
   active: boolean;
 };
 

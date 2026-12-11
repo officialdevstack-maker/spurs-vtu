@@ -68,9 +68,6 @@ export class ProviderRequestPreparer {
 
       const url = new URL(`${provider.baseUrl}${fill(provider.path, resolvedVars, "path")}`);
       const headers = createProviderHeaders(provider.headers);
-      if (provider.authOverride && !provider.secret) {
-        throw new Error("Endpoint API key is not configured.");
-      }
       switch (provider.authType) {
         case "bearer":
           headers.set("Authorization", `Bearer ${provider.secret}`);

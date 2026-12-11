@@ -37,8 +37,6 @@ export function EndpointDialog({
   const [bodyTemplate, setBodyTemplate] = useState(endpoint?.bodyTemplate ?? "");
   const [headers, setHeaders] = useState<ProviderHeader[]>(endpoint?.headers ?? []);
   const [responseMap, setResponseMap] = useState<ResponseMap>(endpoint?.responseMap ?? {});
-  const [smsAuthOverride, setSmsAuthOverride] = useState(endpoint?.authTypeOverride === "api_key_header");
-  const [smsApiKey, setSmsApiKey] = useState("");
   const [active, setActive] = useState(endpoint?.active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -73,8 +71,6 @@ export function EndpointDialog({
           bodyTemplate,
           headers,
           responseMap,
-          authTypeOverride: service === "sms" && smsAuthOverride ? "api_key_header" : null,
-          authSecretOverride: service === "sms" && smsAuthOverride ? smsApiKey : "",
           active,
         });
         if (result.ok) {
@@ -104,10 +100,6 @@ export function EndpointDialog({
               const nextService = event.target.value as ProviderService;
               setService(nextService);
               if (nextService === "networks" || nextService === "data_plans") setMethod("GET");
-              if (nextService !== "sms") {
-                setSmsAuthOverride(false);
-                setSmsApiKey("");
-              }
             }}
             className={inputClass()}
           >
@@ -188,44 +180,6 @@ export function EndpointDialog({
               className="w-full rounded-xl border border-[#BFCFD2] bg-white px-4 py-3 font-[family-name:var(--font-geist-mono)] text-sm text-[#12343B] outline-none transition-colors placeholder:text-[#7C9195] focus-visible:border-[#12343B] focus-visible:ring-2 focus-visible:ring-[#12343B]/25"
             />
           </Field>
-        )}
-
-        {service === "sms" && (
-          <fieldset className="space-y-3 rounded-2xl border border-gray-200 p-4 dark:border-white/10">
-            <legend className="px-1 text-sm font-semibold">SMS endpoint authentication</legend>
-            <label className="flex items-center gap-3 text-sm font-medium">
-              <input
-                type="checkbox"
-                checked={smsAuthOverride}
-                onChange={(event) => {
-                  setSmsAuthOverride(event.target.checked);
-                  if (!event.target.checked) setSmsApiKey("");
-                }}
-                className="size-5 accent-[#1E8E4F]"
-              />
-              Use a separate API key for this endpoint
-            </label>
-            {smsAuthOverride && (
-              <>
-                <p className="text-xs text-gray-600 dark:text-[#9FB3B7]">
-                  Other Bilalsadasub services keep using the provider login. Enter “Token ” followed by the SMS API key; it is encrypted and hidden after saving.
-                  {endpoint?.hasAuthSecretOverride && !smsApiKey ? " A key is currently saved; leave blank to keep it." : ""}
-                </p>
-                <Field id={`${base}-sms-key`} label="Authorization header value">
-                  <input
-                    id={`${base}-sms-key`}
-                    type="password"
-                    autoComplete="new-password"
-                    value={smsApiKey}
-                    onChange={(event) => setSmsApiKey(event.target.value)}
-                    placeholder={endpoint?.hasAuthSecretOverride ? "Saved and hidden" : "Token your_api_key"}
-                    maxLength={500}
-                    className={`${inputClass()} font-[family-name:var(--font-geist-mono)] text-sm`}
-                  />
-                </Field>
-              </>
-            )}
-          </fieldset>
         )}
 
         <fieldset className="space-y-3 rounded-2xl border border-gray-200 p-4 dark:border-white/10">
