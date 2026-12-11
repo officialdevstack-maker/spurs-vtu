@@ -10,7 +10,7 @@ import {
   getPaymentPointProviderSettings,
   getPaymentProviderSettings,
 } from "@/lib/db/payment-providers";
-import { getSiteSettings } from "@/lib/db/site-settings";
+import { getFundingBvn } from "@/lib/db/site-settings";
 
 type FundingProvider = "flutterwave" | "paymentpoint";
 
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       paymentPointPending,
       flutterwaveSettings,
       paymentPointSettings,
-      siteSettings,
+      fundingBvn,
     ] = await Promise.all([
       getFlutterwaveAccount(auth.ctx.customerId),
       getPaymentPointAccount(auth.ctx.customerId),
@@ -33,11 +33,12 @@ export async function GET(request: Request) {
       getRecentPaymentPointFundingIntents(auth.ctx.customerId, 10),
       getPaymentProviderSettings(),
       getPaymentPointProviderSettings(),
-      getSiteSettings(),
+      getFundingBvn(),
     ]);
+    const fundingBvnConfigured = /^\d{11}$/.test(fundingBvn);
     const availableProviders: FundingProvider[] = [];
     if (
-      siteSettings.fundingBvnConfigured &&
+      fundingBvnConfigured &&
       flutterwaveSettings?.enabled &&
       flutterwaveSettings.hasPublicKey &&
       flutterwaveSettings.hasSecretKey &&
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
       availableProviders.push("flutterwave");
     }
     if (
-      siteSettings.fundingBvnConfigured &&
+      fundingBvnConfigured &&
       paymentPointSettings?.enabled &&
       paymentPointSettings.hasApiKey &&
       paymentPointSettings.hasApiSecret &&
