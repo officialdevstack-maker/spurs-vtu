@@ -226,6 +226,26 @@ function parseEndpoint(input: unknown): EndpointFields | string {
   const bodyTemplate = typeof raw.bodyTemplate === "string" ? raw.bodyTemplate.trim() : "";
   if (bodyTemplate.length > 2000) return "The body template is too long (2,000 characters max).";
   if (typeof raw.active !== "boolean") return "Check the endpoint details and try again.";
+  if (
+    raw.authTypeOverride !== undefined &&
+    raw.authTypeOverride !== null &&
+    raw.authTypeOverride !== "api_key_header"
+  ) return "Choose a supported endpoint authentication override.";
+  const authTypeOverride = raw.authTypeOverride === "api_key_header" ? "api_key_header" : null;
+  const authSecretOverride =
+    typeof raw.authSecretOverride === "string" ? raw.authSecretOverride.trim() : "";
+  if (raw.authSecretOverride !== undefined && typeof raw.authSecretOverride !== "string") {
+    return "Check the endpoint API key and try again.";
+  }
+  if (authTypeOverride && service !== "sms") {
+    return "Endpoint-specific API keys are currently only supported for SMS.";
+  }
+  if (!authTypeOverride && authSecretOverride) {
+    return "Enable the endpoint-specific API key before entering a key.";
+  }
+  if (authTypeOverride && authSecretOverride && !/^Token \S+$/.test(authSecretOverride)) {
+    return "Bilalsadasub SMS API keys must start with “Token ”.";
+  }
 
   const headers = parseEndpointHeaders(raw.headers);
   if (typeof headers === "string") return headers;
@@ -239,6 +259,8 @@ function parseEndpoint(input: unknown): EndpointFields | string {
     bodyTemplate: method === "GET" ? "" : bodyTemplate,
     headers,
     responseMap,
+    authTypeOverride,
+    authSecretOverride,
     active: raw.active,
   };
 }

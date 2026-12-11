@@ -34,6 +34,8 @@ export type EndpointFields = {
   bodyTemplate: string;
   headers: ProviderHeader[];
   responseMap: ResponseMap;
+  authTypeOverride: "api_key_header" | null;
+  authSecretOverride: string;
   active: boolean;
 };
 
@@ -63,6 +65,8 @@ type EndpointRow = {
   body_template: string;
   headers: ProviderHeader[] | null;
   response_map: ResponseMap | null;
+  auth_type_override: "api_key_header" | null;
+  has_auth_secret_override: boolean;
   active: boolean;
 };
 
@@ -76,6 +80,8 @@ const toEndpoint = (row: EndpointRow): ProviderEndpoint => ({
   bodyTemplate: row.body_template,
   headers: row.headers ?? [],
   responseMap: row.response_map ?? {},
+  authTypeOverride: row.auth_type_override,
+  hasAuthSecretOverride: row.has_auth_secret_override,
   active: row.active,
 });
 
@@ -88,7 +94,8 @@ export async function getProviders(): Promise<Provider[]> {
        from providers order by priority, name`,
     ),
     pool.query<EndpointRow>(
-      `select e.id, e.provider_id, e.service, e.method, e.path, e.body_template, e.headers, e.response_map, e.active
+      `select e.id, e.provider_id, e.service, e.method, e.path, e.body_template, e.headers, e.response_map,
+              e.auth_type_override, e.auth_secret_override_enc is not null as has_auth_secret_override, e.active
          from provider_endpoints e
         order by e.service`,
     ),
@@ -200,12 +207,25 @@ export async function deleteProvider(id: string): Promise<boolean> {
 
 export async function saveEndpoint(providerId: string, endpoint: EndpointFields): Promise<boolean> {
   const pool = getPool();
+  const encryptedOverride = endpoint.authSecretOverride
+    ? encryptSecret(endpoint.authSecretOverride)
+    : null;
   const result = await pool.query(
-      `insert into provider_endpoints (id, provider_id, service, method, path, body_template, headers, response_map, active)
-       values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9)
+      `insert into provider_endpoints (
+         id, provider_id, service, method, path, body_template, headers, response_map, active,
+         auth_type_override, auth_name_override, auth_secret_override_enc
+       )
+       values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, $12)
        on conflict (provider_id, service) do update
          set method = excluded.method, path = excluded.path, body_template = excluded.body_template,
-             headers = excluded.headers, response_map = excluded.response_map, active = excluded.active`,
+             headers = excluded.headers, response_map = excluded.response_map, active = excluded.active,
+             auth_type_override = excluded.auth_type_override,
+             auth_name_override = excluded.auth_name_override,
+             auth_secret_override_enc = case
+               when excluded.auth_type_override is null then null
+               when $12::text is not null then $12
+               else provider_endpoints.auth_secret_override_enc
+             end`,
       [
         randomUUID(),
         providerId,
@@ -216,6 +236,9 @@ export async function saveEndpoint(providerId: string, endpoint: EndpointFields)
         JSON.stringify(endpoint.headers),
         JSON.stringify(endpoint.responseMap),
         endpoint.active,
+        endpoint.authTypeOverride,
+        endpoint.authTypeOverride ? "Authorization" : "",
+        encryptedOverride,
       ],
   );
   await pool.query("delete from provider_tokens where provider_id = $1", [providerId]);
@@ -256,12 +279,18 @@ export async function getProviderForCall(
         endpoint_body: string;
         endpoint_headers: ProviderHeader[] | null;
         endpoint_map: ResponseMap | null;
+        endpoint_auth_type_override: "api_key_header" | null;
+        endpoint_auth_name_override: string | null;
+        endpoint_auth_secret_override_enc: string | null;
       }
     >(
       `select p.id, p.name, p.kind, p.base_url, p.auth_type, p.auth_name, p.auth_username, p.secret_enc,
               p.enabled, p.priority, p.timeout_ms,
               e.method as endpoint_method, e.path as endpoint_path, e.body_template as endpoint_body,
-              e.headers as endpoint_headers, e.response_map as endpoint_map
+              e.headers as endpoint_headers, e.response_map as endpoint_map,
+              e.auth_type_override as endpoint_auth_type_override,
+              e.auth_name_override as endpoint_auth_name_override,
+              e.auth_secret_override_enc as endpoint_auth_secret_override_enc
        from providers p
        join provider_endpoints e on e.provider_id = p.id and e.service = $2 and e.active
        where p.id = $1 and ($3::boolean or p.enabled)`,
@@ -286,10 +315,17 @@ export async function getProviderForCall(
   return {
     id: row.id,
     baseUrl: row.base_url,
-    authType: row.auth_type,
-    authName: row.auth_name,
+    authType: row.endpoint_auth_type_override ?? row.auth_type,
+    authName: row.endpoint_auth_type_override ? row.endpoint_auth_name_override ?? "" : row.auth_name,
     authUsername: row.auth_username,
-    secret: row.secret_enc ? decryptSecret(row.secret_enc) : "",
+    secret: row.endpoint_auth_type_override
+      ? row.endpoint_auth_secret_override_enc
+        ? decryptSecret(row.endpoint_auth_secret_override_enc)
+        : ""
+      : row.secret_enc
+        ? decryptSecret(row.secret_enc)
+        : "",
+    authOverride: row.endpoint_auth_type_override !== null,
     timeoutMs: row.timeout_ms,
     method: row.endpoint_method,
     path: row.endpoint_path,

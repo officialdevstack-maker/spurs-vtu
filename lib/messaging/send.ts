@@ -16,7 +16,10 @@ export async function channelAvailability(): Promise<ChannelAvailability> {
     email: email ? { available: true } : { available: false, reason: "Set RESEND_API_KEY and MAIL_FROM to turn this on." },
     sms: provider
       ? { available: true }
-      : { available: false, reason: "Configure an active SMS provider endpoint in Admin → Gateways → Providers." },
+      : {
+          available: false,
+          reason: "Enable and configure an SMS provider endpoint in Admin → Gateways → Providers. For Bilalsadasub, save the endpoint API key with the Token prefix.",
+        },
     push: pushConfigured()
       ? { available: true }
       : {

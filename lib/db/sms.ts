@@ -68,7 +68,8 @@ export async function pickSmsProvider(preferredId: string | null = null): Promis
   const { rows } = await getPool().query<{ id: string }>(
     `select p.id from providers p
      join provider_endpoints e on e.provider_id = p.id and e.service = 'sms' and e.active
-     where p.enabled and ($1::text is null or p.id = $1)
+     where p.enabled and (e.auth_type_override is null or e.auth_secret_override_enc is not null)
+       and ($1::text is null or p.id = $1)
      order by p.priority, p.name limit 1`,
     [preferredId],
   );
