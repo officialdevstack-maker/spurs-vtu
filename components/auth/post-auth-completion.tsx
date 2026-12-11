@@ -35,7 +35,7 @@ export function PostAuthCompletion({ returnTo }: { returnTo: string }) {
       {failed ? (
         <>
           <p role="status" className="mt-3 text-sm text-gray-600 dark:text-[#9FB3B7]">
-            Bank accounts are not available yet. You can continue and check back later.
+            Bank account setup could not be completed yet. You can continue and check back later.
           </p>
           <button
             type="button"
