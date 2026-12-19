@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash, createPublicKey, verify, type JsonWebKey } from "node:crypto";
+import { claimsFrom, mergeOidcClaims, type OidcClaims } from "@/lib/api/oidc-claims";
 
-export type OidcClaims = { sub: string; name?: string; username?: string; email?: string; phone?: string };
+export type { OidcClaims } from "@/lib/api/oidc-claims";
 
 type Jwk = JsonWebKey & { kid?: string; use?: string };
 type Discovery = { issuer?: string; jwks_uri?: string; userinfo_endpoint?: string };
@@ -57,23 +58,6 @@ async function findKey(kid: string | undefined): Promise<Jwk | null> {
   const body = await getJson<{ keys?: Jwk[] }>(jwks_uri);
   jwks = { keys: Array.isArray(body.keys) ? body.keys : [], at: Date.now() };
   return pick(jwks.keys);
-}
-
-const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim().slice(0, 200) : undefined);
-export function claimsFrom(record: Record<string, unknown>): OidcClaims | null {
-  const sub = text(record.sub);
-  if (!sub) return null;
-  const name =
-    text(record.name) ??
-    text(record.fullname) ??
-    text([text(record.given_name), text(record.family_name)].filter(Boolean).join(" "));
-  return {
-    sub,
-    name,
-    username: text(record.preferred_username) ?? text(record.username),
-    email: text(record.email),
-    phone: text(record.phone_number) ?? text(record.phone),
-  };
 }
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as Record<string, unknown>;
@@ -138,15 +122,7 @@ export async function verifyBearerToken(token: string): Promise<OidcClaims | nul
     if (!tokenClaims) return null;
     const userinfo = await verifyOpaque(token);
     if (!userinfo) return tokenClaims;
-    if (userinfo.sub !== tokenClaims.sub) return null;
-
-    return {
-      ...tokenClaims,
-      name: userinfo.name ?? tokenClaims.name,
-      username: userinfo.username ?? tokenClaims.username,
-      email: userinfo.email ?? tokenClaims.email,
-      phone: userinfo.phone ?? tokenClaims.phone,
-    };
+    return mergeOidcClaims(tokenClaims, userinfo);
   } catch (error) {
     console.error("[api] Token check failed", error instanceof Error ? error.message : error);
     return null;
