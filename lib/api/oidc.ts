@@ -60,12 +60,16 @@ async function findKey(kid: string | undefined): Promise<Jwk | null> {
 }
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim().slice(0, 200) : undefined);
-function claimsFrom(record: Record<string, unknown>): OidcClaims | null {
+export function claimsFrom(record: Record<string, unknown>): OidcClaims | null {
   const sub = text(record.sub);
   if (!sub) return null;
+  const name =
+    text(record.name) ??
+    text(record.fullname) ??
+    text([text(record.given_name), text(record.family_name)].filter(Boolean).join(" "));
   return {
     sub,
-    name: text(record.name),
+    name,
     username: text(record.preferred_username) ?? text(record.username),
     email: text(record.email),
     phone: text(record.phone_number) ?? text(record.phone),
@@ -128,7 +132,21 @@ async function verifyOpaque(token: string): Promise<OidcClaims | null> {
 export async function verifyBearerToken(token: string): Promise<OidcClaims | null> {
   if (!token || token.length > 4000) return null;
   try {
-    return token.split(".").length === 3 ? await verifyJwt(token) : await verifyOpaque(token);
+    if (token.split(".").length !== 3) return await verifyOpaque(token);
+
+    const tokenClaims = await verifyJwt(token);
+    if (!tokenClaims) return null;
+    const userinfo = await verifyOpaque(token);
+    if (!userinfo) return tokenClaims;
+    if (userinfo.sub !== tokenClaims.sub) return null;
+
+    return {
+      ...tokenClaims,
+      name: userinfo.name ?? tokenClaims.name,
+      username: userinfo.username ?? tokenClaims.username,
+      email: userinfo.email ?? tokenClaims.email,
+      phone: userinfo.phone ?? tokenClaims.phone,
+    };
   } catch (error) {
     console.error("[api] Token check failed", error instanceof Error ? error.message : error);
     return null;

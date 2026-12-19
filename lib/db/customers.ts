@@ -96,9 +96,9 @@ export class CustomerRepository {
       `insert into customers (id, name, username, email, phone, package_id)
        values ($1, $2, $3, $4, $5, coalesce((select id from packages where is_default limit 1), 'basic'))
        on conflict (id) do update
-         set name = excluded.name,
-             username = excluded.username,
-             email = excluded.email,
+         set name = coalesce(excluded.name, customers.name),
+             username = coalesce(excluded.username, customers.username),
+             email = coalesce(excluded.email, customers.email),
              phone = coalesce(excluded.phone, customers.phone),
              last_seen_at = now()
        returning status`,

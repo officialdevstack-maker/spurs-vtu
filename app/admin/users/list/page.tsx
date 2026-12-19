@@ -138,7 +138,7 @@ export default async function CustomersPage({
                         href={`/admin/users/${encodeURIComponent(customer.id)}`}
                         className="font-medium underline-offset-4 hover:underline"
                       >
-                        {customer.name || customer.username || "Unnamed customer"}
+                        {customer.name || customer.username || customer.email || "Unnamed customer"}
                       </Link>
                       {customer.username ? (
                         <p className="mt-1 text-xs text-gray-600 dark:text-[#9FB3B7]">@{customer.username}</p>
@@ -177,7 +177,7 @@ export default async function CustomersPage({
                       href={`/admin/users/${encodeURIComponent(customer.id)}`}
                       className="block truncate font-medium underline-offset-4 hover:underline"
                     >
-                      {customer.name || customer.username || "Unnamed customer"}
+                      {customer.name || customer.username || customer.email || "Unnamed customer"}
                     </Link>
                     {customer.username ? <p className="mt-1 truncate text-xs text-gray-600 dark:text-[#9FB3B7]">@{customer.username}</p> : null}
                   </div>

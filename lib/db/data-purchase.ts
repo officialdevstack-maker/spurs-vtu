@@ -8,16 +8,19 @@ export async function getCustomerForPurchase(id: string) {
   const { rows } = await getPool().query<{
     status: CustomerStatus;
     package_id: string;
+    name: string | null;
     phone: string | null;
   }>(
-    `select c.status, c.package_id,
+    `select c.status, c.package_id, c.name,
             c.phone
        from customers c
       where c.id = $1`,
     [id],
   );
   const row = rows[0];
-  return row ? { status: row.status, packageId: row.package_id, phone: row.phone } : null;
+  return row
+    ? { status: row.status, packageId: row.package_id, name: row.name, phone: row.phone }
+    : null;
 }
 
 export async function getDataCatalog(packageId: string): Promise<CatalogNetwork[]> {

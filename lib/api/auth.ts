@@ -58,6 +58,16 @@ export async function authenticateApi(
       if (!claims) return deny(apiError("unauthorized", "That token isn't valid or has expired.", 401));
       let customer = await getCustomerForPurchase(claims.sub);
       if (!customer) {
+        if (!claims.name) {
+          return deny(apiError(
+            "profile_incomplete",
+            "We couldn't retrieve your name from your Spurs account. Please try again or update your account profile.",
+            503,
+          ));
+        }
+        await syncCustomer(claims);
+        customer = await getCustomerForPurchase(claims.sub);
+      } else if (!customer.name && claims.name) {
         await syncCustomer(claims);
         customer = await getCustomerForPurchase(claims.sub);
       } else if (claims.phone && claims.phone !== customer.phone) {
@@ -66,7 +76,12 @@ export async function authenticateApi(
       if (!customer) return deny(apiError("server_error", "Something went wrong. Try again.", 500));
       if (customer.status !== "active") return deny(apiError("account_suspended", "This account is suspended.", 403));
       rateKey = `user:${claims.sub}`;
-      ctx = { kind: "user", customerId: claims.sub, customerName: claims.name ?? null, packageId: customer.packageId };
+      ctx = {
+        kind: "user",
+        customerId: claims.sub,
+        customerName: claims.name ?? customer.name,
+        packageId: customer.packageId,
+      };
     }
 
     const used = await hitRateLimit(rateKey, RATE_WINDOW_SECONDS);
