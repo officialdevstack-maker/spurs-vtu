@@ -8,8 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
-    "admin:owner": "node --env-file=.env scripts/grant-owner.mjs",
-    "vercel-build": "npm run db:migrate"
+    "admin:owner": "node --env-file=.env scripts/grant-owner.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1090.0",
