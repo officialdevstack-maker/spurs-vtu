@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "node --env-file=.env scripts/migrate.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
     "admin:owner": "node --env-file=.env scripts/grant-owner.mjs",
     "vercel-build": "npm run db:migrate"
   },
