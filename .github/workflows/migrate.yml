@@ -12,6 +12,6 @@ jobs:
       - run: npm ci
       - run: touch .env.local
       - run: npm run db:migrate
-      - run: npm run admin:owner -- oladeleofficial@gmail.com
+      - run: npm run admin:owner -- 1
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
